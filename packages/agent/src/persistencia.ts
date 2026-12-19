@@ -4,7 +4,7 @@
 // un segundo registro con la misma clave falla y se informa como «duplicada». El reinicio de
 // obra de S0 borra estos eventos, por lo que tras reiniciar se vuelve a consultar.
 import type { PrismaClient } from "@reagenda/db";
-import type { Compromiso } from "./compromiso.ts";
+import { Compromiso } from "./compromiso.ts";
 import { idEventoConsulta, type DecisionConsulta } from "./consulta.ts";
 
 export type BaseAgente = Pick<PrismaClient, "auditEventRecord" | "deliveryCommitmentRecord">;
@@ -86,4 +86,26 @@ export async function guardarCompromiso(db: BaseAgente, compromiso: Compromiso):
 export async function hayCompromisoConfirmado(db: BaseAgente, workId: string, lineId: string, revision: number): Promise<boolean> {
   const n = await db.deliveryCommitmentRecord.count({ where: { workId, lineId, revision, status: "confirmado" } });
   return n > 0;
+}
+
+// Compromisos guardados de una línea, reconstruidos y verificados con el esquema del contrato.
+// Para elegir el vigente usar compromisoVigente; para un mensaje nuevo, decidirLlegada.
+export async function compromisosDeLinea(db: BaseAgente, workId: string, lineId: string): Promise<Compromiso[]> {
+  const filas = await db.deliveryCommitmentRecord.findMany({ where: { workId, lineId } });
+  return filas.map((f) =>
+    Compromiso.parse({
+      contractVersion: "1.1",
+      eventId: f.eventId,
+      workId: f.workId,
+      revision: f.revision,
+      lineId: f.lineId,
+      materialId: f.materialId,
+      supplierId: f.supplierId,
+      original: f.original,
+      tranches: JSON.parse(f.tranchesJson),
+      status: f.status,
+      clarificationReason: f.clarificationReason,
+      evidence: JSON.parse(f.evidenceJson),
+    }),
+  );
 }

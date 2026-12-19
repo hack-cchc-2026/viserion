@@ -26,7 +26,7 @@ execFileSync(path.join(dbDir, "node_modules/.bin/prisma"), ["db", "push"], { cwd
 
 const { createPrismaClient } = await import("@reagenda/db");
 const { loadWorksite, resetWorksite, getCurrentWorksite } = await import("@reagenda/db/s0");
-const { prepararConsulta, clavesConsultadas, registrarDecision, hayCompromisoConfirmado, guardarCompromiso } = await import("../src/index.ts");
+const { prepararConsulta, clavesConsultadas, registrarDecision, hayCompromisoConfirmado, guardarCompromiso, compromisosDeLinea, compromisoVigente, decidirLlegada } = await import("../src/index.ts");
 const obraMock = (await import("../../db/src/contracts/mocks/caso-cero-ptab/01-obra-cargada.json", { with: { type: "json" } })).default;
 const respuesta = (await import("../../db/src/contracts/mocks/caso-cero-ptab/03-respuesta-interpretada.json", { with: { type: "json" } })).default;
 
@@ -57,6 +57,26 @@ try {
   const c = { ...respuesta, revision: obra.revision } as never;
   console.log("compromiso:", await guardarCompromiso(db, c), "/ repetido:", await guardarCompromiso(db, c));
   console.log("confirmado en base:", await hayCompromisoConfirmado(db, obra.workId, "OC-1043-L1", obra.revision));
+
+  // Repetición o desfase con lo leído de vuelta desde SQLite.
+  const corrige = structuredClone(c) as typeof respuesta;
+  corrige.eventId = "EVT-COMP-OC1043-02";
+  corrige.evidence.sourceRecordId = "MSG-PROV-02";
+  corrige.evidence.receivedAt = corrige.evidence.observedAt = "2026-12-14T09:00:00-03:00";
+  corrige.tranches = [{ quantity: 120, unit: "plancha", date: "2026-12-16", time: null }];
+  const vieja = structuredClone(c) as typeof respuesta;
+  vieja.eventId = "EVT-COMP-OC1043-00";
+  vieja.evidence.sourceRecordId = "MSG-PROV-00";
+  vieja.evidence.receivedAt = vieja.evidence.observedAt = "2026-12-14T08:00:00-03:00";
+  const leer = async () => compromisosDeLinea(db, obra.workId, "OC-1043-L1");
+  const antes = await leer();
+  console.log("corrección:", decidirLlegada(compromisoVigente(antes), corrige as never, antes).decision);
+  await guardarCompromiso(db, corrige as never);
+  const despues = await leer();
+  console.log("respuesta antigua:", decidirLlegada(compromisoVigente(despues), vieja as never, despues).decision);
+  const vigente = compromisoVigente(despues)!;
+  console.log("vigente desde SQLite:", vigente.eventId, "total", vigente.tranches.reduce((t, x) => t + x.quantity, 0));
+  assert.equal(vigente.eventId, "EVT-COMP-OC1043-02");
 
   const reinicio = await resetWorksite({ workId: obra.workId, ...admin, reason: "Ensayo S3" }, db);
   assert.equal(reinicio.status, 200, JSON.stringify(reinicio));
