@@ -10,20 +10,20 @@ Mostrar qué partida queda expuesta, desde qué bloque y con qué evidencia.
 
 El sistema SHALL calcular el consumo por asignación multiplicando cantidad programada por consumo unitario. SHALL distribuir por orden de inicio el stock libre y, por separado, proyectar entregas pendientes a tiempo, sin duplicar reservas, recepciones ni consumos.
 
-#### Scenario: Entrega parcial de P-TAB
+#### Scenario: Entrega parcial de P-TAB en el caso cero
 
-- **WHEN** A1 y A2 requieren 35 y 30 el jueves 17, B1 y B2 requieren 30 y 25 el viernes 18 y con stock cero Rosa promete 70 el 16 y 50 el 21
-- **THEN** A1 y A2 quedan cubiertas en proyección, B1 tiene 5 de 30 y B2 tiene 0 de 25. Se muestran cuadrilla, frente, primer déficit a las 08:00 del viernes y 50 faltantes en total.
+- **WHEN** se evalúa la revisión sintética de P-TAB con OC-1043 aprobada y stock libre de planchas 0, A1 y A2 (TB1 y TB2) requieren 35 y 30 en el piso 5 norte el jueves 17 de diciembre de 2026, B1 y B2 (TB3 y TB4) requieren 30 y 25 en el piso 5 sur el viernes 18, y S3 confirma tramos de 70 para el 16 y 50 para el 21
+- **THEN** A1 y A2 quedan cubiertas en proyección, B1 tiene 5 de 30 y B2 tiene 0 de 25. La evaluación identifica la cuadrilla, el frente, el primer déficit a las 08:00 del viernes y el total de 50 planchas faltantes. S4 recibe los faltantes por asignación con su evidencia. El stock físico de planchas sigue en cero.
 
 #### Scenario: Variación de cantidades
 
-- **WHEN** Rosa cambia los tramos del caso P-TAB a 80 el miércoles 16 y 40 el lunes 21
-- **THEN** B1 tiene 15 de 30 y B2 tiene 0 de 25, con un déficit total de 40 planchas.
+- **WHEN** S3 confirma tramos de 80 el miércoles 16 y 40 el lunes 21 sobre la misma base de P-TAB
+- **THEN** B1 tiene 15 de 30 y B2 tiene 0 de 25, con un déficit total de 40 planchas y el stock físico de planchas en cero.
 
 #### Scenario: Entrega al inicio del segundo bloque
 
-- **WHEN** de las 120 planchas se prometen 70 para el 16 y 50 para el viernes 18 a las 13:00
-- **THEN** faltan 25 en B1 y B2 queda cubierta en proyección sin aumentar el stock físico.
+- **WHEN** sobre la misma base de P-TAB se confirman 70 para el 16 y 50 para el viernes 18 a las 13:00, hora de inicio de B2
+- **THEN** faltan 25 en B1 y B2 queda cubierta en proyección, con el stock físico de planchas en cero.
 
 #### Scenario: Reserva ajena
 

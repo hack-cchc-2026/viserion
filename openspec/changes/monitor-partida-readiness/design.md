@@ -2,17 +2,30 @@
 
 ## Context
 
-Usar el [contrato v1.1 de S0](../coordinate-material-shortage/design.md) y los CSV sintéticos de la [demo](../../../docs/DEFINICION-FUNCIONAL.md#10-flujo-principal-de-demostración). El botón de revisión simula el reloj diario. Recalcular ante nueva evidencia.
+El [caso cero](../../../docs/DEFINICION-FUNCIONAL.md#101-caso-cero-el-caso-del-pitch) empieza el lunes 14 de diciembre de 2026 a las 08:00 en America/Santiago. El botón «Revisar ahora» simula el reloj diario. S1 revisa la versión de obra confirmada y recalcula al recibir nueva evidencia validada.
 
 ## Goals / Non-Goals
 
 Identificar el primer bloque afectado y contactar al responsable sin comprar, mover cuadrillas ni convertir promesas en stock.
 
+La [primera entrega de cuatro horas](../../../docs/PLAN-MVP-CASO-CERO.md#tasks) cubre P-TAB por servicio o API. La carga de entradas estructuradas corresponde a S0 de coordinación. La identidad y versión de archivos adjuntos quedan por acordar con S0 [R]. El análisis semántico de archivos, su clasificación y el vínculo con entidades se proponen para [S10](../ingest-worksite-documents/design.md).
+
 ## Decisions
+
+**Intercambios según el [contrato v1.1](../coordinate-material-shortage/design.md).**
+
+| Productor → consumidor | Insumo o resultado |
+|---|---|
+| S0 (coordinación) → S1 (vigilancia) | Revisión de obra con asignaciones, requerimientos, líneas de OC, recepciones, stock, reservas, responsables y evidencia. S1 arranca con el ejemplo sintético acordado en el plan 1.2 y verifica por API con la revisión cargada en 1.3. |
+| S3 (coordinación) → S1 | Tramos confirmados vinculados a la línea de OC y al mensaje original. La interpretación del texto en vivo y las aclaraciones son de S3. |
+| S1 → S4 (coordinación) | Evaluación por partida y revisión con faltantes por `assignmentId`, restricciones y evidencia. S4 comprueba frentes elegibles y coordina la corrección y la doble conformidad antes de versionar el plan. |
+| S6 y S7 → S1 | Avisos del subcontratista para la proyección y parte diario para el avance. Se integran con el P0 completo. |
 
 S1 toma partidas dentro de la ventana configurable (14 días de ejemplo). Por material, asignar el stock libre por hora de inicio y proyectar aparte los tramos pendientes. Una recepción sustituye la parte recibida de su compromiso. Comparar con cantidad programada × consumo por unidad. No duplicar el agregado diario. Para P-TAB el consumo de prueba es una plancha por unidad.
 
-S2 compara cubicación con las cantidades de líneas de OC asignadas al requerimiento propio. S6 verifica avisos del subcontratista. Deduplicar avisos por tipo, obra, partida, material y revisión. Consultas al proveedor siguen la clave por línea de S3. En ambos casos usar el chat propio, guardar evidencia con S5 y comprobar la pausa antes de actuar.
+**P-TAB.** La revisión inicial tiene la OC-1043 aprobada, stock libre de planchas 0 y ningún tramo confirmado. A1 y A2 (TB1 y TB2 en §10.1) corresponden al piso 5 norte y demandan 35 y 30 el jueves 17. B1 y B2 (TB3 y TB4) corresponden al piso 5 sur y demandan 30 y 25 el viernes 18. Al revisar, la restricción de despacho sin confirmar genera un aviso a terreno con partida, material, OC, cantidad y bloques. El orquestador consulta a S5 para respetar la pausa y registra el aviso cuando lo envía. Se usa la deduplicación por tipo, obra, partida, material y revisión. La consulta al proveedor conserva su clave independiente por línea y revisión en S3.
+
+S2 compara cubicación con las cantidades de líneas de OC asignadas al requerimiento propio. S6 verifica avisos del subcontratista. Ambos usan el chat interno, la misma clave de deduplicación de avisos, el registro y la pausa de S5.
 
 ## Risks / Trade-offs
 
