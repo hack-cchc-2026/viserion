@@ -19,6 +19,9 @@ COPY . .
 RUN pnpm db:generate && pnpm --filter @reagenda/web build
 # Paquete autónomo con Prisma CLI para aplicar el esquema al arrancar.
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm --filter @reagenda/db deploy --legacy /migrator
+# pnpm deploy no vuelve a correr el postinstall de @prisma/engines: copiar los motores ya descargados.
+RUN cp /repo/node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines/schema-engine-* \
+       /migrator/node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines/
 
 # Imagen final: servidor standalone de Next + migrador.
 FROM node:24-slim AS web
