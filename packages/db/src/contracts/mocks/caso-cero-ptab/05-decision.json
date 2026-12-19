@@ -1,0 +1,82 @@
+{
+  "contractVersion": "1.1",
+  "workId": "OBRA-CASO-CERO",
+  "workItemId": "P-TAB",
+  "decisions": [
+    {
+      "contractVersion": "1.1",
+      "eventId": "EVT-DEC-01",
+      "workId": "OBRA-CASO-CERO",
+      "workItemId": "P-TAB",
+      "proposalId": "PROP-PTAB-01",
+      "revision": 2,
+      "actorId": "ACT-TERRENO",
+      "role": "site_manager",
+      "action": "corregir",
+      "reason": "El piso 4 no se puede, faltan los eléctricos.",
+      "occurredAt": "2026-12-14T08:20:00-03:00",
+      "evidence": {
+        "workId": "OBRA-CASO-CERO",
+        "revision": 2,
+        "source": "decision_terreno",
+        "sourceRecordId": "DEC-01",
+        "observedAt": "2026-12-14T08:20:00-03:00",
+        "receivedAt": "2026-12-14T08:20:00-03:00",
+        "reportedBy": "ACT-TERRENO",
+        "verificationStatus": "verificado",
+        "validUntil": null
+      },
+      "resultingPlanVersion": 1
+    },
+    {
+      "contractVersion": "1.1",
+      "eventId": "EVT-DEC-02",
+      "workId": "OBRA-CASO-CERO",
+      "workItemId": "P-TAB",
+      "proposalId": "PROP-PTAB-02",
+      "revision": 3,
+      "actorId": "ACT-TERRENO",
+      "role": "site_manager",
+      "action": "aprobar",
+      "reason": "Apruebo mover TB3 y TB4 a estructura metálica del piso 6, sujeto a conformidad del subcontratista.",
+      "occurredAt": "2026-12-14T08:22:00-03:00",
+      "evidence": {
+        "workId": "OBRA-CASO-CERO",
+        "revision": 3,
+        "source": "decision_terreno",
+        "sourceRecordId": "DEC-02",
+        "observedAt": "2026-12-14T08:22:00-03:00",
+        "receivedAt": "2026-12-14T08:22:00-03:00",
+        "reportedBy": "ACT-TERRENO",
+        "verificationStatus": "verificado",
+        "validUntil": null
+      },
+      "resultingPlanVersion": 1
+    },
+    {
+      "contractVersion": "1.1",
+      "eventId": "EVT-DEC-03",
+      "workId": "OBRA-CASO-CERO",
+      "workItemId": "P-TAB",
+      "proposalId": "PROP-PTAB-02",
+      "revision": 3,
+      "actorId": "ACT-SUB-TB",
+      "role": "subcontractor",
+      "action": "confirmar_cuadrilla",
+      "reason": "Confirmo disponibilidad de la cuadrilla TB para armar estructura del piso 6 el viernes 18.",
+      "occurredAt": "2026-12-14T08:25:00-03:00",
+      "evidence": {
+        "workId": "OBRA-CASO-CERO",
+        "revision": 3,
+        "source": "chat_interno_subcontratista",
+        "sourceRecordId": "DEC-03",
+        "observedAt": "2026-12-14T08:25:00-03:00",
+        "receivedAt": "2026-12-14T08:25:00-03:00",
+        "reportedBy": "ACT-SUB-TB",
+        "verificationStatus": "verificado",
+        "validUntil": null
+      },
+      "resultingPlanVersion": 2
+    }
+  ]
+}

@@ -1,0 +1,354 @@
+{
+  "contractVersion": "1.1",
+  "workId": "OBRA-CASO-CERO",
+  "workName": "Edificio Caso Cero (sintético)",
+  "timezone": "America/Santiago",
+  "simulatedNow": "2026-12-14T08:00:00-03:00",
+  "planVersion": 1,
+  "revision": 1,
+  "evidence": {
+    "workId": "OBRA-CASO-CERO",
+    "revision": 1,
+    "source": "csv_sintetico_erp",
+    "sourceRecordId": "LOAD-PTAB-V1",
+    "observedAt": "2026-12-14T08:00:00-03:00",
+    "receivedAt": "2026-12-14T08:00:00-03:00",
+    "reportedBy": "ACT-ADMIN",
+    "verificationStatus": "verificado",
+    "validUntil": null
+  },
+  "control": {
+    "workId": "OBRA-CASO-CERO",
+    "agentPaused": false,
+    "anticipationDays": 14,
+    "receiptNoticeDays": 2,
+    "dailyReportDeadline": "18:00",
+    "shiftBlocks": [
+      { "id": "AM", "startTime": "08:00", "endTime": "12:00" },
+      { "id": "PM", "startTime": "13:00", "endTime": "17:00" }
+    ],
+    "dateOnlyReceiptRule": "next_workday"
+  },
+  "actors": [
+    {
+      "actorId": "ACT-ADMIN",
+      "role": "admin",
+      "roleLabel": "Administrador de obra",
+      "personaName": "Ana",
+      "organization": "Constructora Viserion"
+    },
+    {
+      "actorId": "ACT-TERRENO",
+      "role": "site_manager",
+      "roleLabel": "Jefe de terreno",
+      "personaName": "Carla",
+      "organization": "Constructora Viserion"
+    },
+    {
+      "actorId": "ACT-BODEGA",
+      "role": "warehouse",
+      "roleLabel": "Jefe de bodega",
+      "personaName": "Marta",
+      "organization": "Constructora Viserion"
+    },
+    {
+      "actorId": "ACT-PROV",
+      "role": "supplier",
+      "roleLabel": "Proveedor de planchas",
+      "personaName": "Rosa",
+      "organization": "Distribuidora Planchas Sur"
+    },
+    {
+      "actorId": "ACT-SUB-TB",
+      "role": "subcontractor",
+      "roleLabel": "Subcontratista de tabiques",
+      "personaName": "Luis",
+      "organization": "Tabiques Luis Ltda."
+    }
+  ],
+  "workItems": [
+    {
+      "workId": "OBRA-CASO-CERO",
+      "stageId": "ET-TERM",
+      "workItemId": "P-TAB",
+      "name": "Tabiques pisos 5 y 6",
+      "totalQuantity": 120,
+      "unit": "plancha"
+    }
+  ],
+  "fronts": [
+    {
+      "workId": "OBRA-CASO-CERO",
+      "frontId": "F-P5-N",
+      "name": "Piso 5 norte",
+      "floor": 5,
+      "released": true,
+      "releaseNote": "Estructura metálica ya armada (predecesora lista)"
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "frontId": "F-P5-S",
+      "name": "Piso 5 sur",
+      "floor": 5,
+      "released": true,
+      "releaseNote": "Estructura metálica ya armada (predecesora lista)"
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "frontId": "F-P4",
+      "name": "Piso 4",
+      "floor": 4,
+      "released": true,
+      "releaseNote": "Brecha B1: figura liberado en el seed inicial para que el jefe de terreno aporte el bloqueo de eléctricos al corregir"
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "frontId": "F-P6",
+      "name": "Piso 6",
+      "floor": 6,
+      "released": true,
+      "releaseNote": "Piso liberado y listo para armar estructura metálica"
+    }
+  ],
+  "crews": [
+    {
+      "workId": "OBRA-CASO-CERO",
+      "crewId": "TB",
+      "name": "Cuadrilla de tabiques",
+      "organization": "Tabiques Luis Ltda.",
+      "ownerActorId": "ACT-SUB-TB",
+      "headcount": 4,
+      "specialties": ["tabiques", "estructura_metalica", "instalacion_planchas"],
+      "available": true
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "crewId": "EL",
+      "name": "Cuadrilla de eléctricos",
+      "organization": "Eléctricos Obra Ltda.",
+      "ownerActorId": "ACT-SUB-EL",
+      "headcount": 3,
+      "specialties": ["electricos"],
+      "available": true
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "crewId": "TE",
+      "name": "Cuadrilla de terminaciones",
+      "organization": "Constructora Viserion",
+      "ownerActorId": "ACT-TERRENO",
+      "headcount": 3,
+      "specialties": ["terminaciones"],
+      "available": true
+    }
+  ],
+  "requirements": [
+    {
+      "workId": "OBRA-CASO-CERO",
+      "requirementId": "REQ-PTAB-PLANCHAS",
+      "workItemId": "P-TAB",
+      "materialId": "MAT-PLANCHA-YC",
+      "materialName": "Planchas de yeso-cartón",
+      "unit": "plancha",
+      "consumptionPerUnit": 1,
+      "suppliedBy": "constructora"
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "requirementId": "REQ-PTAB-PERFILES",
+      "workItemId": "P-TAB",
+      "materialId": "MAT-PERFIL-MET",
+      "materialName": "Perfiles metálicos (montantes y canales)",
+      "unit": "perfil",
+      "consumptionPerUnit": 1,
+      "suppliedBy": "constructora"
+    }
+  ],
+  "plan": [
+    {
+      "workId": "OBRA-CASO-CERO",
+      "activityId": "ACT-PTAB-P5N-PLA",
+      "frontId": "F-P5-N",
+      "workItemId": "P-TAB",
+      "requirementId": "REQ-PTAB-PLANCHAS",
+      "specialty": "tabiques",
+      "assignmentId": "TB1",
+      "aliasId": "A1",
+      "crewId": "TB",
+      "date": "2026-12-17",
+      "startTime": "08:00",
+      "endTime": "12:00",
+      "plannedQuantity": 35,
+      "predecessors": [],
+      "released": true,
+      "skilled": true,
+      "available": true,
+      "restrictions": []
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "activityId": "ACT-PTAB-P5N-PLA",
+      "frontId": "F-P5-N",
+      "workItemId": "P-TAB",
+      "requirementId": "REQ-PTAB-PLANCHAS",
+      "specialty": "tabiques",
+      "assignmentId": "TB2",
+      "aliasId": "A2",
+      "crewId": "TB",
+      "date": "2026-12-17",
+      "startTime": "13:00",
+      "endTime": "17:00",
+      "plannedQuantity": 30,
+      "predecessors": [],
+      "released": true,
+      "skilled": true,
+      "available": true,
+      "restrictions": []
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "activityId": "ACT-PTAB-P5S-PLA",
+      "frontId": "F-P5-S",
+      "workItemId": "P-TAB",
+      "requirementId": "REQ-PTAB-PLANCHAS",
+      "specialty": "tabiques",
+      "assignmentId": "TB3",
+      "aliasId": "B1",
+      "crewId": "TB",
+      "date": "2026-12-18",
+      "startTime": "08:00",
+      "endTime": "12:00",
+      "plannedQuantity": 30,
+      "predecessors": [],
+      "released": true,
+      "skilled": true,
+      "available": true,
+      "restrictions": []
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "activityId": "ACT-PTAB-P5S-PLA",
+      "frontId": "F-P5-S",
+      "workItemId": "P-TAB",
+      "requirementId": "REQ-PTAB-PLANCHAS",
+      "specialty": "tabiques",
+      "assignmentId": "TB4",
+      "aliasId": "B2",
+      "crewId": "TB",
+      "date": "2026-12-18",
+      "startTime": "13:00",
+      "endTime": "17:00",
+      "plannedQuantity": 25,
+      "predecessors": [],
+      "released": true,
+      "skilled": true,
+      "available": true,
+      "restrictions": []
+    }
+  ],
+  "candidateActivities": [
+    {
+      "workId": "OBRA-CASO-CERO",
+      "activityId": "ACT-PTAB-P4-EST",
+      "frontId": "F-P4",
+      "workItemId": "P-TAB",
+      "requirementId": "REQ-PTAB-PERFILES",
+      "specialty": "tabiques",
+      "assignmentId": "CAND-P4-EST",
+      "crewId": "TB",
+      "date": "2026-12-28",
+      "startTime": "08:00",
+      "endTime": "12:00",
+      "plannedQuantity": 90,
+      "predecessors": [],
+      "released": true,
+      "skilled": true,
+      "available": true,
+      "restrictions": []
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "activityId": "ACT-PTAB-P6-EST",
+      "frontId": "F-P6",
+      "workItemId": "P-TAB",
+      "requirementId": "REQ-PTAB-PERFILES",
+      "specialty": "tabiques",
+      "assignmentId": "CAND-P6-EST",
+      "crewId": "TB",
+      "date": "2026-12-28",
+      "startTime": "08:00",
+      "endTime": "12:00",
+      "plannedQuantity": 100,
+      "predecessors": [],
+      "released": true,
+      "skilled": true,
+      "available": true,
+      "restrictions": []
+    }
+  ],
+  "purchaseOrderLines": [
+    {
+      "workId": "OBRA-CASO-CERO",
+      "orderId": "OC-1043",
+      "orderStatus": "aprobada",
+      "lineId": "OC-1043-L1",
+      "materialId": "MAT-PLANCHA-YC",
+      "unit": "plancha",
+      "supplierId": "ACT-PROV",
+      "executorId": "ACT-SUB-TB",
+      "deadlineOwnerId": "ACT-TERRENO",
+      "ordered": 120,
+      "received": 0,
+      "allocations": [
+        { "requirementId": "REQ-PTAB-PLANCHAS", "quantity": 120 }
+      ]
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "orderId": "OC-1038",
+      "orderStatus": "aprobada",
+      "lineId": "OC-1038-L1",
+      "materialId": "MAT-PERFIL-MET",
+      "unit": "perfil",
+      "supplierId": "ACT-PROV-PERF",
+      "executorId": "ACT-SUB-TB",
+      "deadlineOwnerId": "ACT-TERRENO",
+      "ordered": 380,
+      "received": 380,
+      "allocations": [
+        { "requirementId": "REQ-PTAB-PERFILES", "quantity": 380 }
+      ]
+    }
+  ],
+  "receipts": [
+    {
+      "workId": "OBRA-CASO-CERO",
+      "deliveryId": "GD-5521",
+      "materialId": "MAT-PERFIL-MET",
+      "unit": "perfil",
+      "quantity": 380,
+      "date": "2026-12-10",
+      "time": "10:30",
+      "lineId": "OC-1038-L1",
+      "noticeId": null
+    }
+  ],
+  "inventory": [
+    {
+      "workId": "OBRA-CASO-CERO",
+      "materialId": "MAT-PLANCHA-YC",
+      "unit": "plancha",
+      "onHand": 0,
+      "withdrawn": 0,
+      "reserved": []
+    },
+    {
+      "workId": "OBRA-CASO-CERO",
+      "materialId": "MAT-PERFIL-MET",
+      "unit": "perfil",
+      "onHand": 380,
+      "withdrawn": 0,
+      "reserved": []
+    }
+  ]
+}

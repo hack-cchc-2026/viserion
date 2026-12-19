@@ -79,7 +79,7 @@ deploy() { # deploy TAG SHA
   local tag="$1" sha="$2" has_image dep
   need_coolify
   has_image="$(coolify GET "/applications/$COOLIFY_APP_UUID/rollback-images" |
-    jq --arg s "$sha" '[.images[]?.tag | select(length >= 7 and (. == $s or ($s | startswith(.))))] | length')"
+    jq --arg s "$sha" '[.images[]?.tag | select(. == $s)] | length')"
   if [ "$has_image" -gt 0 ]; then
     log "$tag (${sha:0:7}): la imagen ya existe, vuelvo a ella sin recompilar"
     dep="$(coolify POST "/applications/$COOLIFY_APP_UUID/rollback" "{\"commit\":\"$sha\"}" | jq -r '.deployment_uuid')"

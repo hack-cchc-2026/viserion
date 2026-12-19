@@ -1,0 +1,38 @@
+# Mocks y contratos v1.1 · Caso cero (`P-TAB`)
+
+Borrador de entregable **Plan 1.2** (`coordinate-material-shortage` tarea `1.2`, fase 1 `P-TAB`) para validar con Seba (`S1`/`S5`), Oscar (`S3`) y Mike (`S4`/UI).
+
+## Archivos incluidos
+
+| Archivo | Intercambio | Productor → Consumidores |
+|---|---|---|
+| `01-obra-cargada.json` | Obra versión 1 (`P-TAB`, `TB1`–`TB4`, `OC-1043`, `OC-1038`, `GD-5521`, stock y frentes) | S0 → S1, S3, S4, S5 |
+| `02-faltante-por-bloque.json` | Evaluación de cobertura por bloque (`TB1`/`TB2` cubiertos, `TB3` 5/30, `TB4` 0/25, faltan 50) | S1 → UI y S4 |
+| `03-respuesta-interpretada.json` | Compromiso interpretado del proveedor (70 el 16/12 y 50 el 21/12 sin hora; stock sigue en 0) | S3 → S1 |
+| `04-propuesta.json` | Propuesta de frente alternativo tras corregir piso 4 → piso 6 (200 de 380 perfiles libres) | S4 → UI terreno |
+| `05-decision.json` | Secuencia de decisiones: corrección (v1), aprobación terreno (v1) y conformidad subcontratista (v2) | S4 → S5 |
+| `06-evento-registro.json` | Registro cronológico de auditoría de `P-TAB` hasta pausa del administrador | Todos → S5 / UI |
+
+## Cómo importarlos
+
+```ts
+// Tipos compartidos y mocks tipados (desde cualquier paquete del monorepo)
+import { casoCeroMocks, type WorksiteSnapshot } from "@reagenda/db/contracts";
+
+// Esquemas Zod v4 (dentro de @reagenda/web)
+import {
+  worksiteSnapshotSchema,
+  readinessEvaluationSchema,
+  deliveryCommitmentSchema,
+  alternativeProposalSchema,
+  decisionSequenceSchema,
+  auditLogResponseSchema,
+} from "@/lib/contracts/v1.1.schemas";
+```
+
+## Notas para validar en equipo
+
+- `TB1`–`TB4` corresponden a `A1`, `A2`, `B1`, `B2` de `docs/DEFINICION-FUNCIONAL.md §10` (incluido como `aliasId`).
+- `requirementId` y `specialty` en `plan` y `requirements` separan las asignaciones de planchas (`REQ-PTAB-PLANCHAS`) de la estructura alternativa con perfiles (`REQ-PTAB-PERFILES`).
+- `F-P4` parte con `released: true` en `01-obra-cargada.json` (brecha `B1`) para que el agente lo proponga primero y terreno lo bloquee en la corrección.
+- Pendiente para cerrar la tarea OpenSpec `1.2` completa: agregar `P-CER`, `P-PIN`, `P-MOL` y el origen de recepción por aviso del subcontratista (`noticeId`).

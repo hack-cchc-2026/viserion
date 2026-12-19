@@ -10,6 +10,21 @@ Coordinar las consultas internas de compra y entrega con el responsable correcto
 
 El agente SHALL dirigir cada restricción a su responsable por chat interno una sola vez por tipo, obra, partida, material y revisión, respetando la pausa.
 
+#### Scenario: Aviso a terreno por despacho sin confirmar
+
+- **WHEN** el lunes 14 de diciembre de 2026 a las 08:00 se revisa P-TAB con el agente activo, stock libre de planchas 0 y la OC-1043 aprobada por 120 planchas sin tramos confirmados
+- **THEN** el jefe de terreno recibe un aviso con P-TAB, OC-1043, las 120 planchas sin despacho confirmado y los bloques A1, A2, B1 y B2 afectados. La OC aprobada no abre una restricción por OC faltante.
+
+#### Scenario: Revisión repetida del despacho de P-TAB
+
+- **WHEN** se vuelve a revisar la misma revisión de P-TAB con la restricción de despacho sin confirmar y el aviso ya registrado
+- **THEN** el jefe de terreno conserva un solo aviso de ese tipo para la misma obra, partida, material y revisión.
+
+#### Scenario: Revisión de P-TAB durante la pausa
+
+- **WHEN** se revisa P-TAB con la restricción de despacho sin confirmar y el agente en pausa
+- **THEN** el agente no envía el aviso a terreno.
+
 #### Scenario: Revisión repetida de cerámica
 
 - **WHEN** se revisa dos veces P-CER sin OC en la misma revisión

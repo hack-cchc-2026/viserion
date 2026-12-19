@@ -27,7 +27,8 @@ RUN cp /repo/node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines/s
 FROM node:24-slim AS web
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=4820 HOSTNAME=0.0.0.0 \
     DATABASE_URL=file:/data/reagenda.db
-RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/* \
+# curl: lo usa el health check de Coolify.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl curl && rm -rf /var/lib/apt/lists/* \
  && mkdir -p /data && chown node:node /data
 WORKDIR /app
 COPY --from=build /migrator /migrator
@@ -39,6 +40,6 @@ USER node
 EXPOSE 4820
 VOLUME /data
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://localhost:4820/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD curl -fsS http://localhost:4820/api/health || exit 1
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["node", "packages/app-web/server.js"]

@@ -2,7 +2,7 @@
 
 ## Context
 
-Track 2, decisiones D1–D8 de la [definición funcional](../../../docs/DEFINICION-FUNCIONAL.md). El [modelo de dominio](../../../docs/diagrama-division-trabajo.mermaid) relaciona planificación, suministro y decisiones. Se usa una obra sintética con fecha simulada 2026-12-14 en Santiago. No mezclar el caso de puertas OB-24.
+Track 2, decisiones D1–D8 de la [definición funcional](../../../docs/DEFINICION-FUNCIONAL.md) y priorización inicial del [plan del MVP del caso cero](../../../docs/PLAN-MVP-CASO-CERO.md) (§10.1). El [modelo de dominio](../../../docs/diagrama-division-trabajo.mermaid) relaciona planificación, suministro y decisiones. Se usa una obra sintética con fecha simulada 2026-12-14 en Santiago. No mezclar el caso de puertas OB-24. Para los ejemplos compartidos del caso cero, las asignaciones `TB1`–`TB4` equivalen a `A1`, `A2`, `B1` y `B2` de §10, y los actores se identifican por rol canónico con su etiqueta de cargo/persona simulada (administrador/Ana, jefe de terreno/Carla, jefe de bodega/Marta, proveedor/Rosa, subcontratista/Luis).
 
 ## Goals / Non-Goals
 
@@ -18,8 +18,8 @@ Acordar ejemplos con productores y consumidores antes de implementar. Se conserv
 |---|---|---|
 | Evidencia | workId, revision, source, sourceRecordId, observedAt, receivedAt, reportedBy, verificationStatus, validUntil opcional | S0 → todos |
 | Partida | stageId, workItemId, totalQuantity positiva, unit | S0 → S1, S7 |
-| Plan | activityId, frontId, workItemId, assignmentId, crewId, date, startTime, endTime, plannedQuantity, predecessors, released, skilled, available, restrictions | S0 → S1, S4, S7 |
-| Requerimiento | workItemId, materialId, unit de material, consumptionPerUnit, suppliedBy (constructora o subcontratista) | S0 → S1, S2, S6 |
+| Plan | activityId, frontId, workItemId, requirementId, specialty, assignmentId, crewId, date, startTime, endTime, plannedQuantity, predecessors, released, skilled, available, restrictions | S0 → S1, S4, S7 |
+| Requerimiento | requirementId, workItemId, materialId, unit de material, consumptionPerUnit, suppliedBy (constructora o subcontratista) | S0 → S1, S2, S6 |
 | Compra propia | orderStatus (sin OC, emitida, aprobada), lineId, supplierId, executorId, deadlineOwnerId, ordered, received. Distribuir cada línea entre requerimientos sin exceder lo comprado. Sin OC no se inventa línea | S0 → S1, S2, S3 |
 | Recepción e inventario | deliveryId, materialId, quantity, date, time opcional, lineId o noticeId. onHand descuenta retiros, reserved identifica reservas por assignmentId. El saldo abierto excluye lo recibido | S0 → S1, S4 |
 | Compromiso | eventId, lineId, original, tramos de quantity, unit, date y time opcional, estado confirmado o por aclarar | S3 → S1 |
@@ -32,6 +32,8 @@ Acordar ejemplos con productores y consumidores antes de implementar. Se conserv
 
 Cada recepción exige exactamente un origen de la misma obra y material. Para suministro propio se vincula a la línea de OC y para suministro del subcontratista al aviso. Ambos admiten ingresos parciales distintos. Validar exclusividad y correspondencia antes de persistir. No contar dos veces una guía por repetir la carga.
 
+En `P-TAB`, `requirementId` y `specialty` (propuestos para acordar con Seba, Oscar y Mike en `1.2`) distinguen dentro de la misma partida las asignaciones de planchas de yeso-cartón (`OC-1043`, stock libre 0) de las actividades alternativas de estructura metálica con perfiles (`OC-1038` y guía `GD-5521`, stock libre 380), conservando `RN1`, `RN19` y `RN20`. Para ensayos y demostración en vivo, S0 expone un reinicio atómico a la versión 1 inicial (`2026-12-14 08:00`) restringido al rol administrador de obra; si falla, conserva intacto el estado vigente. Nota de brecha `B1` [R] (pendiente de confirmación entre Vichi y Nico en `1.1`): en la carga inicial del caso cero, el piso 4 figura liberado (`released: true`) en los datos que lee el agente, de modo que la restricción de eléctricos la aporta el jefe de terreno al corregir hacia el piso 6.
+
 ### Coordinación y persistencia
 
 El modelo interpreta texto como dato. El motor verifica identidad, línea, cantidades, vigencia, permisos y disponibilidad. Ninguna instrucción en el mensaje autoriza acciones. Ante ambigüedad pedir aclaración. Identificar el modelo usado y cualquier simulación.
@@ -40,4 +42,4 @@ S3 consulta a Rosa por 120 planchas. [S1](../monitor-partida-readiness/design.md
 
 ## Risks / Trade-offs
 
-Las fechas sin hora siguen la hipótesis P2 de la sección 0. Los ejemplos sintéticos prueban aritmética, no impacto comercial. Acordar el adaptador del modelo y su contingencia antes del ensayo. Probar reinicio leyendo SQLite y conservar la versión anterior ante errores.
+Las fechas sin hora siguen la hipótesis P2 de la sección 0. Los ejemplos sintéticos prueban aritmética, no impacto comercial. Acordar el adaptador del modelo y su contingencia antes del ensayo. Probar reinicio leyendo SQLite y conservar la versión anterior ante errores. La primera entrega de contratos/ejemplos (`1.2`) y carga/reinicio (`1.3`) prioriza `P-TAB` para destrabar el caso cero; ambas tareas quedan parciales y sin marcar hasta cubrir las cuatro partidas y los bloqueos restantes de P0.

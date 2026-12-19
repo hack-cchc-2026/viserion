@@ -1,0 +1,37 @@
+{
+  "contractVersion": "1.1",
+  "eventId": "EVT-COMP-OC1043-01",
+  "workId": "OBRA-CASO-CERO",
+  "revision": 2,
+  "lineId": "OC-1043-L1",
+  "materialId": "MAT-PLANCHA-YC",
+  "supplierId": "ACT-PROV",
+  "original": "Hola, de la OC-1043 les puedo mandar 70 planchas el miércoles 16 y las otras 50 el lunes 21.",
+  "tranches": [
+    {
+      "quantity": 70,
+      "unit": "plancha",
+      "date": "2026-12-16",
+      "time": null
+    },
+    {
+      "quantity": 50,
+      "unit": "plancha",
+      "date": "2026-12-21",
+      "time": null
+    }
+  ],
+  "status": "confirmado",
+  "clarificationReason": null,
+  "evidence": {
+    "workId": "OBRA-CASO-CERO",
+    "revision": 2,
+    "source": "chat_interno_proveedor",
+    "sourceRecordId": "MSG-PROV-01",
+    "observedAt": "2026-12-14T08:15:00-03:00",
+    "receivedAt": "2026-12-14T08:15:00-03:00",
+    "reportedBy": "ACT-PROV",
+    "verificationStatus": "verificado",
+    "validUntil": null
+  }
+}
