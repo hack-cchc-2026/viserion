@@ -16,6 +16,6 @@ Se arma con los componentes [FormularioLogin](../ds/componentes/FormularioLogin.
 - Campos y botón de 48 px de alto (no los 36 px de shadcn) para uso con el dedo en terreno.
 - Borde de campo más marcado que `border-input` (texto al ~47 %, unos 3:1 contra el fondo) para que se vea bajo mala luz. Si se acepta, `--input` en `design/shadcn/tema-shadcn.css` sube a ese valor.
 - Nunca se muestran contraseñas, ni las de demostración.
-- Modo claro y oscuro: el canvas tiene el interruptor "oscuro" en cada pantalla.
+- Modo claro y oscuro: el canvas muestra las cuatro pantallas en ambos modos. El oscuro usa la propuesta v2 (`design/tokens/tema-oscuro-v2.css`): superficie `#1e293b`, error en `estado-critico` (`#f87171`, 6,5:1) e información en `acento` (`#2dd4bf`).
 
 Fuente: `openspec/changes/add-demo-role-login/specs/demo-role-access/spec.md` y `design.md`.

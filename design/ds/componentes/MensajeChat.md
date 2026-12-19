@@ -7,7 +7,7 @@ Burbuja de mensaje de la conversación, en tres tipos: el agente, otra persona y
 **Estado**: propuesta de diseño v1.
 
 **Tipos**
-- **Agente** (`bg-superficie`, a la izquierda): nombre "Leadway" con el isotipo o un ícono en `lw-teal`. Puede contener TarjetaCuenta y Propuesta.
+- **Agente** (`bg-superficie`, a la izquierda): nombre "Leadway" con el isotipo o un ícono en `acento`. Puede contener TarjetaCuenta y Propuesta.
 - **Otra persona** (borde `border-texto/15`, a la izquierda): nombre y cargo.
 - **Yo** (`bg-texto text-fondo`, a la derecha).
 

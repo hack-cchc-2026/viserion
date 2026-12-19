@@ -6,13 +6,13 @@ Lista de los controles que debe cumplir un frente alternativo, cada uno con íco
 
 **Estado**: propuesta de diseño v1.
 
-**Estados**: cumple (`CircleCheck`, `lw-green`), por confirmar con su responsable (`CircleDashed`, `lw-amber`), bloqueado con el motivo (`OctagonX`, `lw-red`).
+**Estados**: cumple (`CircleCheck`, `estado-ok`), por confirmar con su responsable (`CircleDashed`, `estado-alerta`), bloqueado con el motivo (`OctagonX`, `estado-critico`).
 
 **Reglas**
 - Los controles son los del motor: material compatible libre, predecesoras, liberación, restricciones y cuadrilla apta y disponible.
 - Con un control por confirmar, la propuesta no se puede aprobar: el Boton primario queda deshabilitado y la fila nombra al responsable.
 - El texto va en el rol `texto`; el color está solo en el ícono.
 
-**Decisión a validar con diseño**: en modo oscuro los íconos rojo, ámbar y verde quedan entre 2,8:1 y 3,6:1 sobre el fondo. El rojo no llega al 3:1 que piden los íconos.
+**Modo oscuro (propuesta v2)**: los íconos usan los roles de estado, que en oscuro quedan entre 5,3:1 y 10,7:1 sobre fondo y superficie.
 
 **Fuente**: requisito "Elegibilidad del frente" (`openspec/changes/coordinate-material-shortage/specs/work-readiness/spec.md`); `.checks` de `prototypes/reagenda-chat.html`.

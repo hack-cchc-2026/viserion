@@ -6,7 +6,7 @@ Campo de texto con etiqueta, ayuda opcional y mensaje de error.
 
 **Estado**: propuesta de diseño v1.
 
-**Estados**: normal, foco (contorno 2px `lw-teal`), error (borde `lw-red`, ícono `OctagonX` y texto en el rol `texto`) y deshabilitado.
+**Estados**: normal, foco (anillo `acento`), error (borde `estado-critico`, ícono `OctagonX` y texto en el rol `texto`) y deshabilitado.
 
 **Qué aporta quien lo usa**: etiqueta, tipo (`text`, `password`), ayuda, error y `autocomplete` (`username`, `current-password`).
 
@@ -14,4 +14,4 @@ Campo de texto con etiqueta, ayuda opcional y mensaje de error.
 
 **Accesibilidad**: la etiqueta siempre visible y unida al campo; la ayuda y el error unidos con `aria-describedby`; con error, `aria-invalid="true"`.
 
-**Decisión a validar con diseño**: en modo oscuro el borde rojo da 2,8:1 contra el fondo. El error se entiende por el ícono y el texto, pero conviene un rojo para oscuro.
+**Modo oscuro (propuesta v2)**: el borde de error usa `estado-critico`, que en oscuro da 6,5:1 contra el fondo.

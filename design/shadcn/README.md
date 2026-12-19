@@ -1,4 +1,4 @@
-# shadcn/ui en Leadway · v1
+# shadcn/ui en Leadway · v2
 
 Los componentes de Leadway parten de shadcn/ui (estilo new-york, Tailwind 4, íconos `lucide-react`). shadcn se tematiza con variables CSS: aquí se apuntan a los roles de `tema.css` y a los tokens `lw-*`, así que no se agrega ningún color nuevo.
 
@@ -12,15 +12,16 @@ Los componentes de Leadway parten de shadcn/ui (estilo new-york, Tailwind 4, íc
 | `card`, `secondary`, `muted`, `accent` | `superficie` | Tarjetas, hover, listas de pestañas |
 | `muted-foreground` | `texto` al 75 % | Texto secundario |
 | `primary` / `primary-foreground` | `texto` / `fondo` | Botón principal, contadores |
-| `destructive` | `lw-red` | Faltante, rechazar, errores |
-| `success` (nueva) | `lw-green` | Cubierta, validado |
-| `warning` (nueva) | `lw-amber` | En riesgo, restricción, pausa |
+| `destructive` | `estado-critico` | Faltante, rechazar, errores |
+| `success` (nueva) | `estado-ok` | Cubierta, validado |
+| `warning` (nueva) | `estado-alerta` | En riesgo, restricción, pausa |
+| `destructive-foreground`, `success-foreground`, `warning-foreground` (nuevas) | `sobre-estado` | Texto sobre esos colores |
 | `border` / `input` | `texto` al 10 % / 15 % | Bordes y campos |
-| `ring` | `lw-teal` | Foco |
+| `ring` | `acento` | Foco |
 
-`primary` no es `lw-teal`: como fondo de un botón con texto de 14px da 3,6:1, bajo el 4,5:1 mínimo. `lw-teal` queda para el foco, íconos y texto desde 24px.
+`primary` no es `lw-teal`: como fondo de un botón con texto de 14px da 3,6:1, bajo el 4,5:1 mínimo. `acento` queda para el foco, íconos y texto desde 24px en claro (en oscuro sirve como texto: 9,6:1).
 
-El CSS listo está en [tema-shadcn.css](tema-shadcn.css).
+El CSS listo está en [tema-shadcn.css](tema-shadcn.css); necesita los roles de [../tokens/tema-oscuro-v2.css](../tokens/tema-oscuro-v2.css).
 
 ## Instalación (la hace el equipo de desarrollo)
 
@@ -35,7 +36,7 @@ Después:
 
 1. Revisar el diff de `globals.css` que deja `init`: no debe tocar `tokens.css` ni `tema.css`, ni quitar `--color-*: initial`. Si agrega su propio bloque `:root` con colores neutros, reemplazarlo por `tema-shadcn.css`.
 2. Importar `tema-shadcn.css` después de `tema.css`.
-3. Agregar a `components/ui/badge.tsx` las variantes `success` (`bg-success text-white`) y `warning` (`bg-warning text-white`).
+3. Agregar a `components/ui/badge.tsx` las variantes `success` (`bg-success text-success-foreground`) y `warning` (`bg-warning text-warning-foreground`), y en `button.tsx` y `badge.tsx` cambiar `text-white` de `destructive` por `text-destructive-foreground`: en oscuro el rojo es claro y el texto blanco no se leería.
 4. Correr `scripts/verificar-tokens.sh` de la skill `usar-tokens-diseno`, `pnpm typecheck` y `pnpm build`, y revisar ambos modos.
 
 Instalar dependencias requiere autorización del equipo (AGENTS.md).

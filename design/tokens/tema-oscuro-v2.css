@@ -1,0 +1,50 @@
+/*
+ * Leadway · modo oscuro · propuesta v2
+ * NO está importado en la app. Es la propuesta de diseño para reemplazar el contenido de
+ * packages/app-web/src/styles/tema.css una vez aprobada (skill usar-tokens-diseno:
+ * "Si trae tokens de modo oscuro, apunta a ellos el bloque .dark de tema.css").
+ *
+ * Cambios frente a tema.css actual:
+ * - superficie oscura: #1e293b (slate-800) en vez de color-mix(lw-surface 6%, lw-slate) = #1a2235.
+ * - Roles nuevos que cambian con el modo: acento, estado-ok, estado-alerta, estado-critico, sobre-estado.
+ *   En claro apuntan a los lw-* de la entrega; en oscuro, al paso 400 de la misma familia de Tailwind.
+ * Contraste en oscuro sobre fondo (lw-slate): acento 9,6 · ok 10,3 · alerta 10,7 · crítico 6,5 (antes 2,8).
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-fondo: var(--tema-fondo);
+  --color-superficie: var(--tema-superficie);
+  --color-texto: var(--tema-texto);
+  --color-acento: var(--tema-acento);
+  --color-estado-ok: var(--tema-estado-ok);
+  --color-estado-alerta: var(--tema-estado-alerta);
+  --color-estado-critico: var(--tema-estado-critico);
+  --color-sobre-estado: var(--tema-sobre-estado);
+}
+
+:root {
+  color-scheme: light;
+  --tema-fondo: var(--color-lw-surface);
+  --tema-superficie: var(--color-lw-surface-alt);
+  --tema-texto: var(--color-lw-slate);
+  --tema-acento: var(--color-lw-teal);
+  --tema-estado-ok: var(--color-lw-green);
+  --tema-estado-alerta: var(--color-lw-amber);
+  --tema-estado-critico: var(--color-lw-red);
+  --tema-sobre-estado: var(--color-lw-surface);
+}
+
+/* TODO(tokens): valores propuestos por diseño en esta v2; pasarlos a tokens.css cuando se aprueben. */
+.dark {
+  color-scheme: dark;
+  --tema-fondo: var(--color-lw-slate);
+  --tema-superficie: #1e293b;
+  --tema-texto: var(--color-lw-surface);
+  --tema-acento: #2dd4bf;
+  --tema-estado-ok: #4ade80;
+  --tema-estado-alerta: #fbbf24;
+  --tema-estado-critico: #f87171;
+  --tema-sobre-estado: var(--color-lw-slate);
+}
