@@ -10,7 +10,8 @@
     "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "probar:modelo": "node --env-file=../../.env scripts/probar-modelo.ts",
-    "ensayo:sqlite": "node scripts/ensayo-sqlite.ts"
+    "ensayo:sqlite": "node scripts/ensayo-sqlite.ts",
+    "ensayo:api": "node --env-file=../../.env scripts/ensayo-api.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

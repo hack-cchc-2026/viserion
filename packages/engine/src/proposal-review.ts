@@ -109,6 +109,7 @@ export function reviewProposal(
     };
   }
   if (command.action === "aprobar") {
+    // OBS-OSCAR-2: con empate esto responde «el frente cambió» aunque no cambió nada. Ver src/aceptacion-s4.test.ts.
     if (!revalidateProposedFront(snapshot, evaluation, proposal)) {
       return { ok: false, status: 409, reason: "El frente o el faltante cambió. Se requiere una nueva propuesta." };
     }

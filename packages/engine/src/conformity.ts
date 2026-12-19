@@ -45,6 +45,7 @@ export function respondToConformity(
   if (command.action !== "confirmar_cuadrilla" && command.action !== "declinar_cuadrilla") {
     return { ok: false, status: 422, reason: "La respuesta debe confirmar o declinar la disponibilidad." };
   }
+  // OBS-OSCAR-3: revisar la pausa antes de «ya_aplicada» para registrar el bloqueo. Ver src/aceptacion-s4.test.ts.
   if (proposal.status === "aplicada" && command.action === "confirmar_cuadrilla") {
     return { ok: true, outcome: "ya_aplicada" };
   }
@@ -139,6 +140,8 @@ export function respondToConformity(
     }
     return { ...stock, reserved };
   });
+  // OBS-OSCAR-1: dos llamadas con la misma propuesta en espera producen dos «aplicada»; el servidor debe
+  // actualizar la propuesta solo si sigue en espera_conformidad. Ver src/aceptacion-s4.test.ts.
   const revision = snapshot.revision + 1;
   const planVersion = snapshot.planVersion + 1;
   return {
