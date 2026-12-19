@@ -21,6 +21,11 @@
   --color-fondo: var(--tema-fondo);
   --color-superficie: var(--tema-superficie);
   --color-texto: var(--tema-texto);
+  --color-acento: var(--tema-acento);
+  --color-estado-ok: var(--tema-estado-ok);
+  --color-estado-alerta: var(--tema-estado-alerta);
+  --color-estado-critico: var(--tema-estado-critico);
+  --color-sobre-estado: var(--tema-sobre-estado);
 
   --color-background: var(--tema-fondo);
   --color-foreground: var(--tema-texto);
@@ -36,10 +41,15 @@
   --color-muted-foreground: var(--tema-texto-suave);
   --color-accent: var(--tema-superficie);
   --color-accent-foreground: var(--tema-texto);
-  --color-destructive: var(--color-lw-red);
+  --color-destructive: var(--tema-estado-critico);
+  --color-destructive-foreground: var(--tema-sobre-estado);
+  --color-success: var(--tema-estado-ok);
+  --color-success-foreground: var(--tema-sobre-estado);
+  --color-warning: var(--tema-estado-alerta);
+  --color-warning-foreground: var(--tema-sobre-estado);
   --color-border: var(--tema-borde);
   --color-input: var(--tema-borde);
-  --color-ring: var(--color-lw-teal);
+  --color-ring: var(--tema-acento);
 
   --font-heading: var(--font-display);
 }
@@ -60,6 +70,11 @@
 
 :root,
 .dark {
+  --tema-acento: var(--color-lw-teal);
+  --tema-estado-ok: var(--color-lw-green);
+  --tema-estado-alerta: var(--color-lw-amber);
+  --tema-estado-critico: var(--color-lw-red);
+  --tema-sobre-estado: var(--color-lw-surface);
   --tema-texto-suave: color-mix(in oklab, var(--tema-texto) 75%, var(--tema-fondo));
   --tema-borde: color-mix(in oklab, var(--tema-texto) 15%, transparent);
 }
