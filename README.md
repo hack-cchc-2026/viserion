@@ -38,7 +38,7 @@ Workspace de pnpm 12 con Node 24. Sin Turborepo: los paquetes se consumen como c
 
 | Carpeta | Contenido |
 |---|---|
-| [apps/web](packages/app-web) | Next.js 16 (App Router), Tailwind 4, TanStack Query, Zustand y Zod. Bandeja, chat y orquestador en route handlers. |
+| [packages/app-web](packages/app-web) | Next.js 16 (App Router), Tailwind 4, TanStack Query, Zustand y Zod. Bandeja, chat y orquestador en route handlers. |
 | [packages/db](packages/db) | Prisma 7 sobre SQLite (`@reagenda/db`). Esquema vacío: lo define S0. |
 
 `packages/engine` (motor) y `packages/agent` (intérprete) se crean cuando arranquen esos slices.
