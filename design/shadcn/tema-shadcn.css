@@ -1,0 +1,64 @@
+/*
+ * Leadway · tema de shadcn/ui · propuesta v1
+ * NO está importado en la app. Para usarlo: importarlo en globals.css después de tema.css.
+ * Apunta las variables de shadcn a los roles de tema.css y a los tokens lw-* de tokens.css.
+ * No lleva valores propios, salvo --radius, que es el valor por defecto de shadcn.
+ */
+
+:root {
+  --background: var(--tema-fondo);
+  --foreground: var(--tema-texto);
+  --card: var(--tema-superficie);
+  --card-foreground: var(--tema-texto);
+  --popover: var(--tema-fondo);
+  --popover-foreground: var(--tema-texto);
+  --primary: var(--tema-texto);
+  --primary-foreground: var(--tema-fondo);
+  --secondary: var(--tema-superficie);
+  --secondary-foreground: var(--tema-texto);
+  --muted: var(--tema-superficie);
+  --muted-foreground: color-mix(in oklab, var(--tema-texto) 75%, transparent);
+  --accent: var(--tema-superficie);
+  --accent-foreground: var(--tema-texto);
+  --destructive: var(--color-lw-red);
+  --success: var(--color-lw-green);
+  --warning: var(--color-lw-amber);
+  --border: color-mix(in oklab, var(--tema-texto) 10%, transparent);
+  --input: color-mix(in oklab, var(--tema-texto) 15%, transparent);
+  --ring: var(--color-lw-teal);
+  --radius: 0.625rem; /* TODO(tokens): diseño no entregó radios; es el valor por defecto de shadcn */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* tokens.css apaga la paleta de Tailwind (--color-*: initial). Varios componentes de shadcn
+     usan text-white (destructive) y bg-black/50 (fondos de diálogo): se devuelven con tokens.
+     TODO(tokens): falta un token de texto sobre color lleno; mientras, lw-surface. */
+  --color-white: var(--color-lw-surface);
+  --color-black: var(--color-lw-slate);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}

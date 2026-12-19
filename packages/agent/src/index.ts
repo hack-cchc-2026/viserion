@@ -10,3 +10,21 @@ export {
   type CausaErrorModelo,
   type OpcionesExtraccion,
 } from "./extraer.ts";
+export {
+  ErrorConsulta,
+  claveConsulta,
+  idEventoConsulta,
+  prepararConsulta,
+  type DatosConsulta,
+  type DecisionConsulta,
+  type EntradaConsulta,
+  type MensajeInterno,
+} from "./consulta.ts";
+export {
+  clavesConsultadas,
+  guardarCompromiso,
+  hayCompromisoConfirmado,
+  registrarDecision,
+  type BaseAgente,
+  type ResultadoRegistro,
+} from "./persistencia.ts";

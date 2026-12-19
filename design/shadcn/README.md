@@ -1,0 +1,67 @@
+# shadcn/ui en Leadway · v1
+
+Los componentes de Leadway parten de shadcn/ui (estilo new-york, Tailwind 4, íconos `lucide-react`). shadcn se tematiza con variables CSS: aquí se apuntan a los roles de `tema.css` y a los tokens `lw-*`, así que no se agrega ningún color nuevo.
+
+**Estado**: propuesta. shadcn todavía no está instalado en `packages/app-web`.
+
+## Mapeo de variables
+
+| Variable shadcn | Apunta a | Uso |
+|---|---|---|
+| `background` / `foreground` | `fondo` / `texto` | Página y texto |
+| `card`, `secondary`, `muted`, `accent` | `superficie` | Tarjetas, hover, listas de pestañas |
+| `muted-foreground` | `texto` al 75 % | Texto secundario |
+| `primary` / `primary-foreground` | `texto` / `fondo` | Botón principal, contadores |
+| `destructive` | `lw-red` | Faltante, rechazar, errores |
+| `success` (nueva) | `lw-green` | Cubierta, validado |
+| `warning` (nueva) | `lw-amber` | En riesgo, restricción, pausa |
+| `border` / `input` | `texto` al 10 % / 15 % | Bordes y campos |
+| `ring` | `lw-teal` | Foco |
+
+`primary` no es `lw-teal`: como fondo de un botón con texto de 14px da 3,6:1, bajo el 4,5:1 mínimo. `lw-teal` queda para el foco, íconos y texto desde 24px.
+
+El CSS listo está en [tema-shadcn.css](tema-shadcn.css).
+
+## Instalación (la hace el equipo de desarrollo)
+
+Desde `packages/app-web`:
+
+```sh
+pnpm dlx shadcn@latest init
+pnpm dlx shadcn@latest add button badge card table tabs input label field textarea alert alert-dialog sonner progress item empty separator
+```
+
+Después:
+
+1. Revisar el diff de `globals.css` que deja `init`: no debe tocar `tokens.css` ni `tema.css`, ni quitar `--color-*: initial`. Si agrega su propio bloque `:root` con colores neutros, reemplazarlo por `tema-shadcn.css`.
+2. Importar `tema-shadcn.css` después de `tema.css`.
+3. Agregar a `components/ui/badge.tsx` las variantes `success` (`bg-success text-white`) y `warning` (`bg-warning text-white`).
+4. Correr `scripts/verificar-tokens.sh` de la skill `usar-tokens-diseno`, `pnpm typecheck` y `pnpm build`, y revisar ambos modos.
+
+Instalar dependencias requiere autorización del equipo (AGENTS.md).
+
+## Qué componente de shadcn usa cada uno
+
+| Componente Leadway | Base shadcn |
+|---|---|
+| Boton | Button |
+| ChipSugerencia | Button outline sm, `rounded-full border-dashed` |
+| EstadoPartida | Badge (+ `success`, `warning`) |
+| FilaPartida | Table + Badge |
+| TarjetaCuenta | Card + Table + Badge |
+| ListaControles | Lista propia en CardContent |
+| Propuesta | Card + Badge + Button + AlertDialog + Textarea |
+| ParteDiario | Card + Progress + Table |
+| MensajeChat | Propio (shadcn no trae chat) |
+| ItemConversacion | Item + Badge |
+| Pestanas | Tabs |
+| Aviso | Sonner (temporal) o Alert (fijo) |
+| EstadoAgente | Card + Badge + Button |
+| EventoHistorial | Lista propia + Badge + Separator |
+| CampoTexto | Field + Input |
+| FormularioLogin | Card + Field + Input + Button + Alert |
+| SesionActiva | Encabezado propio + Button outline |
+| AccesoDenegado, EstadoVacio | Empty |
+| ThemeToggle, AppVersion | Ya existen; ThemeToggle puede pasar a Button outline icon |
+
+Las guías de cada componente están en [../ds/componentes/](../ds/componentes/).

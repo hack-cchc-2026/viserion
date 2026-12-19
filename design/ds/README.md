@@ -2,7 +2,7 @@
 
 Leadway es un agente que vigila las partidas de una obra y coordina desviaciones con sus responsables. Cada mañana revisa si el material de cada partida llega a tiempo; si algo falla, pregunta al proveedor, calcula qué falta y propone otro trabajo. El jefe de terreno decide.
 
-Este design system se arma desde el paquete `packages/app-web` (commit `9f053bb`): Next.js 16 con Tailwind 4 configurado en CSS. Los valores de color son la entrega de diseño `leadway-tokens-v1.css`, copiada tal cual en `src/styles/tokens.css`.
+Este design system se arma desde el paquete `packages/app-web` (commit `9af7401`): Next.js 16 con Tailwind 4 configurado en CSS. Los valores de color son la entrega de diseño `leadway-tokens-v1.css`, copiada tal cual en `src/styles/tokens.css`.
 
 ## Principios
 
@@ -52,9 +52,29 @@ La guía del isotipo está en [../marca/README.md](../marca/README.md). Los toke
 
 Íconos de `lucide-react`, con tamaño y color por clase (`size-4 text-lw-amber`). Junto a texto llevan `aria-hidden`; un botón con solo ícono lleva `aria-label` y `title`. No se dibujan SVG a mano.
 
+## Componentes
+
+Componentes v1, agrupados por uso. Los marcados "existe en el código" están en `packages/app-web/src/components`; el resto son propuestas de diseño escritas a partir de OpenSpec, el caso cero y los prototipos, sin implementar todavía.
+
+- **Acciones**: Boton, ChipSugerencia, ThemeToggle (existe en el código).
+- **Estado**: EstadoPartida, Aviso, EstadoVacio.
+- **Partidas y propuestas**: FilaPartida, TarjetaCuenta, ListaControles, Propuesta, ParteDiario.
+- **Conversación**: MensajeChat, ItemConversacion, Pestanas.
+- **Administración**: EstadoAgente, EventoHistorial, AppVersion (existe en el código).
+- **Acceso**: FormularioLogin, CampoTexto, SesionActiva, AccesoDenegado.
+
+Todos parten de **shadcn/ui** (estilo new-york, Tailwind 4): cada guía dice qué componente de shadcn usa, y [../shadcn/](../shadcn/) explica cómo sus variables apuntan a los tokens de Leadway. Las guías están en [componentes/](componentes/); las vistas previas, en el design system navegable.
+
+**Pendiente de diseño, detectado al armar los componentes**
+- Falta un token de texto sobre color lleno. Las etiquetas de estado y el botón de peligro usan `lw-surface` fijo.
+- `lw-teal` no sirve de fondo de botón con texto de 14px (3,6:1). El `primary` de shadcn apunta al rol `texto`.
+- Radios: se usa el `--radius` por defecto de shadcn (0.625rem) hasta que diseño defina los suyos.
+- Colores de estado para modo oscuro: `lw-red` da 2,8:1 sobre el fondo oscuro.
+- Los prototipos usaban amarillo `#ffe600` como acento; no es un token y no se trajo.
+
 ## Qué no está en este documento
 
 - **Variables**: el `superficie` oscuro está escrito en el código como `color-mix(in oklab, lw-surface 6%, lw-slate)`; aquí va su resultado calculado, `#1a2235`. Las pilas de fuentes de `globals.css` que anteponen `var(--font-inter)` y `var(--font-plus-jakarta)` (nombres internos de `next/font`) no se traen; se conservan las pilas de diseño.
 - **Fuentes**: sin archivos en el repositorio (Google Fonts vía `next/font`).
-- **Componentes**: solo documentación. `ThemeToggle` tiene su guía en [componentes/ThemeToggle.md](componentes/ThemeToggle.md).
+- **Componentes**: solo guías; las vistas previas están en el design system navegable. shadcn aún no está instalado.
 - `leadway-tokens-v2.css` dentro de `.agents/skills/usar-tokens-diseno/evals/` es un archivo de prueba, no una entrega: no se usa.
