@@ -161,6 +161,8 @@ Estos perfiles orientan el diseño de la experiencia de usuario [H]. El jefe de 
 
 **Qué toma el diseño de estos perfiles.** Cada rol ve su propio horizonte: el administrador ve el avance por partida y lo que escaló; el jefe de terreno ve la semana, bloque por bloque; el capataz o subcontratista recibe una pregunta concreta por chat, sin pantallas que aprender.
 
+**Acceso del caso cero [R].** Se propone una cuenta persistente en SQLite por rol canónico y acceso de panel solo para `admin` (Ana) y `site_manager` (Carla). Administración ve el historial de P-TAB y sus controles. Terreno ve su bandeja y decisiones de propuesta. Los otros cuatro roles no pueden iniciar sesión en el panel. [Acceso por rol](../openspec/changes/add-demo-role-login/proposal.md) y [backoffice](../openspec/changes/add-case-zero-backoffice/proposal.md).
+
 ## 5. Mapa general de flujos
 
 Catorce flujos originales quedan en cinco flujos base, dos de evolución y uno transversal. El orden es el ciclo de vida de la obra.
@@ -795,6 +797,8 @@ Ningún flujo original se elimina. Once quedan dentro de cinco flujos base y uno
 | `coordinate-material-shortage` | P0 · existe | S0, S3, S4, S5 | Ajustar: partida y asignaciones por bloque en plan, evaluación y registro; dueño según D1; responsables por slice según D4; chat propio y SQLite según D5 y D6 |
 | `monitor-partida-readiness` | P0 · propuesto | S1, S2, S6 | Cobertura por bloque y aviso a terreno por despacho sin confirmar en el caso cero. El P0 completo incluye tablero, aviso por OC faltante y aviso de recepción del subcontratista. Usa la pausa de S5. |
 | `record-daily-progress` | P0 · nuevo | S7 | Parte diario, avance, desviación, recordatorio |
+| [`add-demo-role-login`](../openspec/changes/add-demo-role-login/proposal.md) | P0 propuesto [R] | Acceso transversal | Cuentas, sesiones y permisos de demostración |
+| [`add-case-zero-backoffice`](../openspec/changes/add-case-zero-backoffice/proposal.md) | P0 propuesto [R] | Interfaz | Vistas de P-TAB para administración y terreno |
 | `reconcile-dispatch-receipts` | P1 · nuevo | S8, S9 | Guía contra OC, stock por verificar, aviso al prevencionista |
 | [`ingest-worksite-documents`](../openspec/changes/ingest-worksite-documents/proposal.md) | P2 · propuesto [R] | S10 | Sugerencias documentales revisadas por oficina técnica y entregadas como borrador a S0. Depende de acordar con S0 la identidad y la versión del archivo. |
 | `reassess-design-change` · `track-partida-closeout` | P2 | S11–S12 | Después del evento |
@@ -1031,3 +1035,4 @@ Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). 
 | 2026-12-19 | Se propone `ingest-worksite-documents` (P2, S10; §6 y §14). Oficina técnica revisa clasificación, datos y vínculos documentales con evidencia. S0 recibe solo borradores revisados y conserva la confirmación de la versión de obra. |
 | 2026-12-19 | Se actualiza `monitor-partida-readiness` según el caso cero (§10.1 y §14). La primera entrega prueba por API la cobertura de P-TAB y el aviso de OC-1043 a terreno con deduplicación y pausa. El tablero completo queda en el P0 posterior a H4. |
 | 2026-12-19 | Se actualiza `coordinate-material-shortage` para alinear los primeros puntos de S0 con el [plan del MVP del caso cero](PLAN-MVP-CASO-CERO.md) (Plan 1.1–1.3): se agrega el requisito de reinicio controlado de la obra sintética a versión 1 restringido al administrador (`worksite-inputs`), se proponen `requirementId` y `specialty` en el contrato v1.1 para separar planchas y perfiles en `P-TAB` (pendiente de acuerdo con S1/S3/S4), se explicita la equivalencia `TB1`–`TB4`/`A1`–`B2`, se deja registrada la brecha `B1` [R] y se detalla la entrega incremental en `1.1`–`1.3` (sin modificar `2.2` ni `openspec/specs/`). |
+| 2026-12-19 | Se proponen `add-demo-role-login` y `add-case-zero-backoffice` (§4 y §14) para persistir cuentas de demo y mostrar el caso P-TAB con permisos por rol. El ensayo de proveedor y subcontratista requiere acordar simulaciones. |

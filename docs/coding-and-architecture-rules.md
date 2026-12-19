@@ -62,6 +62,8 @@ La columna de componentes indica por dónde empezar la revisión. OC significa o
 | `sub` | El subcontratista da conformidad por su cuadrilla y avisa la recepción de su material. |
 | `bodega` | El jefe de bodega recibe el aviso. Solo la recepción efectiva incrementa existencias. |
 
+**Acceso y backoffice del caso cero [R].** `db` persiste cuentas y sesiones sintéticas. El servidor de `app-web` deriva actor y rol de la sesión antes de entregar datos a `bandeja` o enviar acciones al `orq`. Revisar RN13, RN14 y RN18. [Acceso](../openspec/changes/add-demo-role-login/design.md), [backoffice](../openspec/changes/add-case-zero-backoffice/design.md).
+
 ## Contratos entre slices
 
 Los enlaces llevan a los diseños propuestos. Al modificar un campo revisa productor, consumidores y escenarios de bloqueo.

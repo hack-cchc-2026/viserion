@@ -2,7 +2,7 @@
 
 **Estado:** propuesta del 19 de diciembre de 2026, pendiente de acuerdo del equipo. **Alcance:** construir el [caso cero](DEFINICION-FUNCIONAL.md#101-caso-cero-el-caso-del-pitch) de punta a punta en 4 horas de reloj, con los cinco integrantes en paralelo, y dejarlo funcionando en producción para una demostración en vivo. Mike dedica las primeras 2 horas (`H0:00–H2:00`) a infraestructura y despliegue en producción, mientras el resto construye y prueba el núcleo por contrato/API para conectar la interfaz desde `H2:00`.
 
-Este plan no es un cambio OpenSpec nuevo. Ordena en el tiempo las tareas de los tres cambios que ya existen: [coordinate-material-shortage](../openspec/changes/coordinate-material-shortage/tasks.md), [monitor-partida-readiness](../openspec/changes/monitor-partida-readiness/tasks.md) y [record-daily-progress](../openspec/changes/record-daily-progress/tasks.md). Lo normativo sigue en esos cambios. Usa las mismas secciones de OpenSpec (Proposal, Design, Tasks) en formato de tabla.
+El cronograma base ordena las tareas de [coordinate-material-shortage](../openspec/changes/coordinate-material-shortage/tasks.md), [monitor-partida-readiness](../openspec/changes/monitor-partida-readiness/tasks.md) y [record-daily-progress](../openspec/changes/record-daily-progress/tasks.md). Las propuestas de acceso y panel se enlazan en la hoja de ruta y quedan pendientes de acuerdo.
 
 **Cómo leer este plan**
 
@@ -34,6 +34,15 @@ Este resumen reúne las asignaciones existentes; no cambia el alcance ni acredit
 | 10 | Después de H4 | Integración y cierre · los tres cambios | Ensayar los 14 pasos, reunir evidencia y solicitar revisión humana antes de sincronizar y archivar. | Vichi y equipo; equipo en el cierre | Posterior 11 y 16 · coordinación 3.1–3.2; sincronización y archivo de los tres cambios |
 
 La tabla de trabajo posterior conserva el orden completo, incluida la definición de B2/B3 y la contingencia del modelo antes de las filas 3–11, y las tareas posteriores de documentación y P1/P2. No hay especificaciones vigentes todavía: `openspec/specs/` solo contiene `.gitkeep`; los cambios enlazados son propuestas.
+
+#### Acceso y backoffice propuestos [R]
+
+| Prioridad | Cambio | Entrega | Encaje |
+|---|---|---|---|
+| P0 propuesto | [Acceso por rol](../openspec/changes/add-demo-role-login/tasks.md) | Una cuenta en SQLite para cada rol canónico, pero sesión solo para administración y terreno. Permisos comprobados por servidor. | Depende del directorio de S0 y precede al panel. |
+| P0 propuesto | [Backoffice](../openspec/changes/add-case-zero-backoffice/tasks.md) | Bandeja y propuestas para terreno. Historial y controles para administración. | Integra la parte autenticada de 1.4, 3.2–3.3 y 4.1–4.2. |
+
+Al adoptar estas propuestas, el inicio de sesión reemplaza el selector de cargos de la tarea 1.4. Se propone probar las entradas de proveedor y subcontratista como simulaciones de actores sintéticos en un entorno controlado. Acordar con el equipo cómo integrarlas al ensayo 5.1 y ajustar las ventanas del cronograma.
 
 ---
 
