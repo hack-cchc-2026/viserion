@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reagenda · la demo del jurado</title>
+<style>
+:root{--bg:#141414;--panel:#1d1d1d;--line:#333;--txt:#ececec;--mut:#a3a3a3;--yel:#ffe600;--red:#ff6b6b;--grn:#4ade80;--blue:#7cc4ff;--amb:#fbbf24}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--yel)}
+button{font:inherit;cursor:pointer}
+.top,.intro,.end{max-width:1280px;margin:0 auto;padding:0 32px}
+.top{padding-top:28px}
+h1{margin:0;font-size:27px}
+.top p{margin:6px 0 0;color:var(--mut)}
+.tag{display:inline-block;background:var(--yel);color:#111;font-size:12px;font-weight:700;padding:2px 8px;border-radius:3px;margin-left:6px;vertical-align:middle}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14.5px}
+.q b{display:block;font-size:12px;color:var(--yel);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.q .p{display:flex;gap:8px;align-items:baseline;margin:3px 0}
+.how{margin-top:12px;font-size:14px;color:var(--mut)}
+.wrap{display:grid;grid-template-columns:340px 1fr;gap:24px;max-width:1280px;margin:20px auto 0;padding:0 32px}
+/* Panel del paso */
+.side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;align-self:start;position:sticky;top:16px}
+.count{color:var(--mut);font-size:14px}
+.slice{display:inline-block;font-size:11px;font-weight:800;border:1px solid var(--yel);color:var(--yel);border-radius:4px;padding:1px 6px;margin-left:6px}
+.side h2{margin:4px 0 10px;font-size:21px;line-height:1.25}
+.side p{margin:0;font-size:16px}
+.ev{margin-top:12px;font-size:14.5px;border-left:3px solid var(--grn);padding:2px 0 2px 10px;color:#d6d6d6}
+.ev b{color:var(--grn)}
+.real{margin-top:10px;font-size:14px;background:#16212b;border:1px solid #2c4456;border-radius:8px;padding:8px 10px;color:#d6d6d6}
+.real b{color:var(--blue);display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.decide{margin-top:12px;background:var(--yel);color:#111;font-weight:700;padding:7px 12px;border-radius:6px;font-size:15px}
+.tip{margin-top:12px;font-size:14px;color:var(--mut);border-left:3px solid var(--blue);padding-left:10px}
+.nav{display:flex;gap:8px;margin:10px 0 14px}
+.btn{flex:1;padding:10px;border-radius:6px;border:1px solid var(--line);background:#111;color:var(--txt);font-weight:600}
+.btn.pri{background:var(--yel);color:#111;border-color:var(--yel)}
+.btn:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:5px;margin-top:8px}
+.dots span{flex:1;height:5px;border-radius:3px;background:#333}
+.dots span.on{background:var(--yel)}
+/* Aplicación */
+.app{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);display:grid;grid-template-rows:auto 1fr;height:720px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;border-bottom:1px solid var(--line);background:#181818;font-size:14px}
+.bar .ob{font-weight:800}
+.bar .mut{color:var(--mut)}
+.pill{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px}
+.pill.on{background:#1f3a26;color:var(--grn)}
+.pill.off{background:#3a1f1f;color:var(--red)}
+.bar .sp{margin-left:auto;display:flex;gap:6px}
+.tb{padding:6px 12px;border-radius:6px;border:1px solid #444;background:#111;color:var(--txt);font-size:13.5px;font-weight:700}
+.go{border-color:var(--yel);color:var(--yel);animation:p 1.4s infinite}
+.done{opacity:.6}
+@keyframes p{50%{box-shadow:0 0 0 5px rgba(255,230,0,.25)}}
+.body{display:grid;grid-template-columns:220px 1fr;min-height:0}
+.list{border-right:1px solid var(--line);background:#171717;overflow:auto}
+.sec{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);padding:12px 14px 6px}
+.ci{display:flex;gap:10px;align-items:center;padding:9px 14px;width:100%;background:none;border:0;border-bottom:1px solid #222;border-left:3px solid transparent;color:inherit;text-align:left}
+.ci.on{background:#232323;border-left-color:var(--yel)}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111;flex:none;font-size:13px}
+.av.v{border-radius:7px;background:#2a2a2a;color:var(--yel)}
+.ci .nm{font-weight:600;font-size:14px}.ci .sb{font-size:12px;color:var(--mut)}
+.cnt{margin-left:auto;background:var(--yel);color:#111;font-size:11px;font-weight:800;border-radius:10px;padding:1px 7px;flex:none}
+.main{overflow:auto;padding:16px 18px;min-height:0}
+.main h3{margin:0 0 4px;font-size:18px}
+.main .lead{margin:0 0 12px;color:var(--mut);font-size:14px}
+.empty{color:var(--mut);text-align:center;margin-top:120px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #2a2a2a;vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:12.5px}
+.st{display:inline-block;font-size:12px;font-weight:800;border-radius:4px;padding:2px 8px;white-space:nowrap}
+.st.v{background:#1f3a26;color:var(--grn)}.st.a{background:#3a3115;color:var(--amb)}.st.r{background:#3a1f1f;color:var(--red)}.st.g{background:#2b2b2b;color:#ddd}.st.n{background:#1f2d3a;color:var(--blue)}
+.ok{color:var(--grn);font-weight:700}.bad{color:var(--red);font-weight:700}.warn{color:var(--amb);font-weight:700}
+.small{font-size:12.5px;color:var(--mut)}
+.m{max-width:88%;padding:10px 13px;border-radius:12px;font-size:14.5px;margin-bottom:10px;background:#1f2a22}
+.m .who{font-size:12px;font-weight:700;margin-bottom:2px;color:var(--grn)}
+.m.them{background:#2a2a2a;margin-left:auto}.m.them .who{color:var(--blue)}
+.m.new{outline:2px solid var(--yel);outline-offset:2px}
+.card{background:#101510;border:1px solid #2f4632;border-radius:8px;padding:9px 11px;margin-top:8px}
+.card .h{font-size:12px;font-weight:800;color:var(--grn);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.card.x{opacity:.5;border-style:dashed}
+.card.x .h{color:var(--red)}
+.checks{margin:6px 0 0;padding:0;list-style:none;font-size:13.5px}
+.checks li::before{content:"✓ ";color:var(--grn);font-weight:800}
+.checks li.no::before{content:"✗ ";color:var(--red)}
+.orig{font-size:13px;color:var(--mut);margin-top:6px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.act{padding:6px 12px;border-radius:6px;border:1px solid #444;background:#1b1b1b;color:var(--txt);font-size:13.5px;font-weight:600}
+.act.go{border-color:var(--yel);color:var(--yel)}
+.act.done{background:var(--yel);color:#111;border-color:var(--yel);cursor:default;animation:none;opacity:1}
+.act.alt{opacity:.6;border-style:dashed}.act.alt:hover{opacity:1}
+.act.off{opacity:.35;cursor:default}
+.reply{margin-top:8px;background:#111;border:1px solid var(--yel);border-radius:10px;padding:10px}
+.reply textarea{width:100%;background:#0c0c0c;color:var(--txt);border:1px solid #3a3a3a;border-radius:6px;padding:8px;font:inherit;font-size:14.5px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:12.5px;border:1px dashed #555;background:none;color:var(--mut);border-radius:999px;padding:3px 10px}
+.chip:hover{color:var(--txt);border-color:var(--txt)}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.file{background:#202020;border:1px solid #2c2c2c;border-radius:8px;padding:8px 10px;font-size:13.5px}
+.file b{display:block;font-size:13.5px}
+.issue{margin-top:10px;background:#2a2112;border:1px solid #5c4a1c;border-radius:8px;padding:9px 11px;font-size:14px}
+.ver{margin-top:10px;background:#13241a;border:1px solid #2f4632;border-radius:8px;padding:9px 11px;font-size:14px}
+.log li{margin:0 0 8px;font-size:14px;list-style:none;border-left:2px solid #3a3a3a;padding-left:10px}
+.log{padding:0;margin:0}
+.log .t{font-size:12px;color:var(--mut)}
+.log .a{font-weight:700}
+.banner{background:#3a1f1f;border:1px solid var(--red);color:#ffd0d0;border-radius:8px;padding:8px 11px;font-size:14px;margin-bottom:12px}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:560px;width:calc(100% - 40px);background:#0f2533;border:1px solid var(--blue);border-radius:10px;padding:12px 40px 12px 14px;font-size:14.5px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.toast b{color:var(--blue)}
+.toast button{position:absolute;right:8px;top:6px;background:none;border:0;color:var(--mut);font-size:18px}
+.toast[hidden]{display:none}
+/* Introducción clara */
+.quick3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.q3{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.q3 .k{font-size:12px;font-weight:800;color:var(--yel);text-transform:uppercase;letter-spacing:.06em}
+.q3 p{margin:6px 0 0;font-size:15.5px}
+.story{margin:16px 0 0;padding:14px 18px 14px 38px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:15.5px}
+.story li{margin:4px 0}
+.story b.h{display:block;margin:0 0 6px -20px;font-size:12px;color:var(--yel);text-transform:uppercase;letter-spacing:.06em}
+.cast{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:14.5px;color:#d6d6d6}
+.cdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.pick{margin-top:14px}
+.pick .k{font-size:12px;font-weight:800;color:var(--yel);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.cases{display:flex;flex-wrap:wrap;gap:10px}
+.case{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--txt);text-align:left;flex:1 1 200px}
+.hist{margin:0 0 14px;padding-left:22px;font-size:15.5px}.hist li{margin:6px 0}
+.ppl{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;font-size:14px;color:#d6d6d6;margin-bottom:14px}
+.case b{display:block;font-size:15px}.case span{font-size:13px;color:var(--mut)}
+.case.on{border-color:var(--yel);box-shadow:0 0 0 1px var(--yel)}
+.why2{margin-top:12px;font-size:15px;color:#d6d6d6;border-left:3px solid var(--blue);padding:2px 0 2px 10px}
+.why2 b{color:var(--blue)}
+.res table td:first-child{font-weight:700}
+.pg{height:6px;background:#2a2a2a;border-radius:3px;margin-top:4px;min-width:60px}.pg i{display:block;height:100%;background:var(--grn);border-radius:3px}
+/* Final */
+.end{margin-top:28px;margin-bottom:50px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.box h3{margin:0 0 8px;font-size:18px}
+.box ul{margin:0;padding-left:20px}.box li{margin:4px 0}
+.note{font-size:13px;color:var(--mut)}
+@media (max-width:1050px){.quick3{grid-template-columns:1fr}.quick{grid-template-columns:1fr 1fr}.wrap{grid-template-columns:1fr}.side{position:static}.grid2{grid-template-columns:1fr}}
+@media (max-width:700px){.ppl{grid-template-columns:1fr}.main table{font-size:13px}.top,.intro,.end,.wrap{padding-left:14px;padding-right:14px}.body{grid-template-columns:1fr}.list{display:flex;overflow:auto}.sec{display:none}.ci{min-width:150px;border-bottom:0}.ci .sb{display:none}.app{height:auto;min-height:720px}}
+</style>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+
+<nav class="pnav" aria-label="Menú de Reagenda">
+<a class="brand" href="index.html">Reagenda</a>
+<div class="ptabs">
+<a href="index.html">El pitch</a>
+<a href="reagenda-caso-cero.html"><b>0</b>Caso cero <em>pitch</em></a>
+<a class="here" aria-current="page" href="reagenda-demo.html"><b>1</b>La demo</a>
+<a href="reagenda-chat.html"><b>2</b>Más casos</a>
+<a href="reagenda-inicio.html"><b>3</b>Cómo se instala</a>
+<a href="arquitectura.html"><b>4</b>Arquitectura</a>
+</div>
+</nav>
+
+<div class="top">
+  <h1>La demo: faltan planchas para el viernes</h1>
+  <p>Lo que mostraremos en vivo al jurado, paso a paso. Obra, personas y cantidades son inventadas.</p>
+</div>
+<div class="intro">
+  <div class="pick"><div class="k">Elige un caso: qué contesta la proveedora</div><div class="cases" id="cases"></div></div>
+  <div class="pick"><div class="k">Cuánto mostrar</div><div class="cases" id="modos"></div></div>
+</div>
+
+<div class="wrap">
+  <aside class="side" aria-live="polite">
+    <div class="count" id="count"></div>
+    <div class="dots" id="dots"></div>
+    <div class="nav"><button class="btn" id="prev">← Anterior</button><button class="btn pri" id="next">Siguiente →</button></div>
+    <h2 id="title"></h2>
+    <p id="text"></p>
+    <div class="why2" id="why"></div>
+    <div class="ev" id="ev"></div>
+    <div class="real" id="real"></div>
+    <div class="decide" id="decide" hidden></div>
+    <div class="tip" id="tip" hidden></div>
+  </aside>
+
+  <div class="app">
+    <div class="bar" id="bar"></div>
+    <div class="body">
+      <nav class="list" id="list"></nav>
+      <div class="main" id="main"></div>
+    </div>
+    <div class="toast" id="toast" hidden><span id="toastx"></span><button id="toastc" aria-label="Cerrar">×</button></div>
+  </div>
+</div>
+
+<div class="end">
+  <div class="box res" style="margin-bottom:16px">
+    <h3>Qué cambió gracias al agente (caso «llegan 70 de 120»)</h3>
+    <table>
+      <tr><th></th><th>Sin el agente</th><th>Con el agente</th></tr>
+      <tr><td>Carla, jefa de terreno</td><td>Se entera el viernes, con la cuadrilla parada frente a un piso sin planchas.</td><td>Se entera el lunes, con la cuenta hecha y una propuesta lista.</td></tr>
+      <tr><td>Luis y su cuadrilla</td><td>Pierden el viernes. Si no trabajan, no cobran.</td><td>Trabajan el viernes en el piso 6.</td></tr>
+      <tr><td>Marta, jefa de bodega</td><td>Llega un camión de pintura que nadie le avisó.</td><td>Sabe el día antes qué llega, cuánto y a qué hora.</td></tr>
+      <tr><td>Paula, compras</td><td>Descubre que falta la orden de la cerámica cuando terreno la reclama.</td><td>Recibe el aviso dos semanas antes.</td></tr>
+      <tr><td>Ana, administradora</td><td>No sabe qué partida está en riesgo ni cuánto lleva cada una.</td><td>Ve el avance y el estado de cada partida, y quién decidió qué.</td></tr>
+    </table>
+  </div>
+<div class="grid2">
+    <div class="box">
+      <h3>Por qué hay varios casos</h3>
+      <p style="margin:0 0 8px">En vivo, alguien del jurado escribe la respuesta de la proveedora. Así se ve que el agente entiende un mensaje que no conocía. Cada caso de arriba es una respuesta distinta:</p>
+      <ul>
+        <li><b>Llegan 70 de 120:</b> el viernes faltan 50 y el agente propone otro trabajo.</li>
+        <li><b>Llegan 80 de 120:</b> el viernes faltan 40. Misma propuesta, otra cuenta.</li>
+        <li><b>El resto llega el viernes a las 13:00:</b> la hora importa. Solo falta material en la mañana, y solo ese bloque cambia.</li>
+        <li><b>Respuesta dudosa</b> («quizá el lunes»): el agente pide aclaración y no cambia nada.</li>
+      </ul>
+      <p class="note">En esta maqueta la lectura del mensaje es una regla simple escrita a mano. En el producto la hace el modelo de lenguaje, con salida validada, y las cuentas las hace código con pruebas.</p>
+    </div>
+    <div class="box">
+      <h3>Resultado medible del caso</h3>
+      <table>
+        <tr><th>Indicador</th><th>Valor en el caso</th></tr>
+        <tr><td>Días de anticipación del faltante</td><td>4 (se detecta el lunes 14, afecta el viernes 18)</td></tr>
+        <tr><td>Problemas con un responsable asignado</td><td>3 de 3 (cerámica → compras, pintura → subcontratista y bodega, planchas → proveedora)</td></tr>
+        <tr><td>Bloques de cuadrilla con otro trabajo acordado</td><td>2 (viernes en la mañana y en la tarde)</td></tr>
+        <tr><td>Partidas con el avance al día</td><td>Las que tienen su parte diario cargado</td></tr>
+      </table>
+      <p class="note">Son números del ejemplo, no ahorros de una obra.</p>
+    </div>
+    <div class="box">
+      <h3>Qué es real y qué es simulado</h3>
+      <ul>
+        <li><b>Funciona en la demo:</b> la revisión de los datos, la cuenta bloque por bloque, la lectura de las respuestas, quién puede aprobar qué, las dos conformidades, el avance, el registro guardado y la pausa.</li>
+        <li><b>Simulado:</b> el ERP es un archivo de ejemplo; la revisión de cada mañana es el botón «Revisar ahora»; las personas las interpreta el equipo. El chat es propio: ningún mensaje sale de la aplicación.</li>
+        <li>Si el modelo de lenguaje falla en vivo, se usa el video de respaldo y se dice.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Lo que el agente nunca hace</h3>
+      <ul>
+        <li>Emitir, aprobar o modificar una orden de compra.</li>
+        <li>Cambiar un material o proveedor especificado (lo deciden ITO y proyectista).</li>
+        <li>Dar instrucciones a trabajadores de otra empresa.</li>
+        <li>Revisar o exigir la orden de compra de un subcontratista.</li>
+        <li>Contar como material en bodega algo que solo fue prometido.</li>
+        <li>Inventar o completar el parte diario.</li>
+        <li>Actuar estando en pausa.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note" style="margin-top:14px">Para el equipo: los códigos de partida son P-TAB (tabiques), P-CER (cerámica), P-PIN (pintura) y P-MOL (molduras), y cada paso sigue la sección 10 de la <a href="../docs/DEFINICION-FUNCIONAL.md">definición funcional</a>. El trabajo alternativo (armar la estructura de los tabiques del piso 6) es un dato propuesto para la maqueta; lo fija Nico.</p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+/* ---------- Datos sintéticos ---------- */
+const PEOPLE={
+  ana:{nm:'Ana',sb:'Administradora de obra',col:'#ff9f6b'},
+  carla:{nm:'Carla',sb:'Jefa de terreno',col:'#ffe600'},
+  marta:{nm:'Marta',sb:'Jefa de bodega',col:'#4ade80'},
+  paula:{nm:'Paula',sb:'Jefa de compras',col:'#f472b6'},
+  rosa:{nm:'Rosa',sb:'Proveedora de planchas',col:'#c4a7ff'},
+  luis:{nm:'Luis',sb:'Subcontratista de muros',col:'#7cc4ff'},
+  diego:{nm:'Diego',sb:'Subcontratista de pintura',col:'#fb923c'}
+};
+const VIEWS={historia:'La historia',carga:'Datos de la obra',tablero:'Tablero de partidas',plan:'Plan de la semana',parte:'Parte diario',registro:'Registro de los tabiques'};
+const DAYS={lunes:14,martes:15,'miércoles':16,miercoles:16,jueves:17,viernes:18,'sábado':19,sabado:19,domingo:20};
+const DNAME={14:'lunes 14',15:'martes 15',16:'miércoles 16',17:'jueves 17',18:'viernes 18',19:'sábado 19',20:'domingo 20',21:'lunes 21',22:'martes 22',23:'miércoles 23'};
+const OC=120;
+/* Asignaciones de trabajo de los tabiques: una cuadrilla, un frente, un bloque y una cantidad */
+const NEEDS=[
+ {id:'A1',q:35,d:17,h:8,dia:'Jueves 17',bl:'mañana (08:00–12:00)',fr:'Piso 5 norte'},
+ {id:'A2',q:30,d:17,h:13,dia:'Jueves 17',bl:'tarde (13:00–17:00)',fr:'Piso 5 norte'},
+ {id:'B1',q:30,d:18,h:8,dia:'Viernes 18',bl:'mañana (08:00–12:00)',fr:'Piso 5 sur'},
+ {id:'B2',q:25,d:18,h:13,dia:'Viernes 18',bl:'tarde (13:00–17:00)',fr:'Piso 5 sur'}];
+const CASOS={
+  c70:{nm:'Llegan 70 de 120',sb:'El guion de la demo. El viernes faltan 50 planchas.',txt:'Hola, para el miércoles 16 tenemos 70 nomás. Las otras 50 llegan el lunes 21.'},
+  c80:{nm:'Llegan 80 de 120',sb:'El viernes faltan 40. Misma propuesta, otra cuenta.',txt:'Mandamos 80 el miércoles 16 y 40 el lunes 21.'},
+  hora:{nm:'El resto llega el viernes a las 13:00',sb:'Solo falta material el viernes en la mañana.',txt:'Van 70 el miércoles 16 y las otras 50 el viernes 18 a las 13:00.'},
+  duda:{nm:'Respuesta dudosa',sb:'«Quizá el lunes». El agente pide aclaración.',txt:'Quizá el lunes.'}
+};
+let caso='c70';
+/* Pasos del guion (sección 10 de la definición funcional) */
+const P={CARGA:1,TABLERO:2,CER:3,PIN:4,PREG:5,RESP:6,CUENTA:7,PROP:8,CORR:9,CONF:10,PLAN:11,PARTE:12,REG:13,PAUSA:14};
+/* Molduras: partida en ejecución, para el parte diario */
+const MOL={total:200,hecho:100,hoy:40};
+
+/* ---------- Interpretación (en el producto: modelo de lenguaje con salida validada) ---------- */
+function interpret(txt){
+  let t=' '+txt.toLowerCase().replace(/[¿?¡!()«»"]/g,' ').replace(/\n/g,'. ')+' ';
+  if(/quiz[aá]s?|tal vez|a lo mejor|puede que|puede ser|no s[eé]|capaz|ojal[aá]|creo|supongo|deber[ií]an?|si todo sale|m[aá]s o menos|aprox|alrededor|unas? \d+|como \d+|depende|confirmo|por confirmar|espero|intentar|tratar/.test(t)) return {amb:'La respuesta no es segura.'};
+  // Lo que no es cantidad: número de orden, «de las 120», medidas
+  t=t.replace(/\boc[-\s]?\d+|\b(?:orden|pedido|gu[ií]a)\s+(?:n[°ºo.]*\s*)?\d+/g,' ').replace(/\bde\s+l[ao]s\s+\d+\b/g,' ').replace(/\d+\s*(?:mm|cm|mts?|kg)\b/g,' ');
+  // Números en palabras
+  const W={'ciento veinte':120,cien:100,noventa:90,ochenta:80,setenta:70,sesenta:60,cincuenta:50,cuarenta:40,treinta:30,veinte:20,diez:10};
+  for(const k in W) t=t.replace(new RegExp('\\b'+k+'\\b','g'),W[k]);
+  t=t.replace(/\b(?:la\s+)?mitad\b/g,String(OC/2));
+  if(!/\d/.test(t.replace(/(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|el|d[ií]a)\s+\d{1,2}|\d{1,2}\s*[\/-]\s*12|a\s+las?\s+\d+|\d+\s*(?:am|pm|hrs?|horas)/g,''))) t=t.replace(/\b(?:todas|todo|completas?|el total|la totalidad)\b/,String(OC));
+  const segs=t.split(/,|;|\.\s|\sy\s|\spero\s|\sluego\s|\sdespu[eé]s\s/).map(s=>s.trim()).filter(Boolean);
+  const tramos=[];let resto=null,pend={d:null,h:null};
+  for(let s of segs){
+    let date=null,h=null;
+    const pm=(n,suf)=>{n=+n;if(/pm|tarde/.test(suf||'')&&n<12)n+=12;return n;};
+    // Hora
+    s=s.replace(/(?:a\s+las?|tipo|como\s+a\s+las?|desde\s+las?)\s+(\d{1,2})(?:[:.]\d{2})?\s*(am|pm|hrs?|horas|de\s+la\s+tarde|de\s+la\s+ma[ñn]ana)?/,(m,a,b)=>{h=pm(a,b);return ' ';});
+    if(h==null) s=s.replace(/\b(\d{1,2})(?:[:.]\d{2})?\s*(am|pm|hrs?|horas)\b/,(m,a,b)=>{h=pm(a,b);return ' ';});
+    if(h==null) s=s.replace(/\b(\d{1,2}):\d{2}\b/,(m,a)=>{h=+a;return ' ';});
+    const hw=[[/a primera hora|temprano|(?:en|por|durante) la ma[ñn]ana/,8],[/a? ?medio ?d[ií]a/,12],[/(?:en|por|durante) la tarde|despu[eé]s de almuerzo/,13]];
+    for(const [re,v] of hw) if(re.test(s)){ if(h==null) h=v; s=s.replace(re,' '); }
+    if(/pr[oó]xima semana|otra semana|semana que viene|m[aá]s adelante|pronto|en unos d[ií]as|apenas/.test(s)&&!/lunes|martes|mi[eé]rcoles|jueves|viernes|\d/.test(s.replace(/\d+\s*$/,''))) return {amb:'La fecha no es precisa.'};
+    // Fecha
+    s=s.replace(/(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?:\s+(\d{1,2})\b)?/,(m,w,n)=>{const ok=n&&+n>=1&&+n<=31&&((+n-14)%7+7)%7===DAYS[w]-14;date=ok?+n:(w==='lunes'?21:DAYS[w]);return ok||!n?' ':' '+n+' ';});
+    if(date==null) s=s.replace(/\b(\d{1,2})\s*(?:[\/-]\s*12|de\s+dic(?:iembre)?)\b/,(m,n)=>{date=+n;return ' ';});
+    if(date==null) s=s.replace(/\b(?:el|d[ií]a)\s+(\d{1,2})\b/,(m,n)=>{if(+n>=14&&+n<=31){date=+n;return ' ';}return m;});
+    if(date==null){ if(/pasado ma[ñn]ana/.test(s)){date=16;s=s.replace(/pasado ma[ñn]ana/,' ');} else if(/\bma[ñn]ana\b/.test(s)){date=15;s=s.replace(/\bma[ñn]ana\b/,' ');} else if(/\bhoy\b/.test(s)) date=14; }
+    if(/pr[oó]xima semana|otra semana|semana que viene|m[aá]s adelante/.test(s)&&date==null) return {amb:'La fecha no es precisa.'};
+    const nums=[...s.matchAll(/\d+/g)].map(m=>+m[0]).filter(n=>n>0);
+    const isResto=/resto|las otras|las dem[aá]s|lo dem[aá]s|el saldo|lo que falta|las que faltan|restantes/.test(s)&&!nums.length;
+    if(isResto){ resto={d:date??pend.d,h:h??pend.h}; pend={d:null,h:null}; continue; }
+    if(!nums.length){
+      const last=tramos[tramos.length-1];
+      if(last&&last.d==null&&date!=null){ last.d=date; last.h=h; }
+      else if(last&&last.h==null&&date==null&&h!=null) last.h=h;
+      else { if(date!=null) pend.d=date; if(h!=null) pend.h=h; }
+      continue;
+    }
+    tramos.push({q:nums[0],d:date??pend.d,h:h??(date==null?pend.h:null)}); pend={d:null,h:null};
+  }
+  if(resto){ const sum=tramos.reduce((a,b)=>a+b.q,0); if(OC-sum>0) tramos.push({q:OC-sum,d:resto.d,h:resto.h}); }
+  if(!tramos.length) return {amb:pend.d!=null?'Dice una fecha pero no cuántas planchas.':'No encontré cantidades ni fechas.'};
+  if(tramos.some(x=>x.d==null)) return {amb:'Hay una cantidad sin fecha.'};
+  if(tramos.some(x=>x.d<14)) return {amb:'Hay una fecha que ya pasó.'};
+  const total=tramos.reduce((a,b)=>a+b.q,0);
+  if(total>OC) return {amb:`Suma ${total} planchas y la orden es por ${OC}.`};
+  tramos.sort((a,b)=>(a.d*100+(a.h??24))-(b.d*100+(b.h??24)));
+  return {tramos,total};
+}
+/* ---------- Motor de reglas (en el producto: código con pruebas) ---------- */
+function compute(tramos){
+  // En bodega hay 0. Lo prometido no suma stock: solo proyecta.
+  // Una entrega cuenta desde su día y hora. Si solo se sabe el día, cuenta desde la jornada siguiente.
+  // El material se reparte por orden de inicio de bloque.
+  const desde=t=>t.h!=null?t.d*100+t.h:(t.d+1)*100+8;
+  let used=0;
+  return NEEDS.map(n=>{
+    const avail=tramos.filter(t=>desde(t)<=n.d*100+n.h).reduce((a,b)=>a+b.q,0)-used;
+    const got=Math.max(0,Math.min(n.q,avail)); used+=got;
+    return {...n,got,falta:n.q-got};
+  });
+}
+
+/* ---------- Estado ---------- */
+let cur=0,view='historia',reply=null,draft=CASOS.c70.txt,published=false,pausedCheck=false,toastOn=false,parte=null,parteDraft=30;
+/* Versión pitch: solo los pasos clave. Los demás ocurren igual, pero no se muestran. */
+let modo='full';
+const PITCH=[P.TABLERO,P.PIN,P.RESP,P.CUENTA,P.CORR,P.PLAN,P.PAUSA];
+const MODOS={full:['Guion completo · 14 pasos','Todo el detalle. Para ensayar y para responder preguntas.'],pitch:['Versión pitch · 7 pasos','Solo lo esencial. Para presentar con poco tiempo.']};
+const seq=()=>modo==='pitch'?PITCH:S.map((_,i)=>i+1);
+const nextStep=()=>seq().find(n=>n>cur);
+const prevStep=()=>{const a=seq().filter(n=>n<cur);return a.length?a[a.length-1]:0;};
+const R=()=>reply&&!reply.amb?compute(reply.tramos):null;
+const sinMat=()=>(R()||[]).filter(x=>x.falta>0);
+const faltaTot=()=>sinMat().reduce((a,b)=>a+b.falta,0);
+const shortage=()=>sinMat().length>0;
+const blocked=()=>cur>=P.CUENTA&&(!reply||reply.amb||!shortage());
+const fmtT=x=>`<b>${x.q}</b> el ${DNAME[x.d]||('día '+x.d)}${x.h!=null?` a las ${x.h}:00`:''}`;
+const fmtTramos=t=>t.map(fmtT).join(' y ');
+const st=(c,t)=>`<span class="st ${c}">${t}</span>`;
+const pct=n=>Math.round(n*100)+' %';
+const ejec=()=>parte!=null&&cur>=P.PARTE?parte:null;
+/* En palabras: cuándo queda la cuadrilla sin material */
+function cuando(){
+  const s=sinMat(); if(!s.length) return '';
+  const v=s.filter(x=>x.d===18), todoV=v.length===2&&s.length===2, soloM=s.length===1&&s[0].id==='B1', soloT=s.length===1&&s[0].id==='B2';
+  if(todoV) return 'el viernes 18 desde las 08:00';
+  if(soloM) return 'el viernes 18 en la mañana';
+  if(soloT) return 'el viernes 18 en la tarde';
+  return 'en '+s.map(x=>x.dia.toLowerCase()+' en la '+x.bl.split(' ')[0]).join(' y ');
+}
+const bloquesTxt=()=>{const s=sinMat();return s.length===2&&s.every(x=>x.d===18)?'todo el viernes 18':s.map(x=>x.dia.toLowerCase()+' en la '+x.bl.split(' ')[0]).join(' y ');};
+
+/* ---------- Pasos ---------- */
+const S=[
+ {v:'carga',h:'Lunes 14 · 7:50',t:'Ana carga los datos de la obra',
+  x:'Ana sube a Reagenda los archivos de la obra: qué hace cada cuadrilla en cada bloque del día, cuánto material necesita cada partida, las órdenes de compra y lo que hay en bodega. Antes de usarlos, el agente los revisa y le muestra dos problemas: una orden que es de otra obra y un dato de bodega vacío.',
+  y:'Si los datos están mal, todo lo que sigue estaría mal. Por eso el agente no usa la orden de otra obra y no trata un dato vacío como si fuera cero.',
+  e:'Que el agente revisa los datos antes de usarlos.',r:'<b>Real o simulado</b>La revisión y el guardado son reales. Los datos del ERP vienen en un archivo de ejemplo.',d:'Confirma Ana',
+  tip:'Pulsa «Confirmar y guardar versión 1» y después «Revisar ahora», arriba a la derecha.'},
+ {v:'tablero',h:'Lunes 14 · 8:00',t:'Revisión de la mañana: el tablero',
+  x:'El agente revisa las 4 partidas de las próximas dos semanas. Las molduras van bien: están en ejecución, al 50 %. Las otras tres tienen un problema: la cerámica no tiene orden de compra, la pintura la trae un subcontratista y bodega no sabe cuándo llega, y nadie confirmó cuándo llegan las planchas.',
+  y:'Ana y Carla ven en una sola pantalla el avance de cada partida, cuál está bien y cuál no, con el motivo.',
+  px:'Ana ya cargó los datos de la obra y el agente los revisó. Ahora el agente revisa las 4 partidas de las próximas dos semanas. Las molduras van bien, al 50 %. Las otras tres tienen un problema: la cerámica no tiene orden de compra (el agente ya le avisó a compras), la pintura la trae un subcontratista y bodega no sabe cuándo llega, y nadie confirmó cuándo llegan las planchas.',
+  e:'Que el agente detecta los problemas antes de que lleguen a terreno.',r:'<b>Real o simulado</b>La cuenta es real. La revisión de cada mañana se simula con el botón «Revisar ahora».'},
+ {v:'paula',h:'Lunes 14 · 8:01',t:'Avisa a compras: la cerámica no tiene orden',
+  x:'La cerámica de los baños empieza en dos semanas, la compra la constructora y nadie la ha pedido. El agente le escribe a Paula, jefa de compras, con qué falta, cuánto y hasta cuándo hay plazo para pedirlo.',
+  y:'Si nadie lo nota, la cerámica no llega y la cuadrilla queda parada. El agente no compra: le avisa a quien compra, con tiempo.',
+  e:'Que el agente actúa solo cuando no hay riesgo: avisar no cambia nada.',r:'<b>Real o simulado</b>El aviso es real. Paula lo ve en su chat dentro de Reagenda.',
+  tip:'Si pulsas «Revisar ahora» otra vez, el aviso no se repite.'},
+ {v:'diego',h:'Lunes 14 · 8:02',t:'La pintura: pide el aviso de llegada y se lo pasa a bodega',
+  x:'La pintura la compra la empresa de Diego, el subcontratista. El agente no revisa esa compra: no es de la constructora. Lo que sí necesita es que bodega sepa cuándo llega para recibirla. Le pregunta a Diego, Diego contesta con sus palabras, y el agente le pasa el aviso a Marta, la jefa de bodega.',
+  y:'Si llega un camión que bodega no espera, nadie lo recibe y la pintura no entra a la obra. El agente sigue el problema hasta dejarlo cerrado.',
+  e:'Que el agente sigue un problema hasta resolverlo.',r:'<b>Real o simulado</b>Real: entender la respuesta de Diego y avisar a Marta.',
+  tip:'Abre el chat de Marta para ver el aviso que recibió.'},
+ {v:'rosa',h:'Lunes 14 · 8:03',t:'Le pregunta a la proveedora por las planchas',
+  x:'Las 120 planchas para los tabiques ya están compradas, pero Rosa, la proveedora, no ha dicho cuándo llegan. La cuadrilla de Luis las usa el jueves y el viernes, en la mañana y en la tarde. El agente le pregunta una sola vez, con el número de la orden.',
+  y:'Preguntar el lunes da cuatro días para reaccionar si la respuesta es mala.',
+  e:'Que el agente pregunta por su cuenta, sin que nadie se lo pida.',r:'<b>Real o simulado</b>La pregunta es real. Rosa la ve en su chat.'},
+ {v:'rosa',h:'Lunes 14 · 15:00',t:'Rosa contesta con sus palabras',
+  x:'Aquí alguien del jurado hace de Rosa y escribe la respuesta como quiera. El agente no la conoce de antes. El texto del caso que elegiste ya está escrito: puedes cambiarlo.',
+  y:'Los proveedores escriben como quieren. Si el agente entiende un mensaje nuevo, se demuestra que no es una respuesta preparada.',
+  px:'Las 120 planchas para los tabiques están compradas, pero nadie confirmó cuándo llegan. El agente ya le preguntó a Rosa, la proveedora. Aquí alguien del jurado hace de Rosa y escribe la respuesta como quiera. El agente no la conoce de antes.',
+  e:'Que el agente entiende un mensaje que no conocía.',r:'<b>Real o simulado</b>Real: el texto es nuevo para el agente.',d:'Escribe el jurado',
+  tip:'Pulsa «Enviar respuesta» en el chat de Rosa.'},
+ {v:'carla',h:'Lunes 14 · 15:01',t:'El agente entiende la respuesta y hace la cuenta',
+  x:'El agente separa el mensaje en cantidades, fechas y horas, y guarda el texto original. Luego hace la cuenta bloque por bloque: lo que llega primero se usa en lo que se hace primero. Una entrega prometida no cuenta como material en bodega hasta que llegue.',
+  y:'Carla recibe el problema en números: qué cuadrilla queda sin material, desde qué hora y cuánto falta.',
+  e:'Que la IA solo entiende el texto y la cuenta la hace un programa normal.',r:'<b>Real o simulado</b>Real.'},
+ {v:'carla',h:'Lunes 14 · 15:02',t:'Propone otro trabajo para la cuadrilla',
+  x:'Para que la cuadrilla de Luis no quede parada, el agente busca otro trabajo del mismo tipo, en un piso listo y con material en bodega. Propone armar la estructura de los tabiques del piso 4 y explica por qué descartó otras opciones.',
+  y:'Mover la cuadrilla a otro piso no cuesta nada si hay material y el piso está listo. Comprar de urgencia sí cuesta.',
+  e:'Que el agente propone una salida con sus razones.',r:'<b>Real o simulado</b>Real.'},
+ {v:'carla',h:'Lunes 14 · 15:20',t:'Carla corrige: el piso 4 no está listo',
+  x:'Según el plan, el piso 4 estaba listo. Pero Carla sabe que todavía faltan los eléctricos. Lo escribe tal cual. El agente descarta su propuesta anterior y propone el piso 6, que sí está listo.',
+  y:'Los datos de una obra nunca son perfectos. Por eso cada propuesta la revisa una persona, y su corrección queda guardada.',
+  px:'Para que la cuadrilla no quede parada, el agente propuso otro trabajo del mismo tipo: armar la estructura de los tabiques del piso 4. Según el plan, ese piso estaba listo. Pero Carla sabe que todavía faltan los eléctricos y lo escribe tal cual. El agente descarta su propuesta y propone el piso 6, que sí está listo.',
+  e:'Que una persona puede corregir al agente y él se ajusta.',r:'<b>Real o simulado</b>Real.',d:'Decide Carla'},
+ {v:'luis',h:'Lunes 14 · 15:25',t:'Carla aprueba y Luis confirma',
+  x:'Carla aprueba el piso 6, pero el plan todavía no cambia. La cuadrilla es de la empresa de Luis, así que el agente le pregunta a él por su chat. Luis confirma.',
+  y:'La constructora no puede dar órdenes directas a trabajadores de otra empresa. Por eso hacen falta dos conformidades: la de Carla y la de Luis.',
+  e:'Que nada cambia sin dos personas de acuerdo.',r:'<b>Real o simulado</b>Real: quién puede aprobar qué. Las personas las interpreta el equipo.',d:'Aprueba Carla · confirma Luis'},
+ {v:'plan',h:'Lunes 14 · 15:30',t:'El plan cambia',
+  x:'Con las dos conformidades se crea una versión nueva del plan: en los bloques sin planchas, la cuadrilla de Luis trabaja en el piso 6. Los tabiques del piso 5 sur quedan para cuando lleguen las planchas. El plan anterior se conserva.',
+  y:'Nadie pierde el día, y cada persona sabe qué le toca.',
+  px:'Carla aprobó el piso 6. Como la cuadrilla es de la empresa de Luis, el agente le pidió su conformidad por chat y Luis confirmó. Recién con las dos conformidades se crea una versión nueva del plan: en los bloques sin planchas, la cuadrilla trabaja en el piso 6. El plan anterior se conserva.',
+  e:'El resultado: bloques de cuadrilla que no se pierden.',r:'<b>Real o simulado</b>Real.'},
+ {v:'parte',h:'Lunes 14 · 17:30',t:'Cierre del día: Carla carga el parte diario',
+  x:'Al terminar la jornada, el agente le muestra a Carla lo que estaba programado hoy. En molduras eran 40 metros. Carla anota lo que de verdad se hizo: 30. El avance de la partida pasa de 50 % a 65 %, cuando el plan decía 70 %. Quedan 10 metros pendientes.',
+  y:'Con el avance real, Ana sabe cómo va cada partida y la cuenta de materiales usa lo que de verdad se ejecutó. El agente nunca inventa ni completa ese dato: lo carga Carla.',
+  e:'Que el avance de cada partida queda al día.',r:'<b>Real o simulado</b>Real.',d:'Carga Carla',
+  tip:'Cambia el número si quieres y pulsa «Cargar el parte».'},
+ {v:'registro',h:'Lunes 14 · 17:45',t:'Todo queda registrado',
+  x:'Ana abre el registro de los tabiques y ve, en orden, qué dijo Rosa, qué cuenta hizo el agente, las dos propuestas, la corrección de Carla, la confirmación de Luis y el plan nuevo. Cada línea dice quién y a qué hora.',
+  y:'Si algo sale mal, se puede saber de dónde vino cada dato y quién decidió.',
+  e:'Que cada decisión queda con su evidencia.',r:'<b>Real o simulado</b>Real: queda guardado en la base de datos.'},
+ {v:'ana',h:'Lunes 14 · 18:00',t:'Ana detiene al agente',
+  x:'Ana pulsa «Pausar agente». Desde ese momento el agente no avisa, no pregunta y no propone nada. Si alguien pulsa «Revisar ahora», no sale ningún mensaje y queda anotado que estaba en pausa.',
+  y:'La dueña del agente siempre puede detenerlo. Es una de las preguntas obligatorias de la hackathon.',
+  px:'Todo quedó guardado en el registro: quién dijo qué y a qué hora. Para cerrar, Ana pulsa «Pausar agente». Desde ese momento el agente no avisa, no pregunta y no propone nada. Si alguien pulsa «Revisar ahora», no sale ningún mensaje y queda anotado que estaba en pausa.',
+  e:'Cómo se detiene al agente.',r:'<b>Real o simulado</b>Real.',d:'Decide Ana',tip:'Pulsa «Revisar ahora» arriba a la derecha.'}
+];
+
+/* ---------- Historia (antes de empezar) ---------- */
+function vHistoria(){
+  return `<h3>La historia en 7 frases</h3><p class="lead">En la historia, hoy es el lunes 14 de diciembre.</p>
+  <ol class="hist">
+   <li>El lunes en la mañana, Reagenda revisa la obra y encuentra tres problemas: la cerámica de los baños no tiene orden de compra; la pintura la trae un subcontratista y bodega no sabe cuándo llega; y nadie ha confirmado cuándo llegan las 120 planchas para los tabiques del jueves y el viernes.</li>
+   <li>Le avisa a Paula, de compras, por la cerámica. Le pide a Diego la fecha de la pintura y se la pasa a Marta, de bodega. Y le pregunta a Rosa, la proveedora, por las planchas.</li>
+   <li>Rosa contesta con sus palabras: el miércoles llegan 70 y el resto, el lunes siguiente.</li>
+   <li>Reagenda hace la cuenta bloque por bloque: el jueves alcanza, pero el viernes desde las 8:00 la cuadrilla de Luis queda sin planchas. Faltan 50.</li>
+   <li>Propone que la cuadrilla haga otro trabajo, en un piso que sí tiene material. Carla corrige un dato, aprueba, y Luis confirma.</li>
+   <li>Recién entonces cambia el plan.</li>
+   <li>Al cierre del día, Carla anota cuánto se avanzó y el avance de la partida se actualiza. Todo queda registrado y Ana puede pausar al agente.</li>
+  </ol>
+  <h3>Las personas</h3>
+  <div class="ppl">${[['ana','administradora de obra. Dueña del agente: carga la obra y lo puede pausar'],['carla','jefa de terreno. Decide qué hace cada cuadrilla y anota el avance del día'],['marta','jefa de bodega. Recibe el material que llega'],['paula','jefa de compras. Genera las órdenes de compra'],['rosa','proveedora. Vende las planchas'],['luis','subcontratista. Su empresa pone la cuadrilla de tabiques'],['diego','subcontratista de pintura. Compra y trae su propia pintura']].map(([k,d])=>`<span><span class="cdot" style="background:${PEOPLE[k].col}"></span><b>${PEOPLE[k].nm}</b>, ${d}</span>`).join('')}</div>
+  <div class="acts"><button class="act go" data-go="${seq()[0]}">Empezar →</button></div>`;
+}
+/* ---------- Tablero ---------- */
+function partidas(){
+  const rows=[], e=ejec();
+  let tab;
+  if(cur<P.CUENTA||!reply) tab={s:st('n','Por verificar'),m:'Las 120 planchas están compradas (OC-1043), pero en bodega hay 0 y nadie confirmó cuándo llegan.',re:'Sin fecha de entrega → Rosa (proveedora)'};
+  else if(reply.amb) tab={s:st('n','Por verificar'),m:'La respuesta de Rosa no es clara. No cambió nada.',re:'Respuesta dudosa → Rosa (se le pide aclarar)'};
+  else if(!shortage()) tab={s:st('a','Amarillo'),m:`Alcanza si llega lo prometido: ${fmtTramos(reply.tramos)}. Pasa a verde cuando llegue a bodega.`,re:'Nada que avisar'};
+  else tab={s:cur>=P.PLAN?st('a','Plan cambiado'):st('r','Rojo'),m:`La cuadrilla de Luis queda sin planchas ${cuando()}. <b class="bad">Faltan ${faltaTot()}</b>.`+(cur>=P.PLAN?' En esos bloques trabaja en el piso 6 (plan nuevo).':''),re:cur>=P.PLAN?'Resuelto con el plan nuevo':'Falta material → Carla (decide qué hace la cuadrilla)'};
+  rows.push({n:'Tabiques pisos 5 y 6',ini:'Empieza el jueves 17',av:0,...tab});
+  rows.push({n:'Cerámica de los baños, pisos 2 y 3',ini:'Empieza el lunes 28',av:0,s:st('a','En riesgo'),m:'Hacen falta 220 m², la compra la constructora y no tiene orden de compra.',re:'Sin orden de compra → Paula (compras)'});
+  rows.push(cur<P.PIN?{n:'Pintura muros',ini:'Empieza el miércoles 16',av:0,s:st('n','Por verificar'),m:'La compra y la trae la empresa de Diego. Bodega no sabe cuándo llega.',re:'Sin aviso a bodega → Diego (subcontratista)'}
+    :{n:'Pintura muros',ini:'Empieza el miércoles 16',av:0,s:st('a','Amarillo'),m:'Diego avisó: 40 tinetas el martes 15 a las 10:00. Pasa a verde cuando lleguen a bodega.',re:'Resuelto: Marta (bodega) ya sabe qué llega'});
+  const hecho=MOL.hecho+(e??0);
+  rows.push({n:'Molduras piso 2',ini:'En ejecución',av:hecho/MOL.total,s:st('v','Verde'),m:e==null?'Hay material en bodega para lo de hoy (40 m programados).':`Hoy se hicieron ${e} de ${MOL.hoy} m. El plan decía ${pct((MOL.hecho+MOL.hoy)/MOL.total)}.`,re:'Nada que avisar'});
+  return rows;
+}
+function vTablero(){
+  if(cur<P.TABLERO) return '<div class="empty">Todavía no hay revisión. Pulsa «Revisar ahora» cuando los datos de la obra estén guardados.</div>';
+  return `<h3>Tablero de partidas · próximas dos semanas</h3><p class="lead"><b>Verde</b>: tiene el material. <b>Amarillo</b>: alcanza solo si llega lo prometido. <b>Rojo</b>: una cuadrilla quedará sin material. <b>Por verificar</b>: falta un dato para saberlo.</p>
+  <table><tr><th>Partida</th><th>Avance</th><th>Estado</th><th>Por qué</th><th>Problema → a quién se avisó</th></tr>
+  ${partidas().map(p=>`<tr><td><b>${p.n}</b><div class="small">${p.ini}</div></td><td>${pct(p.av)}<div class="pg"><i style="width:${Math.round(p.av*100)}%"></i></div></td><td>${p.s}</td><td>${p.m}</td><td>${p.re}</td></tr>`).join('')}</table>`;
+}
+/* ---------- Carga ---------- */
+function vCarga(){
+  const f=[['partidas.csv','4 partidas con su cantidad total'],['plan-semana.csv','Qué hace cada cuadrilla, en qué piso y en qué bloque'],['materiales.csv','Cuánto material necesita cada partida y quién lo compra'],['ordenes-erp.csv','Órdenes de compra, con el formato del ERP'],['recepciones.csv','Lo que ya llegó a bodega'],['stock.csv','Lo que hay en bodega'],['responsables.csv','A quién avisar por cada partida']];
+  return `<h3>Datos de la obra · Edificio Los Aromos</h3><p class="lead">Archivos de ejemplo que subió Ana. Todo es inventado.</p>
+  <div class="files">${f.map(([a,b])=>`<div class="file"><b>${a}</b>${b}</div>`).join('')}</div>
+  <div class="issue"><b>El agente encontró 2 cosas antes de guardar:</b><ul style="margin:6px 0 0;padding-left:20px">
+   <li>En las órdenes de compra hay una (OC-0988) que es de <b>otra obra</b>. No la uso.</li>
+   <li>En bodega, la cantidad de adhesivo viene <b>vacía</b>. No supongo que es cero: la dejo como «no se sabe» hasta que bodega la confirme.</li></ul></div>
+  <div class="acts">${!published?'<button class="act go" id="pub">Confirmar y guardar versión 1</button>':'<button class="act done" disabled>✓ Versión 1 guardada · lunes 14, 7:55 · confirmó Ana</button>'}</div>
+  ${published?'<div class="ver">Datos guardados y listos para revisar (versión 1).</div>':''}`;
+}
+/* ---------- Plan ---------- */
+function vPlan(){
+  const v2=cur>=P.PLAN&&shortage(), r=R()||NEEDS.map(n=>({...n,falta:0}));
+  return `<h3>Plan de la semana · cuadrilla de Luis · versión ${v2?'2':'1'}</h3><p class="lead">${v2?'Creada el lunes 14 a las 15:30. Aprobó Carla, confirmó Luis. La versión 1 se conserva.':'Cada día tiene dos bloques. El plan solo cambia con las dos conformidades.'}</p>
+  <table><tr><th>Día y bloque</th><th>Piso</th><th>Trabajo</th></tr>${r.map(x=>{const c=v2&&x.falta>0;return `<tr><td>${x.dia}, ${x.bl}</td><td>${c?'<b>Piso 6</b>':x.fr}</td><td>${c?'<b>Armar la estructura de los tabiques</b> (cambió)':`Tabiques: instalar ${x.q} planchas`}</td></tr>`}).join('')}</table>
+  ${v2?`<div class="ver"><b>Reservado:</b> los perfiles del piso 6 en bodega. <b>Avisados:</b> Carla, Luis, Ana y Marta. <b>Pendiente:</b> ${faltaTot()} planchas del piso 5 sur, para cuando lleguen.</div>`:''}`;
+}
+/* ---------- Parte diario ---------- */
+function vParte(){
+  if(cur<P.PARTE) return '<h3>Parte diario</h3><p class="lead">Lo que de verdad se hizo en el día. Lo carga Carla, la jefa de terreno, al cierre de la jornada.</p><div class="empty">Todavía no termina la jornada.</div>';
+  const done=parte!=null, hecho=MOL.hecho+(parte??0), prog=MOL.hecho+MOL.hoy;
+  return `<h3>Parte diario · lunes 14</h3><p class="lead">El agente prepara la lista con lo programado hoy. Carla anota lo que de verdad se hizo.</p>
+  <table><tr><th>Partida</th><th>Cuadrilla</th><th>Programado hoy</th><th>Hecho hoy</th></tr>
+  <tr><td><b>Molduras piso 2</b><div class="small">Total: 200 m · llevaba 100 m (50 %)</div></td><td>Cuadrilla de terminaciones</td><td>40 m (20 en la mañana, 20 en la tarde)</td><td style="white-space:nowrap">${done?`<b>${parte} m</b>`:`<input id="pnum" type="number" min="0" max="100" value="${parteDraft}" style="width:70px;background:#0c0c0c;color:var(--txt);border:1px solid var(--yel);border-radius:6px;padding:5px;font:inherit"> m`}</td></tr></table>
+  <div class="acts">${done?'<button class="act done" disabled>✓ Parte cargado por Carla · 17:30</button>':'<button class="act go" id="psend">Cargar el parte</button><button class="act alt" data-alt="sinparte">¿Y si Carla no lo carga?</button>'}</div>
+  ${done?`<div class="card"><div class="h">Avance de Molduras piso 2</div><table>
+   <tr><td>Antes</td><td>100 de 200 m · 50 %</td></tr>
+   <tr><td>Ahora</td><td><b>${hecho} de 200 m · ${pct(hecho/MOL.total)}</b><div class="pg"><i style="width:${Math.round(hecho/MOL.total*100)}%"></i></div></td></tr>
+   <tr><td>El plan decía</td><td>${prog} m · ${pct(prog/MOL.total)}</td></tr>
+   <tr><td>Diferencia</td><td>${hecho-prog===0?'<span class="ok">Al día</span>':hecho<prog?`<span class="bad">${hecho-prog} m</span>: quedan ${prog-hecho} m pendientes`:`<span class="ok">+${hecho-prog} m</span> sobre el plan`}</td></tr></table>
+   <div class="orig">${hecho<prog?'Lo pendiente queda a la vista. El agente no cambia el plan por su cuenta.':'El agente vuelve a calcular el material con este avance.'}</div></div>`:''}`;
+}
+/* ---------- Registro ---------- */
+function vRegistro(){
+  const L=[];
+  const add=(s,t,a,x)=>{if(cur>=s)L.push([t,a,x]);};
+  add(P.TABLERO,'8:00','Agente','Revisión de la mañana. Las 120 planchas están compradas (OC-1043), pero en bodega hay 0 y nadie confirmó cuándo llegan.');
+  add(P.PREG,'8:03','Agente','Le preguntó a Rosa cuándo llegan las 120 planchas. Se necesitan desde el jueves 17 a las 08:00.');
+  if(cur>=P.CUENTA&&reply){
+    for(const hh of reply.hist||[]){ L.push(['15:00','Rosa','Contestó: «'+hh.src+'»']); L.push(['15:00','Agente','No entendió con seguridad la respuesta. Le pidió a Rosa que la aclare. No cambió nada.']); }
+    L.push(['15:00','Rosa','Contestó: «'+reply.src+'»']);
+    if(reply.amb){ L.push(['15:00','Agente','No entendió con seguridad la respuesta. Le pidió a Rosa que la aclare. No cambió nada.']); }
+    else{
+      L.push(['15:00','Agente','Entendió: '+fmtTramos(reply.tramos)+'. Lo prometido no cuenta como material en bodega hasta que llegue.']);
+      L.push(['15:01','Agente','La cuenta por bloque: '+R().map(x=>x.dia.toLowerCase()+' '+x.bl.split(' ')[0]+', '+x.got+' de '+x.q).join('; ')+'.'+(shortage()?' La cuadrilla de Luis queda sin planchas '+cuando()+'. Faltan '+faltaTot()+'.':'')]);
+    }
+  }
+  if(shortage()){
+    add(P.PROP,'15:02','Agente','Propuesta 1: en los bloques sin planchas, la cuadrilla de Luis arma la estructura de los tabiques del piso 4.');
+    add(P.CORR,'15:20','Carla','Corrigió: «El piso 4 no se puede, faltan los eléctricos». La propuesta 1 ya no vale.');
+    add(P.CORR,'15:21','Agente','Propuesta 2: lo mismo, en el piso 6.');
+    add(P.CONF,'15:25','Carla','Aprobó la propuesta 2. El plan no cambia hasta que Luis confirme.');
+    add(P.CONF,'15:28','Luis','Confirmó por su empresa.');
+    add(P.PLAN,'15:30','Agente','Con las dos conformidades, creó el plan nuevo (versión 2), reservó los perfiles del piso 6 y avisó a Carla, Luis, Ana y Marta.');
+  }
+  add(P.PAUSA,'18:00','Ana','Pausó al agente.');
+  if(cur>=P.PAUSA&&pausedCheck) L.push(['18:05','Agente','Alguien pulsó «Revisar ahora» con el agente en pausa: no envió ni propuso nada.']);
+  return `<h3>Registro de los tabiques, pisos 5 y 6</h3><p class="lead">Todo lo que pasó con esta partida, en orden: quién hizo qué y a qué hora.</p>${L.length?`<ul class="log">${L.map(([t,a,x])=>`<li><div class="t">Lunes 14 · ${t}</div><span class="a">${a}:</span> ${x}</li>`).join('')}</ul>`:'<div class="empty">Sin entradas todavía.</div>'}`;
+}
+/* ---------- Chats ---------- */
+const btnGo=(label,step)=>cur>=step?`<button class="act done" disabled>✓ ${label}</button>`:cur===step-1?`<button class="act go" data-go="${step}">${label}</button>`:`<button class="act off" disabled>${label}</button>`;
+const btnAlt=(label,key,until)=>cur<until?`<button class="act alt" data-alt="${key}">${label}</button>`:'';
+const ALT={
+  aprobar4:'<b>Si Carla aprobaba el piso 4:</b> la cuadrilla habría llegado a un piso sin los eléctricos. Por eso toda propuesta pasa por ella.',
+  rechazar:'<b>Si Carla rechazaba:</b> el plan queda intacto y el motivo queda en el registro. El agente no insiste ni aplica nada.',
+  nopuedo:'<b>Si Luis decía que no:</b> el plan se conserva, Carla recibe el aviso y el agente busca otra opción. Nadie queda obligado.',
+  cambian:'<b>Si los datos cambiaban antes de que Luis confirme</b> (por ejemplo, llega otra respuesta de Rosa): la aprobación deja de valer y el agente hace la cuenta de nuevo.',
+  sinparte:'<b>Si Carla no carga el parte:</b> a las 18:00 el agente se lo recuerda. Mientras no esté, el avance del día queda como «no se sabe», no como cero. El agente nunca lo completa por ella.',
+  dudadiego:'<b>Si Diego contestaba algo dudoso</b> («yo creo que el martes»): el agente le pide día y hora exactos, y no le avisa nada a Marta hasta tenerlos.'
+};
+function msgs(id){
+  const M=[];const add=(s,k,w,h)=>{if(cur>=s)M.push({s,k,w,h});};
+  if(id==='paula'){
+    add(P.CER,'a','Reagenda',`Buenos días, Paula. Una partida próxima no tiene orden de compra:
+     <div class="card"><div class="h">Partida sin orden</div><table>
+     <tr><td>Partida</td><td>Cerámica de los baños, pisos 2 y 3</td></tr>
+     <tr><td>Cuánto hace falta</td><td>220 m² de cerámica 30×30</td></tr>
+     <tr><td>Quién la compra</td><td>La constructora</td></tr>
+     <tr><td>Empieza</td><td>Lunes 28</td></tr>
+     <tr><td>Fecha límite</td><td><span class="bad">Emitir la orden antes del lunes 21</span></td></tr></table></div>
+     Yo no compro: solo aviso.`);
+  }
+  if(id==='diego'){
+    add(P.PIN,'a','Reagenda',`Hola, Diego. Le escribe el asistente de la obra Edificio Los Aromos. La pintura de los muros empieza el <b>miércoles 16</b> y la trae su empresa. Bodega necesita saber cuándo llega para recibirla. ¿Qué cantidad llega, qué día y a qué hora?
+     <div class="acts">${btnAlt('¿Y si Diego contesta algo dudoso?','dudadiego',P.PREG)}</div>`);
+    add(P.PIN,'t','Diego','Llegan 40 tinetas el martes 15 a las 10.');
+    add(P.PIN,'a','Reagenda','Gracias, Diego. Anotado: 40 tinetas el martes 15 a las 10:00. Le aviso a bodega para que las reciba.');
+  }
+  if(id==='marta'){
+    add(P.PIN,'a','Reagenda',`Marta, mañana llega material que trae un subcontratista:
+     <div class="card"><div class="h">Aviso de llegada</div><table>
+     <tr><td>Qué llega</td><td>40 tinetas de pintura</td></tr>
+     <tr><td>Cuándo</td><td>Martes 15 a las 10:00</td></tr>
+     <tr><td>Quién la trae</td><td>La empresa de Diego (subcontratista de pintura)</td></tr>
+     <tr><td>Para</td><td>Pintura muros, que empieza el miércoles 16</td></tr></table>
+     <div class="orig">Mensaje de Diego: «Llegan 40 tinetas el martes 15 a las 10.» No la cuento como material en bodega hasta que la recibas.</div></div>`);
+    if(shortage()) add(P.PLAN,'a','Reagenda','Marta, cambió el plan de la cuadrilla de Luis: va a trabajar en el piso 6. Reservé los perfiles del piso 6 para ellos.');
+  }
+  if(id==='rosa'){
+    add(P.PREG,'a','Reagenda','Hola, Rosa. Le escribe el asistente de la obra Edificio Los Aromos. Le escribo por las <b>120 planchas</b> de la orden OC-1043. Las usamos el jueves 17 y el viernes 18, desde las 08:00. ¿Cuántas llegan, qué día y a qué hora?');
+    if(cur===P.RESP) M.push({s:P.RESP,k:'reply'});
+    if(cur>=P.CUENTA&&reply){
+      const acl=m=>'Gracias, Rosa. Para no anotar algo equivocado: ¿cuántas planchas llegan, qué día y a qué hora? <div class="orig">'+m+' No cambié nada.</div>';
+      for(const hh of reply.hist||[]){ M.push({s:0,k:'t',w:'Rosa',h:hh.src}); M.push({s:0,k:'a',w:'Reagenda',h:acl(hh.amb)}); }
+      M.push({s:P.CUENTA,k:'t',w:'Rosa',h:reply.src});
+      if(reply.amb){ M.push({s:P.CUENTA,k:'a',w:'Reagenda',h:acl(reply.amb)}); if(cur===P.CUENTA) M.push({s:P.CUENTA,k:'reply'}); }
+      else M.push({s:P.CUENTA,k:'a',w:'Reagenda',h:'Gracias, Rosa. Anotado: '+fmtTramos(reply.tramos)+'.'});
+    }
+  }
+  if(id==='carla'){
+    if(cur>=P.CUENTA&&reply&&!reply.amb){
+      M.push({s:P.CUENTA,k:'a',w:'Reagenda',h:`Rosa respondió sobre las planchas de los tabiques.
+       <div class="orig">Mensaje original: «${reply.src}»</div>
+       <div class="card"><div class="h">Lo que entendí del mensaje</div><table>${reply.tramos.map(x=>`<tr><td>${DNAME[x.d]||x.d}${x.h!=null?`, ${x.h}:00`:' (sin hora: cuenta desde el día siguiente)'}</td><td>${x.q} planchas</td></tr>`).join('')}${reply.total<OC?`<tr><td>Sin fecha</td><td>${OC-reply.total} planchas: Rosa no dijo cuándo llegan</td></tr>`:''}</table></div>
+       <div class="card"><div class="h">La cuenta, bloque por bloque</div><table>
+       <tr><td>Planchas en bodega hoy</td><td>0 (lo prometido no cuenta hasta que llegue)</td></tr>
+       ${R().map(x=>`<tr><td>${x.dia}, ${x.bl.split(' ')[0]} · ${x.fr.toLowerCase()}</td><td>necesita ${x.q} → ${x.falta?`hay ${x.got}, <span class="bad">faltan ${x.falta}</span>`:'<span class="ok">alcanza</span>'}</td></tr>`).join('')}</table></div>
+       ${shortage()?`<b>La cuadrilla de Luis queda sin planchas ${cuando()}. Faltan ${faltaTot()}.</b> Busco otro trabajo para ella.`:'<b>No hace falta cambiar el plan.</b> La partida queda en amarillo hasta que las planchas lleguen a bodega.'}`});
+    }
+    if(cur>=P.CUENTA&&reply&&reply.amb) M.push({s:P.CUENTA,k:'a',w:'Reagenda',h:'Le pedí aclaración a Rosa: su respuesta no dice con seguridad cantidad y fecha. No cambié nada. Te aviso cuando conteste.'});
+    if(shortage()){
+      add(P.PROP,'a','Reagenda',`<div class="card${cur>=P.CORR?' x':''}"><div class="h">${cur>=P.CORR?'Propuesta 1 · ya no vale (corrección de Carla)':'Propuesta 1'}</div>${bloquesTxt()[0].toUpperCase()+bloquesTxt().slice(1)}: la cuadrilla de Luis <b>arma la estructura de los tabiques del piso 4</b>. Los perfiles están en bodega. Los tabiques del piso 5 sur quedan para cuando lleguen las ${faltaTot()} planchas que faltan.
+       <ul class="checks"><li>Es el mismo tipo de trabajo que hace la cuadrilla</li><li>Los perfiles están en bodega</li><li>Según el plan, el piso está listo</li><li>La cuadrilla está libre en esos bloques</li></ul>
+       <div class="orig">Descarté el piso 7 (tampoco tiene planchas) y la cerámica (es otro tipo de trabajo).</div>
+       <div class="acts">${btnGo('Corregir un dato',P.CORR)}${btnAlt('Aprobar piso 4','aprobar4',P.CORR)}${btnAlt('Rechazar','rechazar',P.CORR)}</div></div>`);
+      add(P.CORR,'t','Carla','El piso 4 no se puede, todavía faltan los eléctricos.');
+      add(P.CORR,'a','Reagenda',`Anoté tu corrección con tu nombre. La propuesta 1 ya no vale. Busqué de nuevo:
+       <div class="card"><div class="h">Propuesta 2</div>${bloquesTxt()[0].toUpperCase()+bloquesTxt().slice(1)}: <b>armar la estructura de los tabiques del piso 6</b>.
+       <ul class="checks"><li>Es el mismo tipo de trabajo</li><li>Los perfiles están en bodega</li><li>El piso 6 está listo</li><li class="no">Piso 4: no está listo (lo corrigió Carla)</li></ul>
+       <div class="acts">${btnGo('Aprobar',P.CONF)}${btnAlt('Rechazar','rechazar',P.CONF)}</div></div>
+       Si apruebas, le pido la conformidad a Luis. El plan no cambia hasta que él confirme.`);
+      add(P.PLAN,'a','Reagenda','Luis confirmó. Plan nuevo (versión 2): '+bloquesTxt()+', la cuadrilla trabaja en el piso 6. Reservé los perfiles y avisé a Marta.');
+    }
+    add(P.PARTE,'a','Reagenda','Carla, terminó la jornada. Te dejé listo el parte diario con lo programado hoy. Solo falta que anotes lo que se hizo.');
+  }
+  if(id==='luis'&&shortage()){
+    add(P.CONF,'a','Reagenda',`Hola, Luis. Le escribe el asistente de la obra, de parte de Carla. Faltan ${faltaTot()} planchas para el piso 5 sur. ¿Su cuadrilla puede <b>armar la estructura de los tabiques del piso 6</b> ${bloquesTxt()}? Los perfiles están en bodega.
+     <div class="acts">${btnGo('Confirmo',P.PLAN)}${btnAlt('No puedo','nopuedo',P.PLAN)}${btnAlt('¿Y si cambian los datos?','cambian',P.PLAN)}</div>`);
+    add(P.PLAN,'a','Reagenda','Gracias, Luis. Queda confirmado: '+bloquesTxt()+' en el piso 6.');
+  }
+  if(id==='ana'){
+    add(P.TABLERO,'a','Reagenda','Revisé la obra: 4 partidas en las próximas dos semanas. Las molduras van bien, al 50 %. Las otras 3 tienen un problema, y cada uno ya tiene un responsable.');
+    if(shortage()) add(P.PLAN,'a','Reagenda','Plan nuevo (versión 2) con la aprobación de Carla y la confirmación de Luis. El detalle está en el registro de los tabiques.');
+    if(ejec()!=null) M.push({s:P.PARTE,k:'a',w:'Reagenda',h:`Carla cargó el parte de hoy. Molduras piso 2 va en ${pct((MOL.hecho+parte)/MOL.total)}; el plan decía ${pct((MOL.hecho+MOL.hoy)/MOL.total)}.`});
+    add(P.PAUSA,'a','Reagenda','<div class="acts"><button class="act done" disabled>✓ Agente en pausa</button></div>Quedé en pausa. No aviso, no pregunto y no propongo nada hasta que me reactives.');
+  }
+  return M;
+}
+function vInbox(id){
+  const p=PEOPLE[id],M=msgs(id);
+  const first=M.findIndex(m=>m.s===cur);
+  let h=`<h3>Chat de ${p.nm} <span class="small">· ${p.sb}</span></h3><p class="lead">Lo que Reagenda le escribe a ${p.nm} y lo que ${p.nm} contesta.</p>`;
+  if(cur>=P.PAUSA) h='<div class="banner"><b>Agente en pausa.</b> No avisa, no pregunta y no propone nada.</div>'+h;
+  if(!M.length) return h+`<div class="empty">Todavía no hay mensajes con ${p.nm}.</div>`;
+  return h+M.map((m,i)=>m.k==='reply'?`<div class="reply">${reply?'<b>Escribe la aclaración de Rosa</b>':'<b>Escribe aquí lo que contesta Rosa</b> <span class="small">(ya está el texto del caso elegido; puedes cambiarlo)</span>'}<textarea id="rtext" rows="2" placeholder="Por ejemplo: para el miércoles tenemos 70, las otras 50 llegan el lunes">${draft}</textarea>
+    <div class="chips"><button class="chip" data-chip="Van las 120 el miércoles 16.">Probar: llega todo</button><button class="chip" data-chip="Le mandamos 200 el miércoles.">Probar: más que la orden</button></div>
+    <div class="acts"><button class="act go" id="send">Enviar respuesta</button></div></div>`
+    :`<div class="m ${m.k==='t'?'them':''}${i===first?' new':''}"><div class="who">${m.w}</div>${m.h}</div>`).join('');
+}
+
+/* ---------- Render ---------- */
+function badge(id){
+  const M=msgs(id).filter(m=>m.k!=='reply'&&m.s===cur).length; return M?`<span class="cnt">${M}</span>`:'';
+}
+function render(){
+  const s=cur?S[cur-1]:{t:'De qué se trata',x:'Una cuadrilla llega a trabajar y el material no está. La obra se entera recién ese día, con la gente parada. La información para saberlo antes existía, pero nadie la cruzó a tiempo.',
+    y:'Cada mañana Reagenda revisa lo que viene en las próximas dos semanas. Si falta algo, avisa o pregunta a quien corresponde, entiende la respuesta y propone otro trabajo para la cuadrilla. También lleva el avance de cada partida.',
+    e:'Reagenda solo avisa, pregunta y propone. Nunca compra. Para mover una cuadrilla hacen falta dos personas: Carla aprueba y Luis confirma.',r:''};
+  const pi=modo==='pitch'?PITCH.indexOf(cur):-1;
+  $('count').innerHTML=!cur?'Antes de empezar':pi>=0?`Paso ${pi+1} de ${PITCH.length} · versión pitch · ${s.h}`:`Paso ${cur} de ${S.length} · ${s.h}`;
+  $('title').textContent=s.t;
+  let x=(modo==='pitch'&&s.px)||s.x;
+  if(cur===P.CUENTA&&reply&&reply.amb) x='Rosa no dijo con seguridad cuántas planchas llegan ni qué día. El agente no adivina: le pide que lo aclare y no cambia nada. Para seguir, escribe una respuesta más clara en el chat de Rosa, o elige otro caso arriba.';
+  else if(cur===P.CUENTA&&reply&&!shortage()) x='Con esta respuesta llega todo a tiempo. No falta material, así que el agente no propone ningún cambio. Aquí termina este caso. Para ver el resto, elige otro caso arriba.';
+  else if(cur===P.CUENTA&&reply) x+=` Resultado: la cuadrilla de Luis queda sin planchas ${cuando()}. <b>Faltan ${faltaTot()}</b>.`;
+  if(cur===P.PARTE&&parte!=null&&parte!==30) x=`Al terminar la jornada, el agente le muestra a Carla lo que estaba programado hoy. En molduras eran 40 metros. Carla anotó ${parte}. El avance de la partida pasa de 50 % a ${pct((MOL.hecho+parte)/MOL.total)}, cuando el plan decía 70 %.`;
+  $('text').innerHTML=x;
+  $('why').innerHTML=(cur?'<b>Por qué importa:</b> ':'<b>Qué hace Reagenda:</b> ')+s.y;
+  $('ev').innerHTML=(cur?'<b>Qué ve el jurado:</b> ':'<b>Quién decide:</b> ')+s.e;
+  $('real').innerHTML=s.r; $('real').hidden=!cur;
+  $('next').textContent=cur?'Siguiente →':'Empezar →';
+  $('decide').hidden=!s.d; $('decide').textContent=s.d||'';
+  $('tip').hidden=!s.tip; $('tip').textContent=s.tip||'';
+  $('prev').disabled=cur===0;
+  $('next').disabled=nextStep()==null||blocked();
+  $('cases').innerHTML=Object.entries(CASOS).map(([k,c])=>`<button class="case${k===caso?' on':''}" data-caso="${k}"><b>${c.nm}</b><span>${c.sb}</span></button>`).join('');
+  $('dots').innerHTML=seq().map(n=>`<span class="${n<=cur?'on':''}"></span>`).join('');
+  $('modos').innerHTML=Object.entries(MODOS).map(([k,c])=>`<button class="case${k===modo?' on':''}" data-modo="${k}"><b>${c[0]}</b><span>${c[1]}</span></button>`).join('');
+
+  const paused=cur>=P.PAUSA;
+  $('bar').innerHTML=`<span class="ob">Edificio Los Aromos</span><span class="mut">Hoy: lunes 14 de diciembre${cur>=P.PLAN&&shortage()?' · Plan nuevo (versión 2)':''}</span>
+   <span class="pill ${paused?'off':'on'}">${paused?'Agente en pausa':'Agente activo'}</span>
+   <span class="sp"><button class="tb${cur===P.CARGA&&published?' go':''}" id="check">Revisar ahora</button><button class="tb${nextStep()===P.PAUSA?' go':''}" id="pause">${paused?'En pausa':'Pausar agente'}</button></span>`;
+
+  let h='<div class="sec">Vistas</div>'+Object.entries(VIEWS).map(([k,v])=>`<button class="ci${view===k?' on':''}" data-view="${k}"><span class="av v">${v[0]}</span><span><div class="nm">${v}</div></span></button>`).join('');
+  h+='<div class="sec">Chat de cada persona</div>'+Object.entries(PEOPLE).map(([k,p])=>`<button class="ci${view===k?' on':''}" data-view="${k}"><span class="av" style="background:${p.col}">${p.nm[0]}</span><span><div class="nm">${p.nm}</div><div class="sb">${p.sb}</div></span>${badge(k)}</button>`).join('');
+  $('list').innerHTML=h;
+
+  const V={historia:vHistoria,carga:vCarga,tablero:vTablero,plan:vPlan,parte:vParte,registro:vRegistro};
+  $('main').innerHTML=V[view]?V[view]():vInbox(view);
+  const n=$('main').querySelector('.reply')||$('main').querySelector('.new'); if(n) $('main').scrollTop=Math.max(0,n.offsetTop-80); else $('main').scrollTop=0;
+  if(!toastOn) $('toast').hidden=true;
+  toastOn=false;
+}
+function link(){const u=new URL(location.href);u.search=`?caso=${caso}&paso=${cur}`+(modo==='pitch'?'&modo=pitch':'')+(reply&&reply.src!==CASOS[caso].txt?`&r=${encodeURIComponent(reply.src)}`:'');history.replaceState(null,'',u);}
+function go(n){
+  if(n==null||n<0||n>S.length) return;
+  if(n>=P.CUENTA&&!reply){ const tx=(cur===P.RESP&&$('rtext')?$('rtext').value:draft).trim()||CASOS[caso].txt; reply={src:tx,...interpret(tx)}; }
+  if(n<=P.RESP&&cur>P.RESP) { draft=reply?reply.src:CASOS[caso].txt; reply=null; }
+  if(n>P.PARTE&&parte==null) parte=30;
+  if(n<P.PARTE) parte=null;
+  pausedCheck=false; published=n>=P.TABLERO;
+  cur=n; view=n?S[n-1].v:'historia'; if(n===P.CUENTA&&reply&&reply.amb) view='rosa'; render(); link();
+}
+function toast(h){ $('toastx').innerHTML=h; $('toast').hidden=false; toastOn=true; }
+function send(){
+  const t=($('rtext')||{}).value||''; if(!t.trim()) return toast('Escribe primero la respuesta de Rosa.');
+  const hist=reply&&reply.amb?[...(reply.hist||[]),{src:reply.src,amb:reply.amb}]:[];
+  reply={src:t.trim(),...interpret(t),hist}; draft=reply.amb?'':reply.src; cur=P.CUENTA; view=reply.amb?'rosa':'carla'; render(); link();
+}
+function sendParte(){
+  const v=+($('pnum')||{}).value; if(!(v>=0)) return toast('Anota cuántos metros se hicieron hoy.');
+  if(v>MOL.total-MOL.hecho) return toast('<b>No puede ser:</b> a la partida le quedan '+(MOL.total-MOL.hecho)+' m por hacer. El agente no guarda un avance mayor que lo que falta.');
+  parte=v; parteDraft=v; render();
+}
+$('prev').onclick=()=>go(prevStep()); $('next').onclick=()=>go(nextStep());
+$('toastc').onclick=()=>{$('toast').hidden=true;};
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]'); if(g) return go(+g.dataset.go);
+  const a=e.target.closest('[data-alt]'); if(a){ toastOn=true; return toast(ALT[a.dataset.alt]); }
+  const k=e.target.closest('[data-caso]'); if(k){ caso=k.dataset.caso; reply=null; parte=null; draft=CASOS[caso].txt; pausedCheck=false; const n=cur?seq()[0]:0; cur=0; return go(n); }
+  const md=e.target.closest('[data-modo]'); if(md){ modo=md.dataset.modo; if(cur&&!seq().includes(cur)) return go(prevStep()); render(); return link(); }
+  const c=e.target.closest('[data-chip]'); if(c){ $('rtext').value=c.dataset.chip; draft=c.dataset.chip; return; }
+  if(e.target.id==='send') return send();
+  if(e.target.id==='psend') return sendParte();
+  if(e.target.id==='pub'){ published=true; render(); return toast('Versión 1 guardada. Ahora pulsa <b>Revisar ahora</b> en la barra superior.'); }
+  if(e.target.id==='check'){
+    if(cur<=P.CARGA) return published?go(P.TABLERO):toast('Primero Ana tiene que cargar y confirmar los datos de la obra (paso 1).');
+    if(cur>=P.PAUSA){ pausedCheck=true; view='registro'; render(); return toast('<b>Agente en pausa:</b> no avisó, no preguntó y no propuso nada. Quedó en el registro.'); }
+    return toast('<b>Revisión hecha.</b> Sin mensajes nuevos: los avisos y las preguntas ya enviados no se repiten.');
+  }
+  if(e.target.id==='pause'){
+    if(nextStep()===P.PAUSA) return go(P.PAUSA);
+    if(cur>=P.PAUSA) return toast('En el guion la demo termina en pausa. Para reactivar, vuelve al paso anterior.');
+    return toast('La pausa se muestra en el último paso. Si Ana pausa antes, el agente deja de avisar, preguntar y proponer desde ese momento.');
+  }
+  const v=e.target.closest('[data-view]'); if(v){ view=v.dataset.view; render(); }
+});
+document.addEventListener('input',e=>{ if(e.target.id==='rtext') draft=e.target.value; if(e.target.id==='pnum') parteDraft=e.target.value; });
+document.addEventListener('keydown',e=>{ if(/TEXTAREA|INPUT/.test(e.target.tagName)) return; if(e.key==='ArrowRight'&&!$('next').disabled) go(nextStep()); if(e.key==='ArrowLeft') go(prevStep()); if(e.key==='Escape') $('toast').hidden=true; });
+const q=new URLSearchParams(location.search),pq=+q.get('paso');
+if(CASOS[q.get('caso')]) caso=q.get('caso');
+if(q.get('modo')==='pitch') modo='pitch';
+draft=CASOS[caso].txt;
+if(q.get('r')) reply={src:q.get('r'),...interpret(q.get('r'))};
+const start=pq>=1&&pq<=S.length?pq:0;
+if(start<=P.RESP) { if(reply) draft=reply.src; reply=null; }
+cur=start; published=cur>=P.TABLERO; if(cur>=P.CUENTA&&!reply) reply={src:draft,...interpret(draft)};
+if(cur>P.PARTE) parte=30;
+view=cur?S[cur-1].v:'historia'; render();
+</script>
+</body>
+</html>

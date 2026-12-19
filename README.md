@@ -1,14 +1,27 @@
 # Viserion · Reagenda
 
-Monorepo de desarrollo de Reagenda para la Hack CChC 2026 (18–20 de diciembre, Santiago). El equipo Viserion declaró **Agentes para la cadena de valor** en el README inicial. La investigación recomienda el Track 2. Vichi debe confirmar la inscripción antes del pitch.
+Reagenda es un agente inteligente que monitorea proactivamente las partidas de una obra, verificando que los materiales, recursos, documentos y condiciones necesarias estén disponibles en tiempo y forma, gestionando desviaciones y coordinando acciones preventivas con los responsables.
+
+Monorepo de desarrollo de Reagenda para la Hack CChC 2026 (18–20 de diciembre, Santiago). El equipo Viserion eligió el **Track 2 · Agentes para la obra** el 19 de diciembre de 2026. El README inicial declaraba cadena de valor. La [definición funcional](docs/DEFINICION-FUNCIONAL.md) reúne producto, decisiones, slices y demo.
 
 **Estado inicial** · Sin producto implementado en este repositorio. El MVP propuesto busca anticipar una entrega parcial y acordar con terreno otra actividad para la cuadrilla.
 
 ## Para empezar
 
-1. Leer [las reglas comunes](AGENTS.md) y la [propuesta](openspec/changes/coordinate-material-shortage/proposal.md).
-2. Acordar el [contrato v1](openspec/changes/coordinate-material-shortage/design.md) y elegir una [tarea](openspec/changes/coordinate-material-shortage/tasks.md).
-3. Consultar [comportamiento vigente](openspec/specs/) y solo los [escenarios propuestos](openspec/changes/coordinate-material-shortage/specs/) relevantes.
+Antes y después de cada cambio, consulta el [diccionario de reglas y arquitectura](docs/coding-and-architecture-rules.md) con la skill [check-coding-and-arch-rules](.agents/skills/check-coding-and-arch-rules/SKILL.md).
+
+Para probar las skills del proyecto, sigue la [guía de evaluación](docs/evaluacion-skills.md).
+
+1. Leer [las reglas comunes](AGENTS.md), las [decisiones D1–D8](docs/DEFINICION-FUNCIONAL.md) y las [asignaciones por bloque](docs/ASIGNACIONES-DE-TRABAJO.md).
+2. Revisar el [contrato v1.1 propuesto](openspec/changes/coordinate-material-shortage/design.md) y elegir tareas según la funcionalidad.
+
+| Cambio P0 | Responsable por funcionalidad |
+|---|---|
+| [Coordinación del faltante](openspec/changes/coordinate-material-shortage/tasks.md) | Nico S0, Oscar S3, Mike S4, Seba S5 |
+| [Vigilancia de partidas](openspec/changes/monitor-partida-readiness/tasks.md) | Seba S1, Nico S2, Oscar S6 |
+| [Avance diario](openspec/changes/record-daily-progress/tasks.md) | Nico S7 |
+
+Los cambios describen lo que se va a construir. Solo el comportamiento verificado pasa a [especificaciones vigentes](openspec/specs/).
 
 OpenSpec 2.4.1, esquema [spec-driven](openspec/config.yaml). Con la CLI disponible desde la raíz se puede revisar el plan.
 
@@ -17,8 +30,24 @@ openspec status --change coordinate-material-shortage
 openspec validate --all --strict
 ```
 
-Claude Code y Codex tienen integraciones de proyecto. [Documentación oficial](https://openspec.dev/). Crear apps/ con la primera aplicación y packages/ al compartir código. Servicios e infraestructura solo cuando exista una necesidad concreta. Stack pendiente.
+Claude Code y Codex tienen integraciones de proyecto. [Documentación oficial](https://openspec.dev/). Crear apps/ con la primera aplicación y packages/ al compartir código. Servicios e infraestructura solo cuando exista una necesidad concreta. D5 y D6 fijan chat propio, bandejas internas y SQLite con Prisma.
+
+## Preparación para el jurado
+
+Esta rama es una copia de trabajo. Confirmar el repositorio asignado por la organización antes del traslado y seguir allí el desarrollo evaluable. Consultar [bases v4](docs/investigacion/01-bases-y-estrategia.md), [plan de trabajo](docs/equipo-hackathon/FRAMEWORK.md) y [revisión del jurado](docs/equipo-hackathon/JURADO.md). La skill compartida [revisar-hack-cchc](.agents/skills/revisar-hack-cchc/SKILL.md) se puede invocar en Codex con `$revisar-hack-cchc`. Al trasladarla, incluir sus referencias documentales, AGENTS.md y los enlaces de los asistentes utilizados.
+
+## Prototipos de Reagenda
+
+Empieza por la [página de entrada](prototypes/index.html): trae el guion del pitch y enlaza cada prototipo. Abre los HTML directamente en el navegador. Los prototipos usan datos sintéticos y funcionan sin instalación.
+
+- [Arquitectura](prototypes/arquitectura.html) muestra el flujo propuesto de Reagenda paso a paso, con su diagrama.
+- [Caso cero](prototypes/reagenda-caso-cero.html) es el caso del pitch, el más simple: una entrega parcial y el cambio de cuadrilla en ocho pasos de chat.
+- [Chat](prototypes/reagenda-chat.html) recorre una conversación simulada sobre una entrega parcial y el cambio de cuadrilla.
+- [Puesta en marcha](prototypes/reagenda-inicio.html) simula cómo el agente pide los datos que necesita para empezar. Es una propuesta: no está en las especificaciones.
+- [Documentos de obra](prototypes/reagenda-documentos.html) permite cargar y revisar archivos. Selecciona **Probar con ejemplos** para explorar el caso de puertas. Los datos se pierden al recargar la página.
+
+Copiados de `hackathon-cchc` en `af99140`. Conserva las carpetas `documentos/` y `arquitecturas/` junto a los HTML para que se carguen los estilos y scripts.
 
 ## Índice de evidencia
 
-La investigación vive en el repositorio separado **hackathon-cchc**, revisión `e7ba6823a08caf25b21dc272e8b0ef616ad91e5d`. Consultar bajo `docs/investigacion/` la entrevista 10, el encaje 12, ambas mentorías 14 y `propuestas/reagenda.md` (§4 y §13). El guion de referencia está en `reagenda-chat.html`. Los ejemplos son sintéticos. El archivo documental no es una dependencia de ejecución.
+La investigación vive en el repositorio separado **hackathon-cchc**, revisión `e7ba6823a08caf25b21dc272e8b0ef616ad91e5d`. Consultar bajo `docs/investigacion/` la entrevista 10, el encaje 12, ambas mentorías 14 y `propuestas/reagenda.md` (§4 y §13). Los ejemplos son sintéticos. El archivo documental no es una dependencia de ejecución.

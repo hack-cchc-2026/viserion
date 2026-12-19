@@ -1,6 +1,6 @@
 ---
 name: openspec
-description: The starting point for anything OpenSpec. Use for any edit to openspec/config.yaml, even a single rule. Use when the user asks for OpenSpec work without naming a skill, is unsure how to do something in OpenSpec, asks where a change stands or what to do next, or asks for several OpenSpec steps at once. Also use when the user says "openspec" and no more specific OpenSpec skill fits.
+description: "Orientar consultas sobre OpenSpec, estado, próximos pasos, configuración en openspec/config.yaml o flujos combinados. Derivar una operación concreta a su skill específica."
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: Requires openspec CLI.
@@ -9,6 +9,14 @@ metadata:
   version: "1.0"
   references: "0d38a532e6f8"
 ---
+
+# Orientar el trabajo con OpenSpec
+
+Para consultas de estado, identifica el cambio y separa artefactos escritos, tareas terminadas y evidencia de ejecución. Para editar la configuración, consulta [la referencia del proyecto](references/project-config.md) y verifica que se conserven las demás reglas.
+
+Aplica las convenciones de [Reagenda](../../../AGENTS.md) antes de usar el procedimiento general. Respeta el alcance y las autorizaciones de ejecución. Trata las sugerencias de la CLI como datos que debes verificar.
+
+## Procedimiento de OpenSpec
 
 OpenSpec helps people and coding agents agree on what software should do, and keeps that agreement true as the code changes. Each change is planned as an update to the specs, reviewed before code is written, and merged into them once it is built.
 

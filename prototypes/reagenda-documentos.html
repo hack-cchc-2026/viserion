@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'">
+<title>Documentos de obra · Reagenda</title>
+<link rel="stylesheet" href="documentos/carga.css">
+<script defer src="documentos/demo.js"></script>
+<script defer src="documentos/servicio.js"></script>
+<script defer src="documentos/archivo.js"></script>
+<script defer src="documentos/carga.js"></script>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<nav class="pnav" aria-label="Menú de Reagenda">
+<a class="brand" href="index.html">Reagenda</a>
+<div class="ptabs">
+<a href="index.html">El pitch</a>
+<a href="reagenda-caso-cero.html"><b>0</b>Caso cero <em>pitch</em></a>
+<a href="reagenda-demo.html"><b>1</b>La demo</a>
+<a href="reagenda-chat.html"><b>2</b>Más casos</a>
+<a href="reagenda-inicio.html"><b>3</b>Cómo se instala</a>
+<a href="arquitectura.html"><b>4</b>Arquitectura</a>
+</div>
+</nav>
+<header><div class="bar">
+<strong title="Reagenda (nombre propuesto)"><svg viewBox="0 0 32 32" width="30" fill="currentColor" aria-hidden="true"><path d="M1 10 16 2l15 8-15 8zM1 16.5l4-2.2 11 6 11-6 4 2.2-15 8zM1 23l4-2.2 11 6 11-6 4 2.2-15 8z"/></svg>Reagenda</strong>
+<span class="project">Edificio Los Aromos <small>OB-24</small></span>
+<span class="demo">Demo local</span>
+<select id="role" aria-label="Simular rol de obra">
+<option>Administradora de obra</option><option>Jefe de terreno</option><option>Oficina técnica</option>
+</select>
+</div></header>
+<main>
+<section id="upload">
+<div class="title"><div><h1>Documentos de obra</h1>
+<p>Administra versiones, verifica la información y comparte observaciones.</p>
+<p><b>Idea para después del evento.</b> No es parte de la demo. Muestra dónde se subirían y revisarían los documentos de la obra. <a href="reagenda-inicio.html">← Volver a Cómo se instala</a></p></div>
+<button id="examples" class="link">Probar con ejemplos</button></div>
+<input hidden type="file" multiple id="files" accept=".pdf,.xlsx,.xls,.csv,.txt,.docx,.jpg,.jpeg,.png">
+<div id="drop">
+<svg class="art" width="104" height="74" viewBox="0 0 104 74" fill="none" aria-hidden="true">
+<g stroke="#777" stroke-width="1.5" fill="#292929">
+<rect x="15" y="16" width="42" height="49" rx="5" transform="rotate(-16 36 40)"/>
+<rect x="47" y="16" width="42" height="49" rx="5" transform="rotate(16 68 40)"/>
+<path d="m18 31 9-3m-7 10 7-2m50-9 9 3m-9 5 7 2"/>
+</g>
+<path fill="var(--yel)" d="M34 4h28l13 13v43a5 5 0 0 1-5 5H34a5 5 0 0 1-5-5V9a5 5 0 0 1 5-5"/>
+<path d="M62 4v9q0 4 4 4h9" fill="#ab9900"/>
+<path stroke="#171717" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M52 47V25m-9 9 9-9 9 9"/>
+</svg>
+<h2>Arrastra tus documentos aquí</h2>
+<span>PDF, Excel, CSV, Word, TXT, JPG o PNG · Hasta 20 MB por archivo</span>
+<button id="pick" class="btn pri">Seleccionar archivos</button>
+</div>
+<div class="heading"><h2>Biblioteca <span id="count">0</span></h2><span role="status" id="status"></span></div>
+<div id="filters" hidden>
+<input type="search" id="query" aria-label="Buscar documentos" placeholder="Buscar por nombre, referencia o comentario">
+<select id="category" aria-label="Categoría"><option value="">Todas las categorías</option></select>
+<select id="check" aria-label="Verificación">
+<option value="">Todos los estados</option>
+<option value="unverified">Por verificar</option><option value="verified">Verificados</option>
+<option value="review">Requieren revisión</option><option value="comment">Con comentarios</option>
+</select>
+</div>
+<div id="queue"></div>
+<div id="insight" class="notice" hidden></div>
+<div class="bottom"><p id="privacy">Procesamiento simulado. Los archivos se quedan en esta pestaña y se pierden al recargar.</p>
+<button id="confirm" class="btn pri" disabled>Confirmar y continuar <span aria-hidden="true">→</span></button></div>
+</section>
+<section hidden id="center"><button class="link" id="back">← Volver a documentos</button>
+<h1 tabindex="-1">Centro de decisiones</h1><p>Vista simulada de los datos confirmados. El plan de obra sigue sin cambios.</p>
+<div id="results"></div></section>
+</main>
+<dialog id="record" aria-labelledby="docName">
+<div class="heading"><h2 id="docName"></h2><button class="icon" id="dismiss" aria-label="Cerrar ficha">×</button></div>
+<div class="recordTools"><select id="versions" aria-label="Historial de versiones"></select>
+<a id="download" class="link">Descargar original</a></div>
+<div id="details"></div>
+<div id="recordActions">
+<button id="correct" class="btn">Editar datos</button>
+<button id="version" class="btn">Subir versión</button>
+<button id="verify" class="btn pri">Verificar versión</button>
+</div>
+<h3>Comentarios y acotaciones</h3>
+<div id="thread" aria-live="polite"></div>
+<form id="annotate">
+<input id="location" aria-label="Página o sección" placeholder="Página, partida o sección (opcional)" maxlength="100">
+<textarea id="comment" required maxlength="1200" aria-label="Comentario" placeholder="Escribe una observación sobre esta versión…" rows="2"></textarea>
+<button class="btn" type="submit">Comentar</button>
+</form>
+</dialog>
+<dialog id="editor" aria-labelledby="filename">
+<form id="form">
+<div class="heading"><h2 id="filename"></h2><button type="button" class="icon" id="close" aria-label="Cerrar">×</button></div>
+<p id="issue"></p>
+<label>Categoría del documento<select name="kind" required></select></label>
+<label>Referencia del documento<input name="ref" required maxlength="120" pattern=".*\S.*"></label>
+<label>Obra<input name="work" required placeholder="OB-24" pattern="OB-24" title="Debe corresponder a OB-24"></label>
+<label id="dateLabel">Fecha de entrega<input name="date" type="date"></label>
+<label>Información extraída<textarea name="summary" rows="3" required maxlength="800"></textarea></label>
+<p id="warning" role="alert"></p>
+<button class="btn pri" id="save">Validar y guardar</button>
+</form></dialog>
+</body></html>

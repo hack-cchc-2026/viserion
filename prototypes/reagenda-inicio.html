@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reagenda · cómo se instala</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--bg:#141414;--panel:#1d1d1d;--line:#333;--txt:#ececec;--mut:#a3a3a3;--yel:#ffe600;--grn:#4ade80;--org:#ffb454}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:26px max(5vw,16px) 60px}
+h1{margin:0 0 6px;font-size:28px;letter-spacing:-.01em}
+.badge{display:inline-block;vertical-align:middle;margin-left:8px;background:var(--yel);color:#111;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:5px}
+.when{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:900px}
+.w{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.w{font:inherit;color:inherit;text-align:left;cursor:pointer}
+.w.main{border-color:var(--yel);box-shadow:0 0 0 1px var(--yel)}
+.w small{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.w.main small{color:var(--yel)}
+.w b{font-size:18px}
+.w p{margin:4px 0 0;color:#cfcfcf;font-size:15px}
+.note{margin:10px 0 22px;color:var(--mut);font-size:14px}
+.lead{margin:0 0 16px;color:var(--mut);max-width:760px}
+.app{display:grid;grid-template-columns:1fr 340px;gap:18px;align-items:start}
+.chat{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:520px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.head b{font-size:17px}
+.head span{color:var(--mut);font-size:14px}
+.msgs{flex:1;padding:18px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:82%;padding:11px 14px;border-radius:12px;background:#292929}
+.m.me{align-self:flex-end;background:#3a3500;border:1px solid #6b6100}
+.m small{display:block;color:var(--mut);font-size:12px;font-weight:700;margin-bottom:2px}
+.file{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:6px 10px;border:1px solid #555;border-radius:8px;font-size:14px;background:#1a1a1a}
+.file::before{content:"";width:10px;height:13px;border:2px solid var(--yel);border-radius:2px}
+.warn{color:var(--org);font-weight:700}
+.ok{color:var(--grn);font-weight:700}
+.why{margin:0 18px 14px;padding:10px 14px;border-left:3px solid var(--yel);background:#191919;color:#d0d0d0;font-size:15px}
+.why b{color:var(--yel)}
+.ctrl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-top:1px solid var(--line)}
+button{font:inherit;font-weight:700;padding:9px 18px;border-radius:8px;border:1px solid #666;background:transparent;color:var(--txt);cursor:pointer}
+button.next{background:var(--yel);border-color:var(--yel);color:#111}
+button:disabled{opacity:.35;cursor:default}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.side h2{margin:0 0 4px;font-size:18px}
+.side p{margin:0 0 12px;color:var(--mut);font-size:14px}
+.item{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.item i{width:20px;height:20px;border-radius:50%;border:2px solid #666;margin-top:2px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;color:#111}
+.item.done i{background:var(--grn);border-color:var(--grn)}
+.item.part i{background:var(--org);border-color:var(--org)}
+.item small{display:block;color:var(--mut);font-size:13px}
+.after{margin-top:34px}
+.after h2{font-size:22px;margin:0 0 4px}.after h3{font-size:17px;margin:18px 0 8px}
+.tbls{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.after details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}.after summary{cursor:pointer}
+@media (max-width:700px){.after table{font-size:13px}.after th,.after td{padding:6px 7px;overflow-wrap:anywhere}}
+.after table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.after th,.after td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--line)}
+.after th{color:var(--mut);font-weight:600}
+@media (max-width:860px){.tbls{grid-template-columns:1fr}}
+.end{display:inline-block;margin-top:8px;color:var(--yel);font-weight:700}
+@media (max-width:860px){.app,.when{grid-template-columns:1fr}}
+.sum{margin:0 0 14px;padding-left:22px;max-width:760px;line-height:1.5}.sum li{margin:4px 0}
+</style>
+</head>
+<body>
+<nav class="pnav" aria-label="Menú de Reagenda">
+<a class="brand" href="index.html">Reagenda</a>
+<div class="ptabs">
+<a href="index.html">El pitch</a>
+<a href="reagenda-caso-cero.html"><b>0</b>Caso cero <em>pitch</em></a>
+<a href="reagenda-demo.html"><b>1</b>La demo</a>
+<a href="reagenda-chat.html"><b>2</b>Más casos</a>
+<a class="here" aria-current="page" href="reagenda-inicio.html"><b>3</b>Cómo se instala</a>
+<a href="arquitectura.html"><b>4</b>Arquitectura</a>
+</div>
+</nav>
+<main>
+<h1>Cómo se instala Reagenda en una obra <span class="badge">Propuesta</span></h1>
+<p class="lead">Así es el primer día. Ana, la <b>administradora de obra</b>, le entrega los datos al agente y le pone los límites. Se hace una vez por obra y toma unos 30 minutos.</p>
+<ol class="sum">
+  <li><b>Ana fija los límites:</b> con cuánta anticipación avisa el agente, qué hace solo y qué no hace nunca.</li>
+  <li><b>Entrega el plan:</b> qué hace cada cuadrilla, en qué piso y en qué bloque del día (mañana o tarde).</li>
+  <li><b>Da acceso de solo lectura al ERP:</b> órdenes de compra, recepciones y stock. El agente revisa los datos antes de usarlos.</li>
+  <li><b>Define a quién avisar:</b> cada problema llega a la persona que puede resolverlo.</li>
+</ol>
+<p class="note">Es una simulación con datos inventados. En <a href="reagenda-demo.html">la demo</a> la obra se carga desde archivos de ejemplo; esta conversación muestra cómo sería en una obra real.</p>
+
+<div class="when" id="when">
+  <button class="w" data-obra="curso"><small>Lo más común</small><b>Obra en curso</b><p>El plan, la cubicación, las órdenes y la bodega ya existen. El agente busca lo que ya está atrasado o incompleto.</p></button>
+  <button class="w" data-obra="nueva"><small>Donde más ayuda a prevenir</small><b>Obra que recién empieza</b><p>Hay programa maestro, cubicación de obra gruesa y casi ninguna orden. El agente se asegura de que las primeras compras salgan a tiempo.</p></button>
+</div>
+<p class="note">Elige un tipo de obra y avanza con «Siguiente». Los pasos son los mismos; cambia lo que el agente encuentra.</p>
+
+<div class="app">
+  <section class="chat">
+    <div class="head"><b id="head">Ana, administradora de obra · chat con Reagenda</b><span id="count"></span></div>
+    <div class="msgs" id="msgs"></div>
+    <p class="why" id="why"></p>
+    <div class="ctrl"><button id="prev">← Anterior</button><button class="next" id="next">Siguiente →</button></div>
+  </section>
+  <aside class="side">
+    <h2>Lo que el agente necesita</h2>
+    <p>Se va marcando a medida que lo recibe.</p>
+    <div id="list"></div>
+  </aside>
+</div>
+<section class="after">
+<details><summary><b>Ver el detalle: cada cuánto revisa, a quién avisa y con qué se conecta</b></summary>
+<h2>Después de instalarlo</h2>
+<p class="note">Después de instalado, el agente se entera de lo que pasa de dos formas: revisando a horas fijas y reaccionando cuando llega algo nuevo.</p>
+<div class="tbls">
+<div><h3>Cada cuánto y cómo se entera</h3>
+<table>
+<tr><th>Qué</th><th>Cada cuánto</th><th>Cómo se entera</th><th>¿Está en la demo?</th></tr>
+<tr><td><b>Cuadratura completa de la etapa</b>: orden, despacho, bodega, stock y fecha de cada partida</td><td>Cuando la oficina técnica aprueba una etapa de cubicación</td><td>La oficina técnica la sube a Reagenda</td><td>No, idea futura</td></tr>
+<tr><td>Partidas cubicadas sin orden de compra, u órdenes sin aprobar</td><td>Cada mañana, 7:00</td><td>Cruza la cubicación con el ERP (revisión fija). En la demo, el botón «Revisar ahora»</td><td>Sí, las partidas sin orden</td></tr>
+<tr><td>Guías de despacho distintas a su orden</td><td>Cada 30 minutos en horario de obra</td><td>Lee el ERP (revisión fija)</td><td>No, viene después</td></tr>
+<tr><td>Respuestas de proveedores y personas</td><td>En el momento</td><td>Le llega el mensaje (aviso) y recalcula</td><td>Sí</td></tr>
+<tr><td>Parte diario: lo que se hizo en el día</td><td>Al cierre de cada jornada</td><td>Lo carga la jefa de terreno. Si falta, el agente se lo recuerda</td><td>Sí</td></tr>
+<tr><td>Aviso de llegada del material que trae un subcontratista</td><td>Cuando la partida se acerca</td><td>Se lo pide al subcontratista y se lo pasa a bodega</td><td>Sí</td></tr>
+<tr><td>Plan de las próximas semanas, por cuadrilla y por bloque de mañana y tarde</td><td>Los lunes</td><td>Se lo pide al equipo de planificación</td><td>Sí, como archivo</td></tr>
+<tr><td>Cubicación</td><td>Cada vez que la oficina técnica aprueba una etapa o cambia un plano</td><td>La oficina técnica la sube a Reagenda</td><td>Sí, como archivo</td></tr>
+</table></div>
+<div><h3>Responsables que hay que registrar</h3>
+<table>
+<tr><th>Rol</th><th>Necesidad principal</th><th>Qué hace con el agente</th></tr>
+<tr><td><b>Administrador de obra</b> (encargado)</td><td>Tener certeza de que las partidas podrán ejecutarse</td><td>Configura el agente, define anticipación y límites, aprueba órdenes</td></tr>
+<tr><td><b>Jefe de terreno</b></td><td>Saber qué actividades puede ejecutar y cuáles están bloqueadas</td><td>Recibe las alertas a diario, aprueba cambios de plan, se los pasa al capataz y carga el parte diario al cierre de cada jornada</td></tr>
+<tr><td><b>Equipo de planificación</b></td><td>Anticipar restricciones de las próximas semanas</td><td>Jefe de terreno, administrador y compras. Entregan el plan cada lunes</td></tr>
+<tr><td><b>Compras</b></td><td>Gestionar abastecimiento y compromisos de proveedores</td><td>Crea las órdenes. Recibe el aviso si falta una, si no alcanza o si una guía no coincide</td></tr>
+<tr><td><b>Jefe de bodega</b></td><td>Controlar recepciones y disponibilidad de materiales</td><td>Recibe el aviso de cada llegada, también la del material que trae un subcontratista, y registra recepciones y rechazos</td></tr>
+<tr><td><b>Oficina técnica</b></td><td>Verificar cumplimiento de EETT y cubicaciones</td><td>Entrega la cubicación por etapas y valida la calidad cuando una guía no coincide</td></tr>
+<tr><td><b>Prevencionista de riesgos</b></td><td>Cero accidentes: seguridad, accesos y actividades simultáneas</td><td>Recibe aviso de cada recepción de material y de cada cambio de frente</td></tr>
+<tr><td><b>Proveedor</b></td><td>Confirmar compromisos de entrega</td><td>Responde por chat sobre fechas, cantidades y reposiciones</td></tr>
+<tr><td><b>Subcontratista / capataz</b></td><td>Confirmar recursos y cumplimiento de partidas</td><td>El capataz recibe los cambios a través del jefe de terreno; el subcontratista confirma su cuadrilla</td></tr>
+</table>
+<p class="note">9 responsables. El administrador configura y el jefe de terreno usa la pantalla a diario; los demás conversan por chat.</p></div>
+</div>
+<h3>Integraciones</h3>
+<table>
+<tr><th>Integración</th><th>En una empresa</th><th>En la demo</th></tr>
+<tr><td><b>ERP de compras</b> (SAP Business One u otro)</td><td>Automática, solo lectura, con un conector por empresa</td><td>Archivo CSV con el mismo formato</td></tr>
+<tr><td><b>Canal de chat</b></td><td>Automática, en las dos direcciones (WhatsApp Business o correo)</td><td>Chat propio dentro de Reagenda: ningún mensaje sale de la aplicación</td></tr>
+<tr><td><b>Plan y cubicación</b></td><td>Semiautomática: el planificador y la oficina técnica suben sus Excel. Más adelante, conexión a sus herramientas</td><td>CSV con datos inventados</td></tr>
+</table>
+<p class="note"><b>Mínimo para funcionar: 2 integraciones automáticas</b>, el ERP y el chat. El plan y la cubicación pueden seguir siendo archivos que se suben. Claude se usa como servicio para entender y redactar mensajes; no es una integración con la empresa.</p>
+</details>
+</section>
+</main>
+<script>
+const A='Reagenda',C='Ana';
+/* Cada paso: mensajes [quién, texto, archivo], por qué importa, y estado de la lista (0 falta, 1 incompleto, 2 listo). */
+const STEPS_CURSO=[
+{m:[[A,'Hola, Ana. Vamos a configurar Reagenda para la obra. Primero los datos principales.'],[C,'Edificio Los Aromos, 12 pisos, en Ñuñoa. Vamos en terminaciones.'],[A,'Anotado. Para revisar que cada partida tenga su material pedido y correcto necesito 6 cosas. Te las pido de a una.']],
+ why:'La configuración la hace la administradora de obra, que es la encargada de toda la obra.',st:[0,0,0,0,0,0]},
+{m:[[A,'Antes de leer nada, definamos cómo trabajo. Te propongo esto:<br><br><b>Aviso con anticipación</b>: 14 días antes si una partida no tiene orden de compra o si la orden no alcanza.<br><b>Hago solo</b>: revisar los datos, calcular, avisar, preguntar, entender respuestas, recordar y proponer.<br><b>Necesita aprobación</b>: cambiar el plan. Aprueba Carla, jefa de terreno, y confirma el subcontratista dueño de la cuadrilla.<br><b>Nunca hago</b>: comprar ni aprobar órdenes, cambiar materiales, contar como material en bodega lo que solo fue prometido, completar el parte diario ni dar instrucciones a trabajadores de otra empresa.<br><b>Para detenerme</b>: el botón Pausa. En pausa no envío, no propongo y no aplico nada.'],[C,'Ok, pero las partidas sin orden avísalas con 21 días. Las compras se nos atrasan.'],[A,'Anotado: 21 días. Puedes cambiar esto cuando quieras. <span class="ok">Alertas listas.</span>']],
+ why:'La administradora decide cuánta anticipación necesita su obra y hasta dónde llega el agente. El agente no se pone sus propios límites.',st:[2,0,0,0,0,0]},
+{m:[[A,'Ahora el plan de las próximas semanas. Lo necesito por cuadrilla y por bloque del día: mañana (08:00 a 12:00) y tarde (13:00 a 17:00).'],[C,'Lo arma el equipo de planificación: Carla, yo y compras. Se actualiza los lunes.','plan-proximas-semanas.xlsx'],[A,'Leí 14 actividades, cada una con su bloque. En 2 no dice qué cuadrilla las hace: muros del piso 5 norte y del piso 5 sur. ¿Quién las hace?'],[C,'La cuadrilla de Luis, las dos.'],[A,'Anotado. Los lunes a las 12:00 le pido la versión nueva a Carla. <span class="ok">Plan completo.</span>']],
+ why:'El plan dice qué hace cada cuadrilla, en qué piso y en qué bloque del día. Con eso el agente puede avisar «el viernes desde las 8:00», y no solo «el viernes».',st:[2,2,0,0,0,0]},
+{m:[[A,'Ahora los documentos técnicos: planos, especificaciones técnicas (EETT) y cubicación. Se suben una sola vez a Reagenda y de ahí los leo.'],[C,'Tomás, de oficina técnica, ya los subió. La cubicación de terminaciones está aprobada.','planos, EETT, cubicación de terminaciones'],[A,'Leí 42 partidas con su material y cantidad. Si cambian los planos, cambia la cubicación y vuelvo a calcular.']],
+ why:'La cubicación dice cuánto material necesita cada partida. Sin ella no se sabe si una orden de compra alcanza.',st:[2,2,2,0,0,0]},
+{m:[[A,'Ahora las compras. ¿Me das acceso de solo lectura al ERP? Ahí están las órdenes, las guías de despacho y el inventario de bodega.'],[C,'Listo, te di acceso a SAP Business One.','demo: exportacion-business-one.csv'],[A,'Leí 9 órdenes y sus guías. No voy a escribir nada en el ERP.'],[A,'Antes de usar los datos los revisé: la fila 7 trae la OC-0988, que es de otra obra (OB-31), así que no la uso. El stock de adhesivo viene vacío: lo marco como <span class="warn">desconocido</span>, no como cero, y le pido a bodega que lo confirme. Publico la <b>versión 1</b> de la obra con el origen y la fecha de cada dato.'],[A,'Crucé la cubicación con las órdenes y encontré 3 cosas: la cerámica de los baños de los pisos 2 y 3 no tiene orden, la OC-1050 (guardapolvos) sigue <span class="warn">por aprobar</span> y la orden de cerámica del piso 4 es por 180 m² cuando la cubicación dice 220 m² (<span class="warn">no alcanza</span>).'],[A,'¿Hay materiales que compre un subcontratista y despache directo a la obra?'],[C,'Sí, la pintura la compra el subcontratista de pintura.'],[A,'Entonces para la pintura no busco orden de la constructora: su compra no la reviso. Lo que sí hago es pedirle cantidad, día y hora de llegada, y avisarle a Marta, de bodega, para que la reciba.']],
+ why:'Los datos de compras ya están en el ERP: el agente los lee, no los pide por planilla. No basta con que la orden exista: también tiene que alcanzar para lo cubicado.',st:[2,2,2,1,0,0]},
+{m:[[A,'¿A quién le aviso en cada caso? Te propongo esto:<br><br>· Partida sin orden, u orden que no alcanza → <b>Paula</b>, jefa de compras<br>· Orden por aprobar → <b>tú</b><br>· Material que llega, también el que trae un subcontratista → <b>Marta</b>, jefa de bodega<br>· Cambio de plan → lo aprueba <b>Carla</b>, jefa de terreno, y lo confirma el subcontratista<br>· Parte diario, al cierre de cada jornada → lo carga <b>Carla</b>. Si falta, se lo recuerdo; no lo completo yo<br>· Partida sin cubicar o cambio de planos → <b>Tomás</b>, oficina técnica'],[C,'Correcto.'],[A,'Anotado. <span class="ok">Responsables listos.</span>']],
+ why:'Cada aviso llega a quien puede actuar. El avance del día lo anota la jefa de terreno: el agente nunca lo inventa.',st:[2,2,2,2,1,2]},
+{m:[[A,'Última: el canal. ¿Les escribo por WhatsApp? A cada uno le mando primero un mensaje que dice quién soy y de parte de quién escribo. (En la demo de la hackathon usamos un chat propio dentro de Reagenda y no sale nada hacia afuera.)'],[C,'Sí.'],[A,'Listo. Mañana a las 7:00 hago la primera revisión: le aviso a Paula por la cerámica de los baños sin orden y por la del piso 4 que no alcanza, y a ti por la OC-1050. También le pido al subcontratista de pintura su aviso de llegada. Y en la tarde le pido a Carla el primer parte diario.']],
+ why:'Al terminar, el agente resume qué tiene, qué falta y qué va a hacer. Desde aquí trabaja solo.',st:[2,2,2,2,1,2],end:1}];
+const STEPS_NUEVA=[
+{m:[[A,'Hola, Ana. Vamos a configurar Reagenda para la obra. Primero los datos principales.'],[C,'Edificio Los Aromos, 12 pisos, en Ñuñoa. Empezamos la excavación la próxima semana.'],[A,'Anotado. Para revisar que cada partida tenga su material pedido y correcto necesito 6 cosas. Te las pido de a una.']],
+ why:'La configuración la hace la administradora de obra, que es la encargada de toda la obra.',st:[0,0,0,0,0,0]},
+{m:[[A,'Antes de leer nada, definamos cómo trabajo. Te propongo esto:<br><br><b>Aviso con anticipación</b>: 28 días antes si una partida no tiene orden de compra o si la orden no alcanza.<br><b>Hago solo</b>: revisar los datos, calcular, avisar, preguntar, entender respuestas, recordar y proponer.<br><b>Necesita aprobación</b>: cambiar el plan. Aprueba Carla, jefa de terreno, y confirma el subcontratista dueño de la cuadrilla.<br><b>Nunca hago</b>: comprar ni aprobar órdenes, cambiar materiales, contar como material en bodega lo que solo fue prometido, completar el parte diario ni dar instrucciones a trabajadores de otra empresa.<br><b>Para detenerme</b>: el botón Pausa. En pausa no envío, no propongo y no aplico nada.'],[C,'Bien. Al principio de la obra, mejor con harta anticipación.'],[A,'Anotado. Cuando la obra avance, lo bajamos a 14 días. Puedes cambiar esto cuando quieras. <span class="ok">Alertas listas.</span>']],
+ why:'La administradora decide cuánta anticipación necesita su obra y hasta dónde llega el agente. El agente no se pone sus propios límites.',st:[2,0,0,0,0,0]},
+{m:[[A,'Ahora el plan.'],[C,'Todavía no hay plan semanal. Te paso el programa maestro.','programa-maestro.xlsx'],[A,'Leí 120 partidas en 14 meses. Las primeras 8 semanas son obra gruesa: excavación, fundaciones, fierro y hormigón. Mientras no haya plan semanal, uso el programa maestro y reviso 4 semanas hacia adelante.'],[C,'El plan semanal parte en un mes. Lo arma el equipo de planificación: Carla, yo y compras.'],[A,'Anotado. Cuando exista, lo necesito por cuadrilla y por bloque del día: mañana y tarde. <span class="ok">Plan listo para empezar.</span>']],
+ why:'En una obra nueva el horizonte es más largo: las primeras compras (fierro, hormigón, moldajes) necesitan más anticipación.',st:[2,2,0,0,0,0]},
+{m:[[A,'Ahora los documentos técnicos: planos, especificaciones técnicas (EETT) y cubicación. Se suben una sola vez a Reagenda. ¿Qué hay?'],[C,'Tomás subió la planimetría y las EETT. La cubicación aprobada es solo la de obra gruesa.','planos, EETT, cubicación de obra gruesa'],[A,'Leí 18 partidas cubicadas. Las terminaciones las reviso cuando la oficina técnica entregue esa etapa. Si una partida del programa maestro se acerca sin cubicar, te aviso: sin cubicación no se puede comprar.']],
+ why:'La cubicación se hace por etapas. En una obra nueva, el agente también avisa cuando una partida se acerca sin cubicar.',st:[2,2,1,0,0,0]},
+{m:[[A,'Ahora las compras. ¿Me das acceso de solo lectura al ERP?'],[C,'Listo, te di acceso a SAP Business One.','demo: exportacion-business-one.csv'],[A,'Esta obra tiene 2 órdenes de compra y bodega todavía no tiene inventario: lo voy armando con cada guía que se registre. Crucé la cubicación con las órdenes: <span class="warn">5 partidas de las próximas 4 semanas no tienen orden</span>, entre ellas el fierro de fundaciones y el hormigón.'],[A,'¿Algún subcontratista compra su material y lo despacha directo a la obra?'],[C,'Los moldajes los pone el subcontratista de moldajes.'],[A,'Entonces para moldajes no busco orden de la constructora: su compra no la reviso. Le pido día y hora de llegada y le aviso a bodega.']],
+ why:'En una obra nueva casi nada está comprado. Este es el momento en que más sirve revisar que las órdenes salgan con anticipación.',st:[2,2,1,1,0,0]},
+{m:[[A,'¿A quién le aviso en cada caso? Te propongo lo mismo que en otras obras: a compras por órdenes que faltan o no alcanzan; a ti por aprobaciones; a bodega por despachos y recepciones; al prevencionista por cada recepción; a Carla por cambios de plan, y además le pido el parte diario al cierre de cada jornada; y a la oficina técnica por partidas sin cubicar.'],[C,'Marta, la jefa de bodega, entra la próxima semana. Y faltan subcontratistas por contratar.'],[A,'Anotado. Hasta que llegue Marta, los despachos te los aviso a ti. Cada subcontratista lo agrego cuando firme su contrato. <span class="ok">Responsables listos para empezar.</span>']],
+ why:'En una obra nueva el equipo se va armando. El agente deja claro quién cubre cada rol mientras tanto.',st:[2,2,2,1,1,2]},
+{m:[[A,'Última: el canal. ¿Les escribo por WhatsApp?'],[C,'Sí.'],[A,'Listo. Mañana a las 7:00 hago la primera revisión: le aviso a Paula por las 5 partidas de obra gruesa sin orden, empezando por el fierro de fundaciones. Cuando exista el plan semanal, cada tarde le pido a Carla el parte diario.']],
+ why:'Al terminar, el agente resume qué tiene, qué falta y qué va a hacer. Desde aquí trabaja solo.',st:[2,2,2,1,1,2],end:1}];
+let obra='curso',STEPS=STEPS_CURSO;
+const LIST=[['Datos y alertas','Anticipación de avisos y qué puede hacer solo'],['Plan de las próximas semanas','Por cuadrilla y por bloque de mañana y tarde'],['Documentos técnicos','Planos, EETT y cubicación aprobada. Se suben una vez'],['ERP de compras','Órdenes, guías de despacho e inventario. Solo lectura'],['Responsables','Quién recibe cada aviso'],['Canal de chat','Con cada responsable y cada proveedor']];
+let cur=0;
+const setObra=o=>{obra=o==='nueva'?'nueva':'curso';STEPS=obra==='nueva'?STEPS_NUEVA:STEPS_CURSO;document.querySelectorAll('[data-obra]').forEach(b=>b.classList.toggle('main',b.dataset.obra===obra));$('head').textContent=obra==='nueva'?'Ana, administradora de obra · obra que recién empieza':'Ana, administradora de obra · obra en curso';};
+const $=id=>document.getElementById(id);
+const paint=()=>{const s=STEPS[cur];
+$('msgs').innerHTML=s.m.map(([w,t,f])=>`<div class="m${w===A?'':' me'}"><small>${w}</small>${t}${f?`<br><span class="file">${f}</span>`:''}</div>`).join('')+(s.end?'<a class="end" href="reagenda-demo.html">Ver qué pasa a la mañana siguiente: la demo →</a>':'');
+$('why').innerHTML='<b>Por qué importa:</b> '+s.why;
+$('count').textContent=`Paso ${cur+1} de ${STEPS.length}`;
+$('list').innerHTML=LIST.map(([n,d],k)=>{const v=s.st[k];return `<div class="item ${v===2?'done':v===1?'part':''}"><i>${v===2?'✓':v===1?'!':''}</i><div>${n}<small>${v===1?'Incompleto: el agente sigue con lo que hay':v===2?'Recibido':d}</small></div></div>`}).join('');
+$('prev').disabled=cur===0;$('next').disabled=cur===STEPS.length-1;};
+$('prev').onclick=()=>{cur--;paint()};$('next').onclick=()=>{cur++;paint()};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&cur<STEPS.length-1){cur++;paint()}if(e.key==='ArrowLeft'&&cur>0){cur--;paint()}});
+document.getElementById('when').addEventListener('click',e=>{const b=e.target.closest('[data-obra]');if(b){setObra(b.dataset.obra);cur=0;paint();}});
+const qs=new URLSearchParams(location.search);setObra(qs.get('obra'));
+cur=Math.max(0,Math.min(STEPS.length-1,(+qs.get('paso')||1)-1));paint();
+</script>
+</body>
+</html>

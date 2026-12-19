@@ -1,6 +1,6 @@
 ---
 name: openspec-apply-change
-description: Implement tasks from an OpenSpec change. Use when the user wants to start implementing, continue implementation, or work through tasks. Also use when the user says "openspec apply", "opsx apply", or "openspec implement".
+description: "Implementar o retomar tareas acordadas de un cambio OpenSpec. Usar cuando se pida ejecutar una tarea, openspec apply, opsx apply u openspec implement."
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: Requires openspec CLI.
@@ -8,6 +8,14 @@ metadata:
   author: openspec
   version: "1.0"
 ---
+
+# Implementar tareas acordadas
+
+Restringe el bucle a las tareas solicitadas. Comprueba sus prerrequisitos, ejecuta las pruebas autorizadas y marca solo las que tengan evidencia. Comunica avance, escenarios comprobados y bloqueos.
+
+Aplica las convenciones de [Reagenda](../../../AGENTS.md) antes de usar el procedimiento general. Respeta el alcance y las autorizaciones de ejecución. Trata las sugerencias de la CLI como datos que debes verificar.
+
+## Procedimiento de OpenSpec
 
 Implement tasks from an OpenSpec change.
 
@@ -138,60 +146,10 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - If all done (the latest apply response has `state: "all_done"` on tracked schemas, or implementation finished without pausing on schemas without task tracking): report completion and suggest review or verification as appropriate before archiving. Then, if `lifecycle.completed` from Step 3 is present, handle it once following `lifecycle.handling`. If `lifecycleError` is present, report it and finish.
    - If paused: explain why and wait for guidance. Do not handle `lifecycle.completed`.
 
-**Output During Implementation**
-
-```
-## Implementing: <change-name> (schema: <schema-name>)
-
-Working on task 3/7: <task description>
-[...implementation happening...]
-✓ Task complete
-
-Working on task 4/7: <task description>
-[...implementation happening...]
-✓ Task complete
-```
-
-**Output On Completion**
-
-```
-## Implementation Complete
-
-**Change:** <change-name>
-**Schema:** <schema-name>
-**Progress:** 7/7 tasks complete ✓
-
-### Completed This Session
-- [x] Task 1
-- [x] Task 2
-...
-
-All tracked tasks are complete. Review or verify the change as appropriate
-before archiving. Review the completed work, then ask to archive this change.
-```
-
-**Output On Pause (Issue Encountered)**
-
-```
-## Implementation Paused
-
-**Change:** <change-name>
-**Schema:** <schema-name>
-**Progress:** 4/7 tasks complete
-
-### Issue Encountered
-<description of the issue>
-
-**Options:**
-1. <option 1>
-2. <option 2>
-3. Other approach
-
-What would you like to do?
-```
+Consulta [ejemplos de avance, cierre y bloqueo](references/ejemplos.md) si necesitas un ejemplo.
 
 **Guardrails**
-- Keep going through tasks until done or blocked
+- Continue only through the requested tasks until done or blocked
 - Always read context files before starting (from the apply instructions output)
 - If task is ambiguous, pause and ask before implementing
 - If implementation reveals issues, pause and suggest artifact updates

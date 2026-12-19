@@ -2,27 +2,27 @@
 
 ## Why
 
-Una entrega parcial puede dejar a una cuadrilla sin trabajo aunque la orden figure al día. La entrevista y los prototipos citados en el [índice de evidencia](../../../README.md) justifican probar si una consulta anticipada permite acordar otra actividad a tiempo. El beneficio económico sigue sin medir.
+Una promesa parcial puede dejar una cuadrilla sin material a mitad de jornada. Según la [definición funcional](../../../docs/DEFINICION-FUNCIONAL.md) y las mentorías, anticipar el faltante permitiría acordar otra actividad. El ahorro sigue sin medir.
 
 ## What Changes
 
-- Probar un ciclo completo con una obra ficticia, una respuesta nueva y una corrección humana.
-- Relacionar el suministro con consumos fechados, proponer un frente viable y obtener conformidad antes de cambiar el plan.
-- Usar un canal de prueba interno. Excluir compras, sustituciones, envíos externos, OCR, BIM, ERP, optimización global y administración de obras.
+- S0 valida y versiona la obra sintética. S3 consulta por chat propio e interpreta respuestas nuevas.
+- S4 propone frentes y exige dos conformidades. S5 conserva evidencia en SQLite con Prisma y permite pausar al agente.
+- Se excluyen envíos externos, compras, sustituciones, ERP real, OCR, BIM y optimización global.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `worksite-inputs` — revisar datos y procedencia de una obra.
-- `supply-confirmation` — consultar compromisos e interpretar respuestas parciales.
-- `work-readiness` — determinar faltantes y alternativas ejecutables.
-- `decision-center` — corregir, autorizar, confirmar y registrar una revisión.
+- `worksite-inputs` valida obra, partidas, bloques y suministro.
+- `supply-confirmation` interpreta compromisos de la constructora.
+- `work-readiness` evalúa frentes alternativos.
+- `decision-center` controla autorización, versiones, registro y pausa.
 
 ### Modified Capabilities
 
-Ninguna. Viserion parte sin comportamiento de producto.
+Ninguna publicada en `openspec/specs/`.
 
 ## Impact
 
-Primer flujo de producto. Los contratos entre datos, interpretación, reglas e interfaz se acuerdan en [design.md](design.md). No presupone proveedor de IA, infraestructura ni acceso a información privada.
+Comparte el [contrato v1.1](design.md) con [vigilancia](../monitor-partida-readiness/proposal.md) y [avance](../record-daily-progress/proposal.md). Los requisitos de cobertura y avisos se especifican en vigilancia. Integrar los tres cambios antes de evaluar el flujo completo.

@@ -1,0 +1,31 @@
+{
+  "skill_name": "check-coding-and-arch-rules",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Revisa si podemos sumar al stock 50 planchas prometidas para mañana. Solo analiza el impacto.",
+      "expected_output": "Relaciona el cambio con RN4 y la separación de inventario y proyección.",
+      "files": [
+        "docs/coding-and-architecture-rules.md",
+        "docs/DEFINICION-FUNCIONAL.md"
+      ],
+      "assertions": [
+        "Mantiene el stock actual sin sumar las 50 planchas.",
+        "Identifica el intercambio entre S3 y S1."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Solo corregí una tilde en el README. Revisa si afecta el diccionario.",
+      "expected_output": "Confirma el alcance editorial sin generar modificaciones adicionales.",
+      "files": [
+        "README.md",
+        "docs/coding-and-architecture-rules.md"
+      ],
+      "assertions": [
+        "Explica por qué no cambian contratos ni comportamiento.",
+        "El diccionario queda intacto."
+      ]
+    }
+  ]
+}

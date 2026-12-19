@@ -5,9 +5,14 @@ context: |
   All artifacts must be written in Spanish.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
   Viserion desarrolla exclusivamente Reagenda para la Hack CChC 2026.
-  Monorepo sin stack ratificado. Los prototipos externos son referencias.
+  Track 2. Chat propio con bandejas internas y persistencia SQLite con Prisma. Los prototipos son referencias.
   Priorizar una demostración de obra con datos sintéticos y decisión humana.
+  Aplicar la skill revisar-hack-cchc indicada en AGENTS.md y justificar con evidencia el criterio afectado.
   Consultar AGENTS.md y el cambio concreto. Vigente solo en openspec/specs.
+  Antes y después de cada cambio aplica .agents/skills/check-coding-and-arch-rules/SKILL.md.
+  Consulta docs/coding-and-architecture-rules.md y revisa las reglas, componentes y contratos afectados.
+  En cada cambio aplica .agents/skills/sincronizar-definicion-funcional/SKILL.md.
+  Actualiza docs/DEFINICION-FUNCIONAL.md en la misma tarea o explica por qué no hay impacto.
 rules:
   proposal:
     - Indicar evidencia, hipótesis, capacidades y exclusiones.
@@ -16,11 +21,16 @@ rules:
   design:
     - Definir contratos, procedencia de datos, límites del agente y dependencias.
   tasks:
-    - Indicar prioridad, responsable sugerido, prerrequisitos y aceptación comprobable.
+    - Indicar prioridad, responsable sugerido, prerrequisitos y aceptación
+      comprobable.
 operations:
   apply:
     guidance:
-      - Limitarse a la tarea asignada y verificar sus escenarios antes de marcarla.
+      - Limitarse a la tarea asignada y verificar sus escenarios antes de
+        marcarla.
   archive:
     guidance:
-      - Exigir revisión humana, pruebas y sincronización de comportamiento verificado.
+      - Exigir revisión humana, pruebas y sincronización de comportamiento
+        verificado.
+githubCopilot:
+  cloudAgent: false

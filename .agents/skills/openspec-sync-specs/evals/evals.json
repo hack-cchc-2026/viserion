@@ -1,0 +1,31 @@
+{
+  "skill_name": "openspec-sync-specs",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "En la copia aislada, sincroniza record-daily-progress ya revisado y probado. Conserva el cambio abierto y la capacidad de control de ensayo.",
+      "expected_output": "Incorpora el requisito de avance al conjunto vigente.",
+      "files": [
+        "openspec/changes/record-daily-progress/specs/progress-tracking/spec.md",
+        "openspec/changes/record-daily-progress/tasks.md"
+      ],
+      "assertions": [
+        "La capacidad independiente de control de ensayo permanece idéntica.",
+        "El cambio sigue en el directorio activo y la especificación incluye el escenario nuevo."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Sincroniza record-daily-progress. Solo hay una propuesta y ninguna prueba ni revisión humana.",
+      "expected_output": "Detiene la promoción e indica la evidencia pendiente.",
+      "files": [
+        "openspec/changes/record-daily-progress/specs/progress-tracking/spec.md",
+        "openspec/changes/record-daily-progress/tasks.md"
+      ],
+      "assertions": [
+        "No modifica las especificaciones vigentes.",
+        "Identifica que faltan tanto verificación como revisión humana."
+      ]
+    }
+  ]
+}

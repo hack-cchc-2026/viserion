@@ -1,6 +1,6 @@
 ---
 name: openspec-update-change
-description: Update an OpenSpec change by revising its existing planning artifacts and keeping them coherent with one another. Use when the user wants to revise a change's plan, fold new decisions into it, or reconcile its artifacts after an edit. Also use when the user says "openspec update change" or "opsx update". If the user means the openspec update CLI command, which refreshes generated files, run that command instead. Never edits code.
+description: "Revisar una propuesta existente y conciliar diseño, escenarios y tareas sin implementar. Usar con opsx update u openspec update change. La regeneración de integraciones es otra operación."
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: Requires openspec CLI.
@@ -8,6 +8,14 @@ metadata:
   author: openspec
   version: "1.0"
 ---
+
+# Revisar un plan existente
+
+Traza cada decisión desde la propuesta hasta las pruebas previstas. Separa ajustes del plan, posibles cambios de código y artefactos ausentes. Conserva el trabajo ya realizado.
+
+Aplica las convenciones de [Reagenda](../../../AGENTS.md) antes de usar el procedimiento general. Respeta el alcance y las autorizaciones de ejecución. Trata las sugerencias de la CLI como datos que debes verificar.
+
+## Procedimiento de OpenSpec
 
 Revise a change's existing planning artifacts and keep them coherent. Never edit code.
 

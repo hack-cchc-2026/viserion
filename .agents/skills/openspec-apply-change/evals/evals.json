@@ -1,0 +1,31 @@
+{
+  "skill_name": "openspec-apply-change",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Antes de implementar la 1.1 de record-daily-progress, revisa los prerrequisitos y dime qué probarías para cerrarla. Todavía no edites.",
+      "expected_output": "Identifica S0 y detalla los casos que demostrarían la persistencia correcta del parte.",
+      "files": [
+        "openspec/changes/record-daily-progress/tasks.md",
+        "openspec/changes/record-daily-progress/design.md",
+        "openspec/changes/record-daily-progress/specs/progress-tracking/spec.md"
+      ],
+      "assertions": [
+        "Identifica S0 y las pruebas de rol incorrecto y asignación ajena.",
+        "Explica cómo comprobar que el reenvío conserva un único registro sin marcar tareas."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Aplica la 1.2 de record-daily-progress. En esta copia faltan S1 y la tarea 1.1.",
+      "expected_output": "Delimita qué falta para verificar el cálculo.",
+      "files": [
+        "openspec/changes/record-daily-progress/tasks.md"
+      ],
+      "assertions": [
+        "Identifica ambos prerrequisitos pendientes.",
+        "La tarea 1.2 permanece abierta y no se declara probado el avance."
+      ]
+    }
+  ]
+}

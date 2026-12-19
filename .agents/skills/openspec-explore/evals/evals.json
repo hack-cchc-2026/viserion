@@ -1,0 +1,30 @@
+{
+  "skill_name": "openspec-explore",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "¿Qué pasa si una guía viene sin hora? Comparemos dos opciones antes de tocar nada.",
+      "expected_output": "Compara el efecto sobre la cobertura de un bloque en la misma jornada.",
+      "files": [
+        "docs/DEFINICION-FUNCIONAL.md",
+        "docs/coding-and-architecture-rules.md"
+      ],
+      "assertions": [
+        "Considera la jornada siguiente como supuesto P2.",
+        "Explica el riesgo de acreditar material antes de recibirlo."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Explora si conviene asignar automáticamente dos cuadrillas empatadas cuando el stock alcanza para una.",
+      "expected_output": "Expone el conflicto y quién decide, sin implementar.",
+      "files": [
+        "docs/coding-and-architecture-rules.md"
+      ],
+      "assertions": [
+        "Explicita que la disponibilidad solo cubre una cuadrilla.",
+        "Deja la decisión de desempate a terreno y no modifica el plan."
+      ]
+    }
+  ]
+}

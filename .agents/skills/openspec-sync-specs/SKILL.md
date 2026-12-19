@@ -1,6 +1,6 @@
 ---
 name: openspec-sync-specs
-description: Sync delta specs from an OpenSpec change to main specs. Use when the user wants to update main specs with changes from a delta spec, without archiving the change. Also use when the user says "openspec sync" or "opsx sync".
+description: "Integrar deltas verificados en openspec/specs manteniendo el cambio abierto. Usar para sincronizar especificaciones, opsx sync u openspec sync."
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: Requires openspec CLI.
@@ -8,6 +8,14 @@ metadata:
   author: openspec
   version: "1.0"
 ---
+
+# Sincronizar las especificaciones
+
+En Reagenda exige pruebas y revisión humana antes de promover comportamiento. Contrasta cada requisito completo con los escenarios anteriores. Informa capacidades modificadas, validaciones y ubicación del cambio abierto.
+
+Aplica las convenciones de [Reagenda](../../../AGENTS.md) antes de usar el procedimiento general. Respeta el alcance y las autorizaciones de ejecución. Trata las sugerencias de la CLI como datos que debes verificar.
+
+## Procedimiento de OpenSpec
 
 Sync delta specs from a change to main specs.
 
@@ -193,66 +201,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - Any capability retired, naming the deleted `spec.md`, its Purpose, and
      either a pasteable `git checkout` or checkout-scoped recovery guidance
 
-**Delta Spec Format Reference**
-
-```markdown
-# Spec Delta
-
-## Purpose
-
-Only on a delta that introduces a brand-new capability. Seeds the new main spec.
-
-## ADDED Requirements
-
-### Requirement: New Feature
-The system SHALL do something new.
-
-#### Scenario: Basic case
-- **WHEN** user does X
-- **THEN** system does Y
-
-## MODIFIED Requirements
-
-### Requirement: Existing Feature
-The system SHALL keep doing the existing thing, now also handling A.
-
-#### Scenario: Scenario the main spec already has
-- **WHEN** user does X
-- **THEN** system does Y
-
-#### Scenario: New scenario to add
-- **WHEN** user does A
-- **THEN** system does B
-
-## REMOVED Requirements
-
-### Requirement: Deprecated Feature
-
-## RENAMED Requirements
-
-- FROM: `### Requirement: Old Name`
-- TO: `### Requirement: New Name`
-```
-
-**Main Spec Format Reference**
-
-Main specs are what the delta merges INTO. They must never contain delta operation headers (`## ADDED/MODIFIED/REMOVED/RENAMED Requirements`) - after syncing, every requirement lives under a single `## Requirements` section:
-
-```markdown
-# <capability> Specification
-
-## Purpose
-Short description of what this capability does and why it exists.
-
-## Requirements
-
-### Requirement: New Feature
-The system SHALL do something new.
-
-#### Scenario: Basic case
-- **WHEN** user does X
-- **THEN** system does Y
-```
+Consulta [formatos de delta y especificación vigente](references/ejemplos.md) si necesitas un ejemplo.
 
 **Key Principle: Intelligent Merging**
 

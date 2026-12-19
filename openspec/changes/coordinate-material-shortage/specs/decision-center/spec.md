@@ -37,7 +37,7 @@ El sistema SHALL exigir aprobación vigente y conformidad del subcontratista par
 #### Scenario: Confirmación
 
 - **WHEN** Luis confirma dos veces la misma revisión todavía viable
-- **THEN** se crea una sola revisión del plan con una sola reserva y aviso interno a los involucrados.
+- **THEN** se crea una sola versión del plan con B1 y B2 en el piso 6, sin duplicar reservas ni avisos internos.
 
 #### Scenario: Cambio concurrente
 
@@ -51,9 +51,23 @@ El sistema SHALL exigir aprobación vigente y conformidad del subcontratista par
 
 ### Requirement: Historial verificable
 
-El sistema SHALL conservar durante la sesión la línea base y una secuencia de decisiones con actor, instante, motivo, evidencia y versión.
+El sistema SHALL conservar en SQLite mediante Prisma la línea base por partida y una secuencia de decisiones con actor, instante, motivo, evidencia y versión.
 
 #### Scenario: Reconstrucción
 
-- **WHEN** se revisa un caso corregido y aceptado
+- **WHEN** Ana abre P-TAB tras reiniciar la aplicación después de corregir y aceptar el cambio
 - **THEN** se distinguen la respuesta, el cálculo, las propuestas, ambas autorizaciones y el plan resultante.
+
+### Requirement: Pausa del administrador
+
+El sistema SHALL permitir al administrador de obra configurar y pausar al agente y MUST NOT enviar mensajes, proponer ni aplicar cambios durante la pausa.
+
+#### Scenario: Revisión o mensaje en pausa
+
+- **WHEN** Ana pausa y se solicita una revisión, vence un recordatorio o llega una confirmación de Luis
+- **THEN** se registra el bloqueo y permanecen sin cambios las bandejas de salida, propuestas, plan y reservas.
+
+#### Scenario: Control por rol
+
+- **WHEN** un proveedor intenta reanudar el agente
+- **THEN** se deniega la acción y se mantiene la pausa.

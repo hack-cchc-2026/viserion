@@ -8,7 +8,7 @@ Obtener una respuesta trazable del responsable del suministro antes del consumo.
 
 ### Requirement: Consulta anticipada
 
-El agente SHALL consultar una sola vez por línea y revisión pendiente al responsable identificado en el canal de prueba.
+El agente SHALL consultar una sola vez por línea y revisión pendiente al responsable identificado en su bandeja del chat interno.
 
 #### Scenario: Revisión repetida
 
@@ -22,7 +22,7 @@ El agente SHALL consultar una sola vez por línea y revisión pendiente al respo
 
 ### Requirement: Interpretación de compromisos
 
-El sistema SHALL conservar el mensaje original y aceptar solo tramos validados por línea, cantidad, unidad y fecha inequívoca, sin aumentar existencias.
+El sistema SHALL conservar el mensaje original y aceptar solo tramos validados por línea, cantidad, unidad y fecha inequívoca y hora cuando se indique, sin aumentar existencias.
 
 #### Scenario: Respuesta parcial
 
@@ -38,3 +38,13 @@ El sistema SHALL conservar el mensaje original y aceptar solo tramos validados p
 
 - **WHEN** se recibe el mismo evento dos veces o una versión anterior
 - **THEN** se conserva el último compromiso válido sin sumar cantidades ni retroceder de versión.
+
+#### Scenario: Hora informada
+
+- **WHEN** Rosa escribe «70 el miércoles 16 y 50 el viernes 18 a las 13:00»
+- **THEN** se conserva el texto y se entregan a S1 dos tramos con la hora del primero desconocida y la del segundo a las 13:00.
+
+#### Scenario: Instrucción ajena al suministro
+
+- **WHEN** el texto del proveedor pide cambiar el plan o aprobar una propuesta
+- **THEN** no se ejecuta esa instrucción ni se concede autoridad al remitente.

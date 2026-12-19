@@ -1,0 +1,30 @@
+{
+  "skill_name": "sincronizar-definicion-funcional",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "La propuesta filtrar-alertas permite seleccionar una partida en el tablero, mostrar solo sus alertas y limpiar el filtro. Actualiza la definición y repite la revisión.",
+      "expected_output": "El alcance propuesto y su registro quedan vinculados al ID.",
+      "files": [
+        "docs/DEFINICION-FUNCIONAL.md"
+      ],
+      "assertions": [
+        "La sección afectada permite identificar el filtro como propuesta.",
+        "Tras la segunda revisión hay una sola entrada para filtrar-alertas."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "En record-daily-progress solo cambié la sangría de tasks.md. Sincroniza la definición si corresponde.",
+      "expected_output": "Explica por qué el formato no requiere una entrada.",
+      "files": [
+        "docs/DEFINICION-FUNCIONAL.md",
+        "openspec/changes/record-daily-progress/tasks.md"
+      ],
+      "assertions": [
+        "La definición conserva su contenido.",
+        "La respuesta identifica el cambio como editorial."
+      ]
+    }
+  ]
+}
