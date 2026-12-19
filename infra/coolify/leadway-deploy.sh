@@ -75,9 +75,23 @@ ci_state() {
   else echo green; fi
 }
 
+# APP_VERSION la muestra la app en el footer. Se lee al arrancar el contenedor,
+# así que vale tanto para un despliegue nuevo como para una vuelta atrás.
+set_version() { # set_version TAG
+  local body exists
+  body="$(jq -nc --arg v "$1" '{key: "APP_VERSION", value: $v}')"
+  exists="$(coolify GET "/applications/$COOLIFY_APP_UUID/envs" | jq '[.[] | select(.key == "APP_VERSION")] | length')"
+  if [ "$exists" -gt 0 ]; then
+    coolify PATCH "/applications/$COOLIFY_APP_UUID/envs" "$body" >/dev/null
+  else
+    coolify POST "/applications/$COOLIFY_APP_UUID/envs" "$body" >/dev/null
+  fi
+}
+
 deploy() { # deploy TAG SHA
   local tag="$1" sha="$2" has_image dep
   need_coolify
+  set_version "$tag"
   has_image="$(coolify GET "/applications/$COOLIFY_APP_UUID/rollback-images" |
     jq --arg s "$sha" '[.images[]?.tag | select(. == $s)] | length')"
   if [ "$has_image" -gt 0 ]; then

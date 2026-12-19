@@ -39,6 +39,8 @@ ssh coolify journalctl -u leadway-deploy -n 20   # qué decidió en cada minuto
 
 No usar el botón Rollback de la interfaz de Coolify: el vigilante no se entera. Usar `pin`.
 
+Antes de cada despliegue o vuelta atrás, el vigilante fija la variable `APP_VERSION` de la app con el tag. La app la muestra en la esquina del footer (en local muestra `dev`).
+
 La base SQLite vive en el volumen `/data` y no cambia al volver atrás. Si una versión nueva cambió el esquema, la vuelta atrás puede requerir restaurar la base: los cambios de esquema van con migraciones de Prisma.
 
 ## App en Coolify

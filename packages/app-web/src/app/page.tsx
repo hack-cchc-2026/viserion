@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { BotonTema } from "@/components/BotonTema";
+import { VersionApp } from "@/components/VersionApp";
 
 // Caso cero de docs/DEFINICION-FUNCIONAL.md §10.1. Datos ficticios.
 const caso: { icono: LucideIcon; paso: string; texto: string }[] = [
@@ -109,8 +110,9 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-texto/10 px-6 py-5 text-sm text-texto/75 sm:px-12">
-        Equipo Viserion · Hack CChC 2026 · Track 2, Agentes para la obra
+      <footer className="flex flex-col gap-2 border-t border-texto/10 px-6 py-5 text-sm text-texto/75 sm:flex-row sm:items-center sm:justify-between sm:px-12">
+        <p>Equipo Viserion · Hack CChC 2026 · Track 2, Agentes para la obra</p>
+        <VersionApp />
       </footer>
     </div>
   );

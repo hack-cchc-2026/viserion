@@ -5,8 +5,7 @@ import { useSyncExternalStore } from "react";
 
 const CLAVE = "tema";
 
-// Se ejecuta en <head> antes de pintar: usa la elección guardada o, si no hay, la del sistema.
-export const SCRIPT_TEMA = `try{var t=localStorage.getItem("${CLAVE}");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
+export const SCRIPT_TEMA = `try{if(localStorage.getItem("${CLAVE}")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
 
 function suscribir(avisar: () => void) {
   const observador = new MutationObserver(avisar);
