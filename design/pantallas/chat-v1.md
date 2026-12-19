@@ -28,7 +28,7 @@ Los botones "Simular" son solo del prototipo: en la app esos pasos llegan del se
 - Las acciones solo se muestran a `site_manager` y solo con la propuesta vigente.
 - La lista de mensajes es `role="log"` con `aria-live="polite"` y baja sola al último mensaje.
 - Botones y campos de 44 px de alto; cifras con `tabular-nums`.
-- Modo oscuro según la propuesta v2 (`design/tokens/tema-oscuro-v2.css`).
+- Modo oscuro según la propuesta v2 (`design/tokens/tema-oscuro-v2.css`). El canvas muestra el flujo completo en oscuro: la pantalla interactiva y los tres pasos fijos.
 
 ## Textos de ejemplo
 
