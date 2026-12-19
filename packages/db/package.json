@@ -12,7 +12,9 @@
     "postinstall": "prisma generate",
     "generate": "prisma generate",
     "push": "prisma db push",
+    "seed": "node src/s0/seed.mjs",
     "studio": "prisma studio",
+    "test": "node --test src/s0/worksite-service.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

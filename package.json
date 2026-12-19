@@ -13,6 +13,7 @@
     "typecheck": "pnpm db:generate && pnpm -r typecheck",
     "db:generate": "pnpm --filter @reagenda/db generate",
     "db:push": "pnpm --filter @reagenda/db push",
+    "db:seed": "pnpm --filter @reagenda/db seed",
     "db:studio": "pnpm --filter @reagenda/db studio"
   }
 }
