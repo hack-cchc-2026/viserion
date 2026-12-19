@@ -7,8 +7,8 @@ import {
   Shuffle,
   type LucideIcon,
 } from "lucide-react";
-import { AppVersion } from "@/components/AppVersion";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { AppVersion } from "@/components/admin/AppVersion";
+import { ThemeToggle } from "@/components/actions/ThemeToggle";
 
 const steps: { icon: LucideIcon; step: string; text: string }[] = [
   {

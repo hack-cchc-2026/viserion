@@ -4,7 +4,7 @@ Texto pequeño con la versión publicada de la app, tomada de `APP_VERSION` o "d
 
 **Base shadcn**: ninguna; es texto.
 
-**Estado**: existe en `packages/app-web/src/components/AppVersion.tsx`.
+**Estado**: existe en `packages/app-web/src/components/admin/AppVersion.tsx`.
 
 **Cuándo usarlo**: en el pie, una vez por página.
 

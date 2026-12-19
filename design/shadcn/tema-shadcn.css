@@ -1,7 +1,7 @@
 /*
  * Leadway · tema de shadcn/ui · propuesta v2 (modo oscuro v2)
- * NO está importado en la app. Para usarlo: importarlo en globals.css después de tema.css.
- * Apunta las variables de shadcn a los roles de tema.css. Requiere los roles de
+ * NO está importado en la app. Para usarlo: importarlo en globals.css después de theme.css.
+ * Apunta las variables de shadcn a los roles de theme.css. Requiere los roles de
  * design/tokens/tema-oscuro-v2.css (acento, estado-*, sobre-estado).
  * No lleva valores propios, salvo --radius, que es el valor por defecto de shadcn.
  */

@@ -4,7 +4,7 @@ Botón redondo que alterna entre modo claro y oscuro y guarda la elección en `l
 
 **Base shadcn**: hoy es un botón propio; se puede pasar a `Button variant="outline" size="icon"`.
 
-**Estado**: existe en `packages/app-web/src/components/ThemeToggle.tsx` (antes `BotonTema`).
+**Estado**: existe en `packages/app-web/src/components/actions/ThemeToggle.tsx` (antes `BotonTema`).
 
 **Cuándo usarlo**: una sola vez, al final del encabezado (`ml-auto`). Sin elección guardada, la app parte en modo claro.
 

@@ -2,10 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
-
-const STORAGE_KEY = "tema";
-
-export const THEME_SCRIPT = `try{if(localStorage.getItem("${STORAGE_KEY}")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
+import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 function subscribe(notify: () => void) {
   const observer = new MutationObserver(notify);
@@ -22,7 +19,7 @@ export function ThemeToggle() {
     const next = !dark;
     document.documentElement.classList.toggle("dark", next);
     try {
-      localStorage.setItem(STORAGE_KEY, next ? "dark" : "light");
+      localStorage.setItem(THEME_STORAGE_KEY, next ? "dark" : "light");
     } catch {
       return;
     }
@@ -37,7 +34,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={label}
       title={label}
-      className="ml-auto grid size-9 place-items-center rounded-full border border-texto/15 text-texto hover:bg-superficie focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lw-teal"
+      className="ml-auto grid size-9 place-items-center rounded-full border border-texto/15 text-texto hover:bg-superficie focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
     >
       <Icon className="size-4" aria-hidden />
     </button>
