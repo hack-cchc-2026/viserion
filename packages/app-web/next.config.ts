@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
 
-// Un solo .env en la raíz del monorepo.
 const rootEnv = path.join(__dirname, "../../.env");
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 

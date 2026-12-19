@@ -9,7 +9,6 @@ function createClient() {
   return new PrismaClient({ adapter });
 }
 
-// Una sola instancia en desarrollo para que el recargado en caliente no abra conexiones de más.
 export const prisma = globalForPrisma.prisma ?? createClient();
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 

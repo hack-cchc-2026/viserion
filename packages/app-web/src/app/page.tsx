@@ -7,45 +7,43 @@ import {
   Shuffle,
   type LucideIcon,
 } from "lucide-react";
-import { BotonTema } from "@/components/BotonTema";
-import { VersionApp } from "@/components/VersionApp";
+import { AppVersion } from "@/components/AppVersion";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
-// Caso cero de docs/DEFINICION-FUNCIONAL.md §10.1. Datos ficticios.
-const caso: { icono: LucideIcon; paso: string; texto: string }[] = [
+const steps: { icon: LucideIcon; step: string; text: string }[] = [
   {
-    icono: Bell,
-    paso: "Detecta",
-    texto: "Lunes 8:00. Las 120 planchas para los tabiques del jueves y el viernes no tienen despacho confirmado. Avisa al jefe de terreno.",
+    icon: Bell,
+    step: "Detecta",
+    text: "Lunes 8:00. Las 120 planchas para los tabiques del jueves y el viernes no tienen despacho confirmado. Avisa al jefe de terreno.",
   },
   {
-    icono: MessageSquare,
-    paso: "Pregunta",
-    texto: 'Le pregunta al proveedor por la orden de compra. Él responde con sus palabras: "mando 70 el miércoles y 50 el lunes 21".',
+    icon: MessageSquare,
+    step: "Pregunta",
+    text: 'Le pregunta al proveedor por la orden de compra. Él responde con sus palabras: "mando 70 el miércoles y 50 el lunes 21".',
   },
   {
-    icono: Calculator,
-    paso: "Calcula",
-    texto: "Calcula por día: el jueves alcanza (usa 65). El viernes faltan 50 de 55. La cuadrilla se quedaría sin trabajo.",
+    icon: Calculator,
+    step: "Calcula",
+    text: "Calcula por día: el jueves alcanza (usa 65). El viernes faltan 50 de 55. La cuadrilla se quedaría sin trabajo.",
   },
   {
-    icono: Shuffle,
-    paso: "Propone",
-    texto: "Propone otro trabajo para ese viernes: armar la estructura del piso 6 con los perfiles que ya están en bodega.",
+    icon: Shuffle,
+    step: "Propone",
+    text: "Propone otro trabajo para ese viernes: armar la estructura del piso 6 con los perfiles que ya están en bodega.",
   },
   {
-    icono: CircleCheck,
-    paso: "Terreno decide",
-    texto: "El jefe de terreno aprueba y el subcontratista confirma. Recién ahí cambia el plan.",
+    icon: CircleCheck,
+    step: "Terreno decide",
+    text: "El jefe de terreno aprueba y el subcontratista confirma. Recién ahí cambia el plan.",
   },
 ];
 
-// Cinco preguntas del Anexo 1 de las bases (docs/equipo-hackathon/JURADO.md).
-const preguntas = [
-  { pregunta: "¿Quién es el dueño?", respuesta: "El jefe de terreno. Compras apoya y el subcontratista confirma su cuadrilla." },
-  { pregunta: "¿Cuándo actúa?", respuesta: "Cada mañana al revisar las partidas, y cada vez que alguien responde." },
-  { pregunta: "¿Hasta dónde llega solo?", respuesta: "Pregunta, entiende la respuesta, calcula y propone. No compra, no cambia material ni mueve una cuadrilla sin aprobación." },
-  { pregunta: "¿Cómo se corrige?", respuesta: "La persona corrige o rechaza. El agente recalcula y vuelve a pedir la aprobación." },
-  { pregunta: "¿Qué necesita en una empresa?", respuesta: "El plan semanal, las órdenes de compra, el stock con sus guías de despacho y quién responde por cada cosa." },
+const faqs = [
+  { question: "¿Quién es el dueño?", answer: "El jefe de terreno. Compras apoya y el subcontratista confirma su cuadrilla." },
+  { question: "¿Cuándo actúa?", answer: "Cada mañana al revisar las partidas, y cada vez que alguien responde." },
+  { question: "¿Hasta dónde llega solo?", answer: "Pregunta, entiende la respuesta, calcula y propone. No compra, no cambia material ni mueve una cuadrilla sin aprobación." },
+  { question: "¿Cómo se corrige?", answer: "La persona corrige o rechaza. El agente recalcula y vuelve a pedir la aprobación." },
+  { question: "¿Qué necesita en una empresa?", answer: "El plan semanal, las órdenes de compra, el stock con sus guías de despacho y quién responde por cada cosa." },
 ];
 
 export default function Home() {
@@ -55,7 +53,7 @@ export default function Home() {
         <Image src="/marca/leadway-isotipo-light-v1.svg" alt="" width={28} height={28} priority className="dark:hidden" />
         <Image src="/marca/leadway-isotipo-dark-v1.svg" alt="" width={28} height={28} priority className="hidden dark:block" />
         <span className="font-display text-lg font-extrabold tracking-tight">Leadway</span>
-        <BotonTema />
+        <ThemeToggle />
       </header>
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-24 px-6 py-16 sm:px-12">
@@ -83,14 +81,14 @@ export default function Home() {
           <h2 id="caso" className="font-display text-2xl font-bold">Un caso de punta a punta</h2>
           <p className="mt-2 text-sm text-texto/75">Obra ficticia. Tabiques de los pisos 5 y 6.</p>
           <ol className="mt-8 flex flex-col gap-6">
-            {caso.map(({ icono: Icono, paso, texto }) => (
-              <li key={paso} className="flex gap-4">
+            {steps.map(({ icon: Icon, step, text }) => (
+              <li key={step} className="flex gap-4">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-superficie text-lw-teal">
-                  <Icono className="size-5" aria-hidden />
+                  <Icon className="size-5" aria-hidden />
                 </span>
                 <div>
-                  <p className="font-display font-bold">{paso}</p>
-                  <p className="lw-tabular mt-1 leading-7 text-texto/75">{texto}</p>
+                  <p className="font-display font-bold">{step}</p>
+                  <p className="lw-tabular mt-1 leading-7 text-texto/75">{text}</p>
                 </div>
               </li>
             ))}
@@ -100,10 +98,10 @@ export default function Home() {
         <section aria-labelledby="preguntas">
           <h2 id="preguntas" className="font-display text-2xl font-bold">Cinco preguntas, cinco respuestas</h2>
           <dl className="mt-8 grid gap-4 sm:grid-cols-2">
-            {preguntas.map(({ pregunta, respuesta }) => (
-              <div key={pregunta} className="rounded-2xl border border-texto/10 bg-superficie p-6">
-                <dt className="font-display font-bold">{pregunta}</dt>
-                <dd className="mt-2 text-sm leading-6 text-texto/75">{respuesta}</dd>
+            {faqs.map(({ question, answer }) => (
+              <div key={question} className="rounded-2xl border border-texto/10 bg-superficie p-6">
+                <dt className="font-display font-bold">{question}</dt>
+                <dd className="mt-2 text-sm leading-6 text-texto/75">{answer}</dd>
               </div>
             ))}
           </dl>
@@ -112,7 +110,7 @@ export default function Home() {
 
       <footer className="flex flex-col gap-2 border-t border-texto/10 px-6 py-5 text-sm text-texto/75 sm:flex-row sm:items-center sm:justify-between sm:px-12">
         <p>Equipo Viserion · Hack CChC 2026 · Track 2, Agentes para la obra</p>
-        <VersionApp />
+        <AppVersion />
       </footer>
     </div>
   );
