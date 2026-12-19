@@ -1,0 +1,4 @@
+workId,crewId,name,organization,ownerActorId,headcount,specialties,available
+OBRA-CASO-CERO,TB,Cuadrilla de tabiques,Tabiques Luis Ltda.,ACT-SUB-TB,4,tabiques|estructura_metalica|instalacion_planchas,true
+OBRA-CASO-CERO,EL,Cuadrilla de eléctricos,Eléctricos Obra Ltda.,ACT-SUB-EL,3,electricos,true
+OBRA-CASO-CERO,TE,Cuadrilla de terminaciones,Constructora Viserion,ACT-TERRENO,3,terminaciones,true

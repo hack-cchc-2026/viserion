@@ -1,0 +1,5 @@
+workId,frontId,name,floor,released,releaseNote
+OBRA-CASO-CERO,F-P5-N,Piso 5 norte,5,true,Estructura metálica ya armada (predecesora lista)
+OBRA-CASO-CERO,F-P5-S,Piso 5 sur,5,true,Estructura metálica ya armada (predecesora lista)
+OBRA-CASO-CERO,F-P4,Piso 4,4,true,Brecha B1: figura liberado en el seed inicial para que el jefe de terreno aporte el bloqueo de eléctricos al corregir
+OBRA-CASO-CERO,F-P6,Piso 6,6,true,Piso liberado y listo para armar estructura metálica

@@ -4,12 +4,14 @@ import { resolveDatabaseUrl } from "./database-url";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-function createClient() {
-  const adapter = new PrismaBetterSqlite3({ url: resolveDatabaseUrl() });
+export function createPrismaClient(databaseUrl?: string) {
+  const adapter = new PrismaBetterSqlite3({
+    url: resolveDatabaseUrl(databaseUrl),
+  });
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createClient();
+export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 
 export * from "./generated/prisma/client";

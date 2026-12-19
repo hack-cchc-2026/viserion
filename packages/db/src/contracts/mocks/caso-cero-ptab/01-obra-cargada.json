@@ -52,6 +52,13 @@
       "organization": "Constructora Viserion"
     },
     {
+      "actorId": "ACT-COMPRAS",
+      "role": "procurement",
+      "roleLabel": "Jefe de abastecimiento",
+      "personaName": "Paula",
+      "organization": "Constructora Viserion"
+    },
+    {
       "actorId": "ACT-PROV",
       "role": "supplier",
       "roleLabel": "Proveedor de planchas",

@@ -1,0 +1,7 @@
+workId,actorId,role,roleLabel,personaName,organization
+OBRA-CASO-CERO,ACT-ADMIN,admin,Administrador de obra,Ana,Constructora Viserion
+OBRA-CASO-CERO,ACT-TERRENO,site_manager,Jefe de terreno,Carla,Constructora Viserion
+OBRA-CASO-CERO,ACT-BODEGA,warehouse,Jefe de bodega,Marta,Constructora Viserion
+OBRA-CASO-CERO,ACT-COMPRAS,procurement,Jefe de abastecimiento,Paula,Constructora Viserion
+OBRA-CASO-CERO,ACT-PROV,supplier,Proveedor de planchas,Rosa,Distribuidora Planchas Sur
+OBRA-CASO-CERO,ACT-SUB-TB,subcontractor,Subcontratista de tabiques,Luis,Tabiques Luis Ltda.

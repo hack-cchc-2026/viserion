@@ -1,4 +1,4 @@
-// Esquema de Leadway. Los modelos los define S0 (tarea 1.2 de coordinate-material-shortage).
+// Esquema de Leadway (S0 · coordinate-material-shortage 1.3 + add-demo-role-login 1.1).
 // La URL de la base vive en prisma.config.ts (Prisma 7).
 
 generator client {
@@ -8,4 +8,312 @@ generator client {
 
 datasource db {
   provider = "sqlite"
+}
+
+// ---------------------------------------------------------------------------
+// Cuentas y sesiones sintéticas (add-demo-role-login)
+// Independientes de Work para preservarse intactas al reiniciar P-TAB.
+// ---------------------------------------------------------------------------
+
+model DemoAccount {
+  id           String        @id @default(cuid())
+  username     String        @unique
+  password     String
+  role         String        @unique
+  actorId      String        @unique
+  workId       String
+  roleLabel    String
+  personaName  String
+  organization String
+  loginEnabled Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  sessions     DemoSession[]
+
+  @@index([workId])
+}
+
+model DemoSession {
+  id        String      @id
+  accountId String
+  account   DemoAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  workId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime    @default(now())
+
+  @@index([accountId])
+  @@index([workId])
+}
+
+// ---------------------------------------------------------------------------
+// Núcleo operativo de obra (S0–S5 · contrato v1.1)
+// ---------------------------------------------------------------------------
+
+model Work {
+  workId              String                      @id
+  workName            String
+  timezone            String                      @default("America/Santiago")
+  simulatedNow        String
+  planVersion         Int                         @default(1)
+  revision            Int                         @default(1)
+  source              String
+  sourceRecordId      String
+  observedAt          String
+  receivedAt          String
+  reportedBy          String
+  verificationStatus  String
+  validUntil          String?
+  agentPaused         Boolean                     @default(false)
+  anticipationDays    Int                         @default(14)
+  receiptNoticeDays   Int                         @default(2)
+  dailyReportDeadline String                      @default("18:00")
+  shiftBlocksJson     String
+  dateOnlyReceiptRule String                      @default("next_workday")
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+
+  actors              WorkActor[]
+  workItems           WorkItem[]
+  fronts              WorkFront[]
+  crews               Crew[]
+  requirements        MaterialRequirement[]
+  assignments         WorkAssignment[]
+  purchaseOrderLines  PurchaseOrderLine[]
+  receipts            Receipt[]
+  inventory           InventoryRecord[]
+  commitments         DeliveryCommitmentRecord[]
+  proposals           AlternativeProposalRecord[]
+  decisions           DecisionEventRecord[]
+  auditEvents         AuditEventRecord[]
+  baseline            WorksiteBaseline?
+}
+
+model WorksiteBaseline {
+  workId       String   @id
+  work         Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
+  snapshotJson String
+  savedAt      DateTime @default(now())
+}
+
+model WorkActor {
+  workId       String
+  actorId      String
+  role         String
+  roleLabel    String
+  personaName  String
+  organization String
+  work         Work   @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@id([workId, actorId])
+  @@index([workId, role])
+}
+
+model WorkItem {
+  workId        String
+  workItemId    String
+  stageId       String
+  name          String
+  totalQuantity Float
+  unit          String
+  work          Work   @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@id([workId, workItemId])
+}
+
+model WorkFront {
+  workId      String
+  frontId     String
+  name        String
+  floor       Int
+  released    Boolean?
+  releaseNote String?
+  work        Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@id([workId, frontId])
+}
+
+model Crew {
+  workId          String
+  crewId          String
+  name            String
+  organization    String
+  ownerActorId    String
+  headcount       Int
+  specialtiesJson String
+  available       Boolean @default(true)
+  work            Work    @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@id([workId, crewId])
+}
+
+model MaterialRequirement {
+  workId             String
+  requirementId      String
+  workItemId         String
+  materialId         String
+  materialName       String
+  unit               String
+  consumptionPerUnit Float
+  suppliedBy         String
+  work               Work   @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@id([workId, requirementId])
+  @@index([workId, workItemId])
+  @@index([workId, materialId])
+}
+
+model WorkAssignment {
+  workId           String
+  assignmentId     String
+  activityId       String
+  frontId          String
+  workItemId       String
+  requirementId    String
+  specialty        String
+  aliasId          String?
+  crewId           String
+  date             String
+  startTime        String
+  endTime          String
+  plannedQuantity  Float
+  predecessorsJson String
+  released         Boolean?
+  skilled          Boolean  @default(true)
+  available        Boolean  @default(true)
+  restrictionsJson String
+  isCandidate      Boolean  @default(false)
+  planVersion      Int      @default(1)
+  work             Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@id([workId, assignmentId])
+  @@index([workId, workItemId, isCandidate])
+  @@index([workId, date, startTime])
+}
+
+model PurchaseOrderLine {
+  workId          String
+  lineKey         String
+  orderId         String?
+  orderStatus     String
+  lineId          String?
+  materialId      String
+  unit            String
+  supplierId      String?
+  executorId      String
+  deadlineOwnerId String
+  ordered         Float
+  received        Float
+  allocationsJson String
+  work            Work    @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@id([workId, lineKey])
+  @@index([workId, lineId])
+  @@index([workId, materialId])
+}
+
+model Receipt {
+  workId     String
+  deliveryId String
+  materialId String
+  unit       String
+  quantity   Float
+  date       String
+  time       String?
+  lineId     String?
+  noticeId   String?
+  work       Work    @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@id([workId, deliveryId])
+  @@index([workId, materialId])
+  @@index([workId, lineId])
+}
+
+model InventoryRecord {
+  workId       String
+  materialId   String
+  unit         String
+  // null = desconocido (RN7); 0 = cero observado.
+  onHand       Float?
+  withdrawn    Float  @default(0)
+  reservedJson String @default("[]")
+  work         Work   @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@id([workId, materialId])
+}
+
+model DeliveryCommitmentRecord {
+  eventId             String   @id
+  workId              String
+  revision            Int
+  lineId              String
+  materialId          String
+  supplierId          String
+  original            String
+  tranchesJson        String
+  status              String
+  clarificationReason String?
+  evidenceJson        String
+  createdAt           DateTime @default(now())
+  work                Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@index([workId, lineId, revision])
+}
+
+model AlternativeProposalRecord {
+  proposalId              String   @id
+  workId                  String
+  revision                Int
+  workItemId              String
+  affectedAssignmentsJson String
+  recommendedFrontId      String?
+  alternativesJson        String
+  status                  String
+  reasonsJson             String
+  evidenceJson            String
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  work                    Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@index([workId, workItemId, status])
+}
+
+model DecisionEventRecord {
+  eventId              String   @id
+  workId               String
+  workItemId           String
+  proposalId           String?
+  revision             Int
+  actorId              String
+  role                 String
+  action               String
+  reason               String
+  occurredAt           String
+  evidenceJson         String
+  resultingPlanVersion Int
+  createdAt            DateTime @default(now())
+  work                 Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@index([workId, workItemId, occurredAt])
+}
+
+model AuditEventRecord {
+  eventId              String   @id
+  workId               String
+  workItemId           String
+  proposalId           String?
+  revision             Int
+  category             String
+  actorId              String
+  role                 String
+  action               String
+  summary              String
+  reason               String?
+  occurredAt           String
+  evidenceJson         String
+  resultingPlanVersion Int
+  createdAt            DateTime @default(now())
+  work                 Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@index([workId, workItemId, occurredAt])
 }

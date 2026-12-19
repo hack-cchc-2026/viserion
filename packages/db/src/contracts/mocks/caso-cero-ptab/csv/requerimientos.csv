@@ -1,0 +1,3 @@
+workId,requirementId,workItemId,materialId,materialName,unit,consumptionPerUnit,suppliedBy
+OBRA-CASO-CERO,REQ-PTAB-PLANCHAS,P-TAB,MAT-PLANCHA-YC,Planchas de yeso-cartón,plancha,1,constructora
+OBRA-CASO-CERO,REQ-PTAB-PERFILES,P-TAB,MAT-PERFIL-MET,Perfiles metálicos (montantes y canales),perfil,1,constructora

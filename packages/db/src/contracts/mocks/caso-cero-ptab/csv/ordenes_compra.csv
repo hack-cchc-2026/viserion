@@ -1,0 +1,3 @@
+workId,orderId,orderStatus,lineId,materialId,unit,supplierId,executorId,deadlineOwnerId,ordered,received,allocationRequirementId,allocationQuantity
+OBRA-CASO-CERO,OC-1043,aprobada,OC-1043-L1,MAT-PLANCHA-YC,plancha,ACT-PROV,ACT-SUB-TB,ACT-TERRENO,120,0,REQ-PTAB-PLANCHAS,120
+OBRA-CASO-CERO,OC-1038,aprobada,OC-1038-L1,MAT-PERFIL-MET,perfil,ACT-PROV-PERF,ACT-SUB-TB,ACT-TERRENO,380,380,REQ-PTAB-PERFILES,380
