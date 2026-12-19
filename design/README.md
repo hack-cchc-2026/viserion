@@ -6,7 +6,7 @@ Documentación de diseño de Leadway: tokens, design system y marca.
 |---|---|
 | [tokens/](tokens/) | Tokens en JSON (color por tema, tipografía, espaciado, radios), derivados del código. |
 | [ds/](ds/) | Design system: principios, uso del color, tipografía, espaciado, iconografía y guías de 21 componentes. |
-| [pantallas/](pantallas/) | Pantallas diseñadas, con sus estados y decisiones: login, chat y bandeja de notificaciones. |
+| [pantallas/](pantallas/) | Pantallas diseñadas, con sus estados y decisiones: login, chat, bandeja de notificaciones y administración desktop. |
 | [shadcn/](shadcn/) | Cómo los componentes parten de shadcn/ui: mapeo de variables a tokens, CSS listo e instalación. |
 | [marca/](marca/) | Isotipo y reglas de uso de la marca. |
 

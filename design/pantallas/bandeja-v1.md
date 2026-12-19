@@ -1,6 +1,6 @@
 # Bandeja de notificaciones · web móvil · v1
 
-Bandeja de Carla (jefe de terreno). Está en el mismo canvas que el chat, "Leadway · Chat v1" en Claude, para que las pestañas Bandeja y Chat con Leadway naveguen entre ambas pantallas en el prototipo.
+Bandeja de Carla (jefe de terreno). Está en el mismo canvas que el chat, "Leadway · flujos" en Claude, para que las pestañas Bandeja y Chat con Leadway naveguen entre ambas pantallas en el prototipo.
 
 ## Pantallas
 
