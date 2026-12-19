@@ -2,9 +2,9 @@
 
 ## 1. Base P0
 
-- [ ] 1.1 Vichi y equipo, antes de integrar, confirmar P1–P6 de la sección 0 y documentar valores de prueba y simulaciones.
-- [ ] 1.2 Nico (S0), con el modelo de dominio, acordar con Seba, Mike y Oscar ejemplos v1.1 enlazados para cada intercambio, incluidas las cuatro partidas y los dos orígenes de recepción.
-- [ ] 1.3 Nico (S0), tras 1.2, cargar CSV sintético con Prisma y SQLite, mostrar versión y probar HU-1, origen inválido, unidad incompatible y conflicto sin perder la base.
+- [ ] 1.1 Vichi y equipo, antes de integrar, confirmar P1–P6 de la sección 0, los valores del caso cero (perfiles en bodega `OC-1038`/`GD-5521`, brecha `B1` sobre el estado inicial del piso 4), el reparto propuesto [R] de S4 y documentar valores de prueba y simulaciones.
+- [ ] 1.2 Nico (S0), con el modelo de dominio y junto con Seba, entregar primero ejemplos v1.1 y contratos de API enlazados de `P-TAB` (obra cargada con planchas y perfiles, equivalencia `TB1`–`TB4`/`A1`–`B2`, faltante por bloque, respuesta interpretada, propuesta, decisión y evento del registro) validados con Oscar y Mike; luego completar `P-CER`, `P-PIN`, `P-MOL` y los dos orígenes de recepción antes de marcar la tarea.
+- [ ] 1.3 Nico (S0), tras 1.2, cargar primero `P-TAB` (`OC-1043`, `OC-1038` y `GD-5521`) en SQLite con Prisma como versión 1, mostrar versión/origen/fecha, probar rechazo de cruce a otra obra conservando la versión anterior (HU-1) y probar el reinicio al punto de partida (`2026-12-14 08:00`) con bloqueo por rol; luego completar las cuatro partidas, origen inválido, unidad incompatible y datos inciertos/conflicto sin perder la base antes de marcar la tarea.
 - [ ] 1.4 Mike y Seba, con 1.2, entregar chat interno por rol y formato común de eventos por partida. Oscar documenta adaptador, arranque local y contingencia sin envíos externos de chat.
 
 ## 2. Coordinación P0

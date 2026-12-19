@@ -779,7 +779,7 @@ Ningún flujo original se elimina. Once quedan dentro de cinco flujos base y uno
 
 | Capacidad | Estado | Qué se agrega | Flujo |
 |---|---|---|---|
-| `worksite-inputs` | Existe en el cambio vigente | Etapa y partida; asignaciones de trabajo por bloque; requerimiento con consumo y quién suministra; estado de la OC | F1 |
+| `worksite-inputs` | Existe en el cambio vigente | Etapa y partida; asignaciones de trabajo por bloque; requerimiento con consumo y quién suministra; estado de la OC; reinicio controlado de la obra sintética a versión 1 (`coordinate-material-shortage`) | F1 |
 | `work-readiness` | Existe | Cobertura por bloque; estado por partida; regla de OC faltante; regla de aviso de recepción | F2, F4 |
 | `supply-confirmation` | Existe | Enrutamiento por tipo de restricción; aviso a abastecimiento; aviso de recepción del subcontratista y comunicación a bodega; hora en los tramos | F3 |
 | `decision-center` | Existe | Pausa del agente; registro agrupado por partida; dueño según D1 | F4, T1 |
@@ -806,8 +806,8 @@ El [diseño de coordinación](../openspec/changes/coordinate-material-shortage/d
 | Intercambio | Campo nuevo | Para qué |
 |---|---|---|
 | Plan | `stageId`, `workItemId`, `totalQuantity`, `unit` | Seguir la partida y su avance |
-| Plan | `assignmentId`, `crewId`, `date`, `startTime`, `endTime`, `plannedQuantity` | Cálculo por bloque (RN19) |
-| Requerimiento | `materialId`, `consumptionPerUnit`, `suppliedBy` (constructora o subcontratista) | RN20 y RN6 |
+| Plan | `assignmentId`, `crewId`, `requirementId`, `specialty`, `date`, `startTime`, `endTime`, `plannedQuantity` | Cálculo por bloque (RN19) y separación de actividades con distinto material en la misma partida (`P-TAB`: planchas vs perfiles) |
+| Requerimiento | `requirementId`, `materialId`, `consumptionPerUnit`, `suppliedBy` (constructora o subcontratista) | RN20, RN6 y enlace inequívoco con `Plan` y OC |
 | Abastecimiento | `orderStatus` (sin OC, emitida, aprobada); `time` opcional en cada tramo | Regla de OC faltante y RN21 |
 | Aviso de recepción | `noticeId`, `workItemId`, `materialId`, `quantity`, `date`, `time`, `notifiedBy`, `status` | RN6 |
 | Avance | `reportId`, `date`, `reportedBy`, `status`; por línea `assignmentId`, `executedQuantity`, `manHours` | RN22 y RN23 |
@@ -818,6 +818,7 @@ El [diseño de coordinación](../openspec/changes/coordinate-material-shortage/d
 
 | Capacidad | Requisito | Historias |
 |---|---|---|
+| `worksite-inputs` | El sistema SHALL permitir al administrador de obra restablecer la obra sintética a su versión 1 inicial para ensayos y demostraciones y MUST NOT permitir esa acción a roles sin autorización. | Plan 1.3 (`coordinate-material-shortage`) |
 | `work-readiness` | El sistema SHALL calcular la cobertura de material de cada asignación de trabajo al inicio de su bloque horario e indicar cuadrilla, frente, bloque y cantidad faltante. | HU-6, HU-7 |
 | `work-readiness` | El sistema SHALL clasificar cada partida dentro de la ventana de anticipación como cubierta, en riesgo, con faltante o por verificar, y mostrar su avance, el motivo y la evidencia. | HU-2 |
 | `work-readiness` | El sistema SHALL abrir una restricción cuando la cantidad cubicada de una partida suministrada por la constructora no tenga OC. | HU-3 |
@@ -1029,3 +1030,4 @@ Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). 
 | 2026-12-19 | Se agrega el [plan del MVP del caso cero](PLAN-MVP-CASO-CERO.md): 4 horas, cinco personas en paralelo, pasos 1 a 7 y 9 de §10.1 funcionando; el resto del P0 queda en su tabla de trabajo posterior [R]. La demostración pasa a ser en vivo y en producción, sin video de respaldo (§9 y §10). El plan señala tres brechas del caso cero sin requisito: el dato del piso 4, el aviso a bodega por despacho incompleto y el trabajo corrido al martes 22. Sin cambio de OpenSpec. |
 | 2026-12-19 | Se propone `ingest-worksite-documents` (P2, S10; §6 y §14). Oficina técnica revisa clasificación, datos y vínculos documentales con evidencia. S0 recibe solo borradores revisados y conserva la confirmación de la versión de obra. |
 | 2026-12-19 | Se actualiza `monitor-partida-readiness` según el caso cero (§10.1 y §14). La primera entrega prueba por API la cobertura de P-TAB y el aviso de OC-1043 a terreno con deduplicación y pausa. El tablero completo queda en el P0 posterior a H4. |
+| 2026-12-19 | Se actualiza `coordinate-material-shortage` para alinear los primeros puntos de S0 con el [plan del MVP del caso cero](PLAN-MVP-CASO-CERO.md) (Plan 1.1–1.3): se agrega el requisito de reinicio controlado de la obra sintética a versión 1 restringido al administrador (`worksite-inputs`), se proponen `requirementId` y `specialty` en el contrato v1.1 para separar planchas y perfiles en `P-TAB` (pendiente de acuerdo con S1/S3/S4), se explicita la equivalencia `TB1`–`TB4`/`A1`–`B2`, se deja registrada la brecha `B1` [R] y se detalla la entrega incremental en `1.1`–`1.3` (sin modificar `2.2` ni `openspec/specs/`). |

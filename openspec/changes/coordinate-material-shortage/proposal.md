@@ -6,7 +6,7 @@ Una promesa parcial puede dejar una cuadrilla sin material a mitad de jornada. S
 
 ## What Changes
 
-- S0 valida y versiona la obra sintética. S3 consulta por chat propio e interpreta respuestas nuevas.
+- S0 valida, versiona y permite reiniciar la obra sintética. S3 consulta por chat propio e interpreta respuestas nuevas.
 - S4 propone frentes y exige dos conformidades. S5 conserva evidencia en SQLite con Prisma y permite pausar al agente.
 - Se excluyen envíos externos, compras, sustituciones, ERP real, OCR, BIM y optimización global.
 

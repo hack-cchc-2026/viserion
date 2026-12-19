@@ -1,0 +1,103 @@
+{
+  "contractVersion": "1.1",
+  "workId": "OBRA-CASO-CERO",
+  "workItemId": "P-TAB",
+  "revision": 2,
+  "evaluatedAt": "2026-12-14T08:16:00-03:00",
+  "readiness": "rojo",
+  "progress": 0,
+  "deviation": 0,
+  "physicalStockOnHand": 0,
+  "totalShortageQuantity": 50,
+  "shortages": [
+    {
+      "assignmentId": "TB1",
+      "aliasId": "A1",
+      "activityId": "ACT-PTAB-P5N-PLA",
+      "frontId": "F-P5-N",
+      "crewId": "TB",
+      "date": "2026-12-17",
+      "startTime": "08:00",
+      "endTime": "12:00",
+      "requirementId": "REQ-PTAB-PLANCHAS",
+      "materialId": "MAT-PLANCHA-YC",
+      "unit": "plancha",
+      "requiredQuantity": 35,
+      "coveredByStock": 0,
+      "coveredByProjection": 35,
+      "shortageQuantity": 0
+    },
+    {
+      "assignmentId": "TB2",
+      "aliasId": "A2",
+      "activityId": "ACT-PTAB-P5N-PLA",
+      "frontId": "F-P5-N",
+      "crewId": "TB",
+      "date": "2026-12-17",
+      "startTime": "13:00",
+      "endTime": "17:00",
+      "requirementId": "REQ-PTAB-PLANCHAS",
+      "materialId": "MAT-PLANCHA-YC",
+      "unit": "plancha",
+      "requiredQuantity": 30,
+      "coveredByStock": 0,
+      "coveredByProjection": 30,
+      "shortageQuantity": 0
+    },
+    {
+      "assignmentId": "TB3",
+      "aliasId": "B1",
+      "activityId": "ACT-PTAB-P5S-PLA",
+      "frontId": "F-P5-S",
+      "crewId": "TB",
+      "date": "2026-12-18",
+      "startTime": "08:00",
+      "endTime": "12:00",
+      "requirementId": "REQ-PTAB-PLANCHAS",
+      "materialId": "MAT-PLANCHA-YC",
+      "unit": "plancha",
+      "requiredQuantity": 30,
+      "coveredByStock": 0,
+      "coveredByProjection": 5,
+      "shortageQuantity": 25
+    },
+    {
+      "assignmentId": "TB4",
+      "aliasId": "B2",
+      "activityId": "ACT-PTAB-P5S-PLA",
+      "frontId": "F-P5-S",
+      "crewId": "TB",
+      "date": "2026-12-18",
+      "startTime": "13:00",
+      "endTime": "17:00",
+      "requirementId": "REQ-PTAB-PLANCHAS",
+      "materialId": "MAT-PLANCHA-YC",
+      "unit": "plancha",
+      "requiredQuantity": 25,
+      "coveredByStock": 0,
+      "coveredByProjection": 0,
+      "shortageQuantity": 25
+    }
+  ],
+  "restrictions": [
+    {
+      "restrictionId": "REST-PTAB-01",
+      "type": "faltante_por_bloque",
+      "ownerRole": "site_manager",
+      "ownerId": "ACT-TERRENO",
+      "status": "abierta",
+      "reason": "Con 70 planchas prometidas el 2026-12-16 y 50 el 2026-12-21 (sin hora, cuentan el 2026-12-22 por RN21), el stock físico sigue en 0 (RN4) y la cuadrilla TB queda sin material el viernes 18: faltan 25 en TB3 y 25 en TB4 (50 en total)."
+    }
+  ],
+  "evidence": {
+    "workId": "OBRA-CASO-CERO",
+    "revision": 2,
+    "source": "motor_reglas_s1",
+    "sourceRecordId": "EVAL-PTAB-REV2",
+    "observedAt": "2026-12-14T08:16:00-03:00",
+    "receivedAt": "2026-12-14T08:16:00-03:00",
+    "reportedBy": "motor",
+    "verificationStatus": "verificado",
+    "validUntil": null
+  }
+}
