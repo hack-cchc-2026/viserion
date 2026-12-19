@@ -24,9 +24,29 @@ En cambios cotidianos comprueba las obligaciones afectadas y vincula el cambio a
 4. Pide una variación de entrada sin solución precargada y un caso bloqueado. Compara resultado observado y esperado, intervención humana, efecto sobre el plan y posibilidad de repetirlo. Si no se ejecutó, di qué falta observar.
 5. Si se pide puntuar, separa la simulación de la evaluación oficial. Usa notas de 1 a 7 con un decimal por criterio. Multiplica cada nota por su peso y suma por etapa y evaluador. Promedia evaluadores de la misma etapa. No calcules un total con notas faltantes ni asignes ceros. Aplica desempates de la ficha.
 
+## Recomendaciones para láminas, demo y legibilidad del repo
+
+Cuando se revise pitch, láminas, demo o preparación del repositorio para el jurado, aplica estas recomendaciones de presentación (no son requisitos oficiales de las bases; preséntalas como sugerencias y respeta las decisiones del equipo si tiene una razón para hacerlo distinto):
+
+- **Láminas y narrativa:**
+  - Verifica que el problema se entienda rápido, nombre a quién le pasa y qué hace hoy, y use una cifra clara con fuente (horas, dinero, días de atraso o accidentes) en lugar de sobreexplicar.
+  - Comprueba que la propuesta de valor quepa en una frase recordable y conecte con la cifra del problema.
+  - En lo técnico, prioriza mostrar el flujo de una tarea (qué hace el agente solo y cuándo interviene una persona) antes que un diagrama con muchas cajas.
+  - Formula la escalabilidad de forma acotada y creíble ("hoy funciona con X y el siguiente paso es Y").
+  - Revisa cuánto espacio queda para la demo (referencia orientativa: ~3 láminas y el resto demo en ~5 min de presentación + ~3 min de preguntas) y detecta afirmaciones grandes sin respaldo en pantalla ni en el código.
+- **Demo en vivo y Plan B:**
+  - Sugiere elegir un flujo completo de punta a punta que muestre la propuesta de valor y haga visible el momento en que una persona revisa, aprueba o corrige, en vez de intentar mostrar todas las funcionalidades.
+  - Verifica que el flujo exista y corra, que exista un Plan B (caso precargado o video corto) y señala explícitamente riesgos en vivo (dependencias frágiles o datos que puedan no cargar).
+- **Legibilidad rápida del repositorio:**
+  - Evalúa si alguien del jurado puede entender el proyecto en pocos minutos.
+  - Verifica que `README.md` explique en pocas líneas qué problema resuelve, para quién, cómo correrlo, cómo se construyó (piezas, modelos/herramientas/servicios y por qué esas decisiones), qué es propio vs. de terceros y qué funciona hoy vs. qué quedó pendiente.
+  - Comprueba que la estructura de carpetas se entienda sin explicación y que haya datos de ejemplo o un caso de prueba listo para ejecutar el flujo sin armar todo desde cero.
+
 ## Entrega de la revisión
 
 Abre con la conclusión y el riesgo más urgente. Separa condiciones de participación de mejoras competitivas. Para cada brecha indica evidencia, criterio y peso cuando corresponda, acción mínima, responsable sugerido y cómo verificarla. Prioriza riesgos de exclusión o exposición, luego la demostración verificable y las brechas de mayor peso. Respeta la tarea solicitada y evita convertir sugerencias en requisitos del producto.
+
+Si la revisión es específicamente sobre láminas o ensayo de demo, parte por lo que está bien y vale la pena destacar, entrega pocas sugerencias (las de mayor impacto) como ideas no obligatorias, advierte cualquier riesgo para la demo en vivo y no redactes el pitch ni las láminas salvo que te lo pidan.
 
 ## Ejemplo
 
