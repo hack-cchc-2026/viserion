@@ -5,7 +5,7 @@ Para revisar un cambio, busca su regla o componente, sigue el intercambio entre 
 ## Fuentes y estado
 
 - [Definición funcional](DEFINICION-FUNCIONAL.md#8-reglas-de-negocio) · La sección 8 define las reglas y la sección 0 identifica las decisiones y preguntas abiertas. **[D]** decisión del equipo, **[V]** validación con el rubro, **[H]** hipótesis y **[R]** recomendación. Los números junto a D remiten a la decisión correspondiente.
-- [Arquitectura](arquitectura/reagenda.json) · Fuente de los identificadores, conexiones y límites. Consulta la [vista generada](arquitectura/reagenda.md) y el [procedimiento de actualización](arquitectura/README.md).
+- [Arquitectura](arquitectura/diagrama/reagenda.json) · Fuente de los identificadores, conexiones y límites. Consulta la [vista generada](arquitectura/diagrama/reagenda.md) y el [procedimiento de actualización](arquitectura/diagrama/README.md).
 - [OpenSpec](../openspec/) · Los diseños y escenarios en `changes/` son propuestas. Solo `specs/` describe comportamiento vigente. Si las fuentes difieren, registra la discrepancia antes de cambiar una decisión.
 
 ## Reglas de negocio

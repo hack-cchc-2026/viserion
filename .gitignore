@@ -19,6 +19,9 @@ data/
 .env.*
 !.env.example
 
+# editores
+.idea/
+
 # varios
 .DS_Store
 coverage/

@@ -1,7 +1,7 @@
 <!-- Generado por docs/arquitectura/sincronizar.mjs desde reagenda.json: no editar a mano. -->
 # Reagenda (nombre propuesto): partidas en tiempo y forma
 
-Arquitectura propuesta de Reagenda. Fuente: [reagenda.json](reagenda.json). Vista interactiva: [prototypes/arquitecturas/reagenda.html](../../prototypes/arquitecturas/reagenda.html).
+Arquitectura propuesta de Reagenda. Fuente: [reagenda.json](reagenda.json). Vista interactiva: [prototypes/arquitecturas/reagenda.html](../../../prototypes/arquitecturas/reagenda.html).
 
 ```mermaid
 flowchart LR
@@ -74,7 +74,7 @@ Leyenda: `==>` flujo principal, `-.->` carga inicial, óvalo = actor o servicio 
 
 ## Flujo por paso
 
-El número es el paso del caso en [prototypes/arquitectura.html](../../prototypes/arquitectura.html). `1·5` significa que participa en los pasos 1 y 5.
+El número es el paso del caso en [prototypes/arquitectura.html](../../../prototypes/arquitectura.html). `1·5` significa que participa en los pasos 1 y 5.
 
 | Paso | Desde → hacia | Qué pasa | Tipo |
 |---|---|---|---|
