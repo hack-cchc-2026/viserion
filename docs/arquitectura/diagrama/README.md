@@ -6,7 +6,7 @@ Solo Reagenda. Una fuente, dos vistas que siempre dicen lo mismo.
 |---|---|---|
 | [reagenda.json](reagenda.json) | Fuente única: cajas, flechas, límites y tarjetas (formato archify). | Sí |
 | [reagenda.md](reagenda.md) | Diagrama Mermaid y tablas para leer y conversar con la IA. | No: se genera |
-| [../prototypes/arquitecturas/reagenda.html](../../prototypes/arquitecturas/reagenda.html) y `reagenda.svg.js` | Diagrama interactivo que usa [arquitectura.html](../../prototypes/arquitectura.html). | No: se genera |
+| [../prototypes/arquitecturas/reagenda.html](../../../prototypes/arquitecturas/reagenda.html) y `reagenda.svg.js` | Diagrama interactivo que usa [arquitectura.html](../../../prototypes/arquitectura.html). | No: se genera |
 | [sincronizar.mjs](sincronizar.mjs) | Genera las vistas y comprueba que coincidan. | No |
 
 ## Cambiar la arquitectura
@@ -16,7 +16,7 @@ Solo Reagenda. Una fuente, dos vistas que siempre dicen lo mismo.
    Para regenerar también el HTML: `ARCHIFY=<ruta a archify.mjs> node docs/arquitectura/sincronizar.mjs`.
 3. Antes de hacer commit: `node docs/arquitectura/sincronizar.mjs --check`. Falla si el Mermaid o el HTML no reflejan el JSON y dice qué flecha o caja difiere.
 
-Si cambias un paso, revisa también `steps` de Reagenda en [arquitectura.html](../../prototypes/arquitectura.html).
+Si cambias un paso, revisa también `steps` de Reagenda en [arquitectura.html](../../../prototypes/arquitectura.html).
 
 ## Para asistentes de IA
 

@@ -4,7 +4,7 @@
 
 Este documento no reemplaza a OpenSpec. Lo normativo vive en [openspec/changes](../openspec/changes/) hasta que se verifique, y después en [openspec/specs](../openspec/specs/).
 
-Documentos hermanos, con los mismos nombres: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid), [asignaciones de trabajo por bloque horario](ASIGNACIONES-DE-TRABAJO.md) y [arquitectura](arquitectura/reagenda.md).
+Documentos hermanos, con los mismos nombres: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid), [asignaciones de trabajo por bloque horario](ASIGNACIONES-DE-TRABAJO.md) y [arquitectura](arquitectura/diagrama/reagenda.md).
 
 **Cómo leer las marcas**
 
@@ -913,7 +913,7 @@ Cada slice es de un solo dueño y cruza datos, reglas, agente y pantalla [D4]. S
 
 ## 17. Actualización de la propuesta de arquitectura
 
-La fuente es [arquitectura/reagenda.json](arquitectura/reagenda.json) y su vista es [arquitectura/reagenda.md](arquitectura/reagenda.md). El diagrama no se repite aquí.
+La fuente es [arquitectura/reagenda.json](arquitectura/diagrama/reagenda.json) y su vista es [arquitectura/reagenda.md](arquitectura/diagrama/reagenda.md). El diagrama no se repite aquí.
 
 | Cambio aplicado | Motivo |
 |---|---|
@@ -928,7 +928,7 @@ La fuente es [arquitectura/reagenda.json](arquitectura/reagenda.json) y su vista
 
 **No cambia:** el flujo fijo de ocho pasos, la separación entre IA (texto a datos) y motor (cuentas), ni el punto donde decide una persona.
 
-**Diagrama interactivo.** El de [prototypes](../prototypes/arquitectura.html) está regenerado desde [reagenda.json](arquitectura/reagenda.json) y refleja estos cambios. Para comprobarlo: `node docs/arquitectura/sincronizar.mjs --check`.
+**Diagrama interactivo.** El de [prototypes](../prototypes/arquitectura.html) está regenerado desde [reagenda.json](arquitectura/diagrama/reagenda.json) y refleja estos cambios. Para comprobarlo: `node docs/arquitectura/sincronizar.mjs --check`.
 
 ---
 
