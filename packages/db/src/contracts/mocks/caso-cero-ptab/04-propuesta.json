@@ -1,0 +1,72 @@
+{
+  "contractVersion": "1.1",
+  "proposalId": "PROP-PTAB-02",
+  "workId": "OBRA-CASO-CERO",
+  "revision": 3,
+  "workItemId": "P-TAB",
+  "affectedAssignments": ["TB3", "TB4"],
+  "recommendedFrontId": "F-P6",
+  "alternatives": [
+    {
+      "frontId": "F-P4",
+      "frontName": "Piso 4",
+      "activityId": "ACT-PTAB-P4-EST",
+      "requirementId": "REQ-PTAB-PERFILES",
+      "materialId": "MAT-PERFIL-MET",
+      "specialty": "tabiques",
+      "plannedQuantityPerBlock": 90,
+      "requiredMaterialTotal": 180,
+      "availableStock": 380,
+      "eligible": false,
+      "checks": {
+        "sameSpecialty": true,
+        "freeMaterial": true,
+        "predecessorsReady": false,
+        "frontReleased": false,
+        "crewAvailable": true
+      },
+      "reasons": [
+        "Descartado por corrección del jefe de terreno: los eléctricos continúan trabajando en el piso 4 el viernes 18."
+      ]
+    },
+    {
+      "frontId": "F-P6",
+      "frontName": "Piso 6",
+      "activityId": "ACT-PTAB-P6-EST",
+      "requirementId": "REQ-PTAB-PERFILES",
+      "materialId": "MAT-PERFIL-MET",
+      "specialty": "tabiques",
+      "plannedQuantityPerBlock": 100,
+      "requiredMaterialTotal": 200,
+      "availableStock": 380,
+      "eligible": true,
+      "checks": {
+        "sameSpecialty": true,
+        "freeMaterial": true,
+        "predecessorsReady": true,
+        "frontReleased": true,
+        "crewAvailable": true
+      },
+      "reasons": [
+        "Misma especialidad de la cuadrilla TB (estructura metálica de tabiques, sin sustituir materiales).",
+        "380 perfiles metálicos libres en bodega por guía GD-5521 (se requieren 200 perfiles para TB3 y TB4).",
+        "Piso 6 liberado y predecesoras listas."
+      ]
+    }
+  ],
+  "status": "propuesta",
+  "reasons": [
+    "Reemplaza la propuesta anterior PROP-PTAB-01 invalidada tras la corrección del jefe de terreno sobre el piso 4."
+  ],
+  "evidence": {
+    "workId": "OBRA-CASO-CERO",
+    "revision": 3,
+    "source": "motor_reglas_s4",
+    "sourceRecordId": "PROP-PTAB-02",
+    "observedAt": "2026-12-14T08:21:00-03:00",
+    "receivedAt": "2026-12-14T08:21:00-03:00",
+    "reportedBy": "motor",
+    "verificationStatus": "verificado",
+    "validUntil": null
+  }
+}

@@ -52,3 +52,17 @@ El sistema SHALL exigir un único origen compatible con obra, material y suminis
 
 - **WHEN** una recepción trae ambos orígenes, ninguno o uno incompatible con la obra, material o suministrador
 - **THEN** se identifica la fila, se rechaza la revisión y se conserva el stock previo.
+
+### Requirement: Reinicio de la obra sintética
+
+El sistema SHALL permitir al administrador de obra restablecer la obra sintética a su versión 1 inicial para ensayos y demostraciones y MUST NOT permitir esa acción a roles sin autorización.
+
+#### Scenario: Restablecimiento al punto de partida
+
+- **WHEN** el administrador de obra ejecuta el reinicio tras haber registrado compromisos, propuestas o versiones posteriores del plan
+- **THEN** se restaura la versión 1 en la fecha simulada inicial (`2026-12-14 08:00`) con los datos base validados y sin compromisos, propuestas, reservas ni versiones posteriores.
+
+#### Scenario: Reinicio sin permiso
+
+- **WHEN** un proveedor o un rol distinto al administrador intenta reiniciar la obra
+- **THEN** se deniega la acción y se conservan intactos la versión vigente del plan, el stock y el historial.

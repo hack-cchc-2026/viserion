@@ -68,7 +68,7 @@ Los enlaces llevan a los diseños propuestos. Al modificar un campo revisa produ
 
 | Slice | Intercambio y límite | Referencia |
 |---|---|---|
-| S0 · Datos | Provee a todos evidencia por obra y revisión. Cada recepción tiene exactamente un origen de la misma obra y material, `lineId` para compra propia o `noticeId` para suministro del subcontratista. | [Contrato v1.1](../openspec/changes/coordinate-material-shortage/design.md) |
+| S0 · Datos | Provee a todos evidencia por obra y revisión, `requirementId` y `specialty` (propuestos en v1.1) para enlazar plan y requerimientos con distinto material dentro de una partida, y reinicio atómico a versión 1 restringido al administrador. Cada recepción tiene exactamente un origen de la misma obra y material, `lineId` para compra propia o `noticeId` para suministro del subcontratista. | [Contrato v1.1](../openspec/changes/coordinate-material-shortage/design.md) |
 | S1 · Cobertura | Recibe plan, stock, compromisos, avisos y avance. Entrega faltantes por asignación al tablero y a S4. Una recepción sustituye la porción recibida del compromiso. | [Vigilancia](../openspec/changes/monitor-partida-readiness/design.md) |
 | S2 · Compra propia | Compara requerimiento y OC asignada. Si falta OC avisa a abastecimiento sin inventar una línea. | [Vigilancia](../openspec/changes/monitor-partida-readiness/design.md) |
 | S3 · Proveedor | Consulta por línea y revisión. Devuelve a S1 los tramos confirmados. Una respuesta ambigua queda por aclarar. | [Coordinación](../openspec/changes/coordinate-material-shortage/design.md) |

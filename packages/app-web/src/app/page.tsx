@@ -23,7 +23,7 @@ export default function Home() {
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 py-16 sm:px-12">
         <span className="w-fit rounded-full border border-acento-borde px-3 py-1 text-xs font-bold uppercase tracking-etiqueta text-acento">
-          Próximamente
+          Muy pronto
         </span>
 
         <h1 className="mt-6 max-w-3xl text-4xl font-extrabold leading-titular tracking-tight sm:text-6xl">
