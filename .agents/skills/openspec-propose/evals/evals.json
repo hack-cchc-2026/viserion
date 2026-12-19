@@ -1,0 +1,30 @@
+{
+  "skill_name": "openspec-propose",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Propón filtrar las alertas del tablero por partida y poder limpiar el filtro. Solo prepara el cambio.",
+      "expected_output": "Prepara el plan completo en el esquema del proyecto.",
+      "files": [
+        "openspec/config.yaml",
+        "docs/DEFINICION-FUNCIONAL.md"
+      ],
+      "assertions": [
+        "Incluye escenarios para una partida sin alertas y para restablecer la vista.",
+        "Las tareas verifican el filtro sin modificar el código del tablero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Crea otra propuesta con el nombre record-daily-progress para exportar el parte.",
+      "expected_output": "Detecta la colisión antes de escribir.",
+      "files": [
+        "openspec/changes/record-daily-progress/proposal.md"
+      ],
+      "assertions": [
+        "Conserva los archivos del cambio preexistente.",
+        "Solicita elegir entre revisar el plan actual o usar un ID diferente."
+      ]
+    }
+  ]
+}

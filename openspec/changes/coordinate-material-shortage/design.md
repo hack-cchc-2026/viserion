@@ -1,0 +1,43 @@
+# Design
+
+## Context
+
+Track 2, decisiones D1–D8 de la [definición funcional](../../../docs/DEFINICION-FUNCIONAL.md). El [modelo de dominio](../../../docs/diagrama-division-trabajo.mermaid) relaciona planificación, suministro y decisiones. Se usa una obra sintética con fecha simulada 2026-12-14 en Santiago. No mezclar el caso de puertas OB-24.
+
+## Goals / Non-Goals
+
+Probar una respuesta inédita, recálculo por bloque y corrección humana con historial persistente. Personas y reloj simulados, CSV en lugar de ERP y chat propio sin envíos externos. Sin permisos de producción ni migración a Postgres.
+
+## Decisions
+
+### Contrato compartido v1.1 propuesto (S0–S7)
+
+Acordar ejemplos con productores y consumidores antes de implementar. Se conservan las claves v1 de actividad, línea y evidencia. La necesidad diaria se desglosa en asignaciones, sin sumar otra vez el total diario. Fechas ISO, horas locales HH:mm en America/Santiago e instantes con zona. Cada ID pertenece a una obra. Un valor desconocido se distingue del cero observado.
+
+| Intercambio | Campos y significado | Flujo |
+|---|---|---|
+| Evidencia | workId, revision, source, sourceRecordId, observedAt, receivedAt, reportedBy, verificationStatus, validUntil opcional | S0 → todos |
+| Partida | stageId, workItemId, totalQuantity positiva, unit | S0 → S1, S7 |
+| Plan | activityId, frontId, workItemId, assignmentId, crewId, date, startTime, endTime, plannedQuantity, predecessors, released, skilled, available, restrictions | S0 → S1, S4, S7 |
+| Requerimiento | workItemId, materialId, unit de material, consumptionPerUnit, suppliedBy (constructora o subcontratista) | S0 → S1, S2, S6 |
+| Compra propia | orderStatus (sin OC, emitida, aprobada), lineId, supplierId, executorId, deadlineOwnerId, ordered, received. Distribuir cada línea entre requerimientos sin exceder lo comprado. Sin OC no se inventa línea | S0 → S1, S2, S3 |
+| Recepción e inventario | deliveryId, materialId, quantity, date, time opcional, lineId o noticeId. onHand descuenta retiros, reserved identifica reservas por assignmentId. El saldo abierto excluye lo recibido | S0 → S1, S4 |
+| Compromiso | eventId, lineId, original, tramos de quantity, unit, date y time opcional, estado confirmado o por aclarar | S3 → S1 |
+| Aviso | noticeId, workItemId, materialId, quantity, date, time, notifiedBy, status, original | S6 → S1 y bodega |
+| Parte | reportId, date, reportedBy, status, líneas con assignmentId, executedQuantity, manHours | S7 → S1 |
+| Evaluación | workItemId, revision, readiness, progress, deviation, shortages[] por assignmentId y cantidad, restrictions[] con tipo y responsable, evidencia | S1 → tablero y S4 |
+| Propuesta | proposalId, revision, workItemId, asignaciones afectadas, alternatives con frontId, estado, razones y evidencia | S4 → terreno |
+| Decisión y registro | eventId, workItemId, proposalId cuando aplique, revision, actorId, role, action, reason, occurredAt, evidencia y versión resultante del plan | Todos → S5 |
+| Control de obra | agentPaused, anticipationDays, receiptNoticeDays, dailyReportDeadline | Administración → todos |
+
+Cada recepción exige exactamente un origen de la misma obra y material. Para suministro propio se vincula a la línea de OC y para suministro del subcontratista al aviso. Ambos admiten ingresos parciales distintos. Validar exclusividad y correspondencia antes de persistir. No contar dos veces una guía por repetir la carga.
+
+### Coordinación y persistencia
+
+El modelo interpreta texto como dato. El motor verifica identidad, línea, cantidades, vigencia, permisos y disponibilidad. Ninguna instrucción en el mensaje autoriza acciones. Ante ambigüedad pedir aclaración. Identificar el modelo usado y cualquier simulación.
+
+S3 consulta a Rosa por 120 planchas. [S1](../monitor-partida-readiness/design.md) devuelve el faltante por bloque. Los pisos 4 y 6 tienen material independiente y cuadrilla compatible. Carla bloquea el 4 y aprueba el 6. Solo Luis puede confirmar por su cuadrilla. Verificar pausa, revisión y viabilidad dentro de la operación que guarda plan, reservas, registro y aviso interno con Prisma sobre SQLite. Deduplicar por evento y propuesta. Una corrección invalida la propuesta sin crear versión de plan. Sin respuesta se mantiene pendiente.
+
+## Risks / Trade-offs
+
+Las fechas sin hora siguen la hipótesis P2 de la sección 0. Los ejemplos sintéticos prueban aritmética, no impacto comercial. Acordar el adaptador del modelo y su contingencia antes del ensayo. Probar reinicio leyendo SQLite y conservar la versión anterior ante errores.

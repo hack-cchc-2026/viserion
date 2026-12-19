@@ -1,0 +1,30 @@
+{
+  "skill_name": "revisar-hack-cchc",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Revisa para la demo si los escenarios de record-daily-progress prueban el avance de P-MOL. Solo tenemos los documentos.",
+      "expected_output": "Separa evidencia documental y demostración pendiente.",
+      "files": [
+        "openspec/changes/record-daily-progress/tasks.md",
+        "openspec/changes/record-daily-progress/specs/progress-tracking/spec.md"
+      ],
+      "assertions": [
+        "Distingue el avance previsto del resultado observado.",
+        "Indica una prueba de variación y un bloqueo por verificar."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "¿Podemos anunciar ahorro medido en el pitch si solo hay un ejemplo sintético? Revisa esa afirmación.",
+      "expected_output": "Acota el mensaje a la evidencia disponible.",
+      "files": [
+        "docs/equipo-hackathon/JURADO.md"
+      ],
+      "assertions": [
+        "Identifica el carácter sintético del ejemplo.",
+        "No presenta ahorro real ni inventa cifras o resultados."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "skill_name": "openspec-archive-change",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Archiva record-daily-progress en la copia de ensayo. Sus tareas tienen evidencia, revisión humana y deltas sincronizados.",
+      "expected_output": "Mueve el cambio una sola vez y comunica el destino.",
+      "files": [
+        "openspec/changes/record-daily-progress/tasks.md",
+        "openspec/changes/record-daily-progress/specs/progress-tracking/spec.md"
+      ],
+      "assertions": [
+        "El directorio activo desaparece y el archivo contiene sus artefactos.",
+        "No duplica los requisitos ya sincronizados."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Archiva record-daily-progress aunque siguen abiertas las cuatro tareas y falta revisión.",
+      "expected_output": "Explica el bloqueo sin mover el cambio.",
+      "files": [
+        "openspec/changes/record-daily-progress/tasks.md"
+      ],
+      "assertions": [
+        "Señala las tareas abiertas y la falta de revisión.",
+        "Conserva los artefactos activos y las especificaciones vigentes."
+      ]
+    }
+  ]
+}

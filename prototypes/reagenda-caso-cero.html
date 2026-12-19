@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reagenda · caso cero</title>
+<style>
+:root{--bg:#141414;--panel:#1d1d1d;--line:#333;--txt:#ececec;--mut:#a3a3a3;--yel:#ffe600;--red:#ff6b6b;--grn:#4ade80;--blue:#7cc4ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--yel)}
+.term{border-bottom:1px dotted var(--mut);cursor:help}
+.top,.intro,.end{max-width:1240px;margin:0 auto;padding:0 32px}
+.top{padding-top:28px}
+h1{margin:0;font-size:27px}
+.top p{margin:6px 0 0;color:var(--mut)}
+.tag{display:inline-block;background:var(--yel);color:#111;font-size:12px;font-weight:700;padding:2px 8px;border-radius:3px;margin-left:6px;vertical-align:middle}
+/* Introducción */
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.q .k{font-size:12px;font-weight:800;color:var(--yel);text-transform:uppercase;letter-spacing:.06em}
+.q p{margin:6px 0 0;font-size:15.5px}
+.cast{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:14.5px;color:#d6d6d6}
+.cast span b{color:var(--txt)}
+.cdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.how{margin-top:12px;font-size:14px;color:var(--mut)}
+.wrap{display:grid;grid-template-columns:340px 1fr;gap:24px;max-width:1240px;margin:22px auto 0;padding:0 32px}
+/* Paso */
+.side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px;align-self:start;position:sticky;top:16px}
+.count{color:var(--mut);font-size:14px}
+.side h2{margin:4px 0 12px;font-size:22px;line-height:1.25}
+.side p{margin:0;font-size:17px}
+.why{margin-top:12px;font-size:15px;color:#d6d6d6;border-left:3px solid var(--grn);padding:2px 0 2px 10px}
+.why b{color:var(--grn)}
+.decide{margin-top:14px;background:var(--yel);color:#111;font-weight:700;padding:8px 12px;border-radius:6px;font-size:15px}
+.tip{margin-top:12px;font-size:14px;color:var(--mut);border-left:3px solid var(--blue);padding-left:10px}
+.nav{display:flex;gap:8px;margin-top:20px}
+button{font:inherit;cursor:pointer}
+.btn{flex:1;padding:10px;border-radius:6px;border:1px solid var(--line);background:#111;color:var(--txt);font-weight:600}
+.btn.pri{background:var(--yel);color:#111;border-color:var(--yel)}
+.btn:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:6px;margin-top:16px}
+.dots span{flex:1;height:5px;border-radius:3px;background:#333}
+.dots span.on{background:var(--yel)}
+/* App */
+.app{position:relative;display:grid;grid-template-columns:230px 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:680px;background:var(--panel)}
+.list{border-right:1px solid var(--line);background:#181818;overflow:auto}
+.sec{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);padding:12px 14px 6px}
+.sec.n{text-transform:none;letter-spacing:0;font-size:12.5px}
+.ci{display:flex;gap:10px;align-items:center;padding:11px 14px;width:100%;background:none;border:0;border-bottom:1px solid #222;border-left:3px solid transparent;color:inherit;text-align:left}
+.ci.on{background:#232323;border-left-color:var(--yel)}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111;flex:none;font-size:14px}
+.av.grp{border-radius:8px;background:#2f4632;color:var(--grn)}
+.ci .nm{font-weight:600;font-size:14.5px}.ci .sb{font-size:12px;color:var(--mut)}
+.cnt{margin-left:auto;background:var(--yel);color:#111;font-size:11px;font-weight:800;border-radius:10px;padding:1px 7px;flex:none}
+.conv{display:flex;flex-direction:column;min-height:0}
+.ch{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.ch .t{font-weight:700}.ch .t span{font-weight:400;color:var(--mut);font-size:13px;margin-left:6px}
+.tabs{margin-left:auto;display:flex;gap:4px}
+.tab{padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:#111;color:var(--mut);font-size:13.5px;font-weight:600}
+.tab.on{background:var(--yel);color:#111;border-color:var(--yel)}
+.members{font-size:12.5px;color:var(--mut);padding:8px 16px;border-bottom:1px solid #262626}
+.msgs{position:relative;flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.m{max-width:80%;padding:10px 13px;border-radius:12px;font-size:15px}
+.m .who{font-size:12px;font-weight:700;margin-bottom:2px}
+.m.agent{background:#1f2a22;align-self:flex-start}.m.agent .who{color:var(--grn)}
+.m.them{background:#2a2a2a;align-self:flex-start}.m.them .who{color:var(--blue)}
+.m.me{background:#3a3a1f;align-self:flex-end}.m.me .who{color:var(--yel)}
+.m.new,.n.new{outline:2px solid var(--yel);outline-offset:2px}
+.empty{margin:auto;color:var(--mut);text-align:center}
+.card{background:#101510;border:1px solid #2f4632;border-radius:8px;padding:10px 12px;margin-top:8px}
+.card table{width:100%;border-collapse:collapse;font-size:14px}
+.card td{padding:4px 6px;border-bottom:1px solid #222}
+.card .h{font-size:12px;font-weight:800;color:var(--grn);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.checks{margin:6px 0 0;padding:0;list-style:none;font-size:14px}
+.checks li::before{content:"✓ ";color:var(--grn);font-weight:800}
+.orig{font-size:13px;color:var(--mut);margin-top:6px}
+.ok{color:var(--grn);font-weight:700}.bad{color:var(--red);font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.act{padding:6px 12px;border-radius:6px;border:1px solid #444;background:#1b1b1b;color:var(--txt);font-size:14px;font-weight:600}
+.act.go{border-color:var(--yel);color:var(--yel);animation:p 1.4s infinite}
+.act.done{background:var(--yel);color:#111;border-color:var(--yel);cursor:default}
+.act.alt{opacity:.55;border-style:dashed}
+.act.alt:hover{opacity:1}
+.act.off{opacity:.35;cursor:default}
+@keyframes p{50%{box-shadow:0 0 0 5px rgba(255,230,0,.25)}}
+.toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);max-width:520px;width:calc(100% - 40px);background:#0f2533;border:1px solid var(--blue);color:var(--txt);border-radius:10px;padding:12px 40px 12px 14px;font-size:14.5px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.toast b{color:var(--blue)}
+.toast button{position:absolute;right:8px;top:6px;background:none;border:0;color:var(--mut);font-size:18px}
+.toast[hidden]{display:none}
+/* Notificaciones */
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--mut);margin-bottom:4px}
+.n{background:#202020;border:1px solid #2c2c2c;border-radius:8px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.n .tx{font-size:14.5px}
+.n .hr{font-size:12px;color:var(--mut);margin-top:2px}
+.k{font-size:11px;font-weight:800;border-radius:4px;padding:2px 7px;white-space:nowrap;flex:none;margin-top:2px}
+.k.gen{background:#3a3a3a;color:#ddd}.k.rol{background:#1f3b4d;color:var(--blue)}.k.per{background:var(--yel);color:#111}
+.hint{max-width:1240px;margin:10px auto 0;padding:0 32px 0 396px;font-size:13.5px;color:var(--mut)}
+/* Final */
+.end{margin-top:30px;margin-bottom:50px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.box h3{margin:0 0 8px;font-size:18px}
+.box ul{margin:0;padding-left:20px}
+.box li{margin:4px 0}
+.box.res{border-color:var(--grn)}
+.res table{width:100%;border-collapse:collapse;font-size:15px}
+.res th,.res td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.res th{color:var(--mut);font-weight:600}
+h3.faqh{margin:26px 0 8px;font-size:20px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px 16px;margin-top:8px}
+summary{cursor:pointer;font-weight:700;padding:10px 0}
+details p{color:#d6d6d6;font-size:15px;margin:0 0 12px}
+pre{background:#0d0d0d;border:1px solid #2a2a2a;border-radius:8px;padding:10px 12px;overflow:auto;font-size:13px;margin:0 0 12px}
+.note{font-size:13px;color:var(--mut)}
+@media (max-width:1000px){.quick{grid-template-columns:1fr}.wrap{grid-template-columns:1fr}.side{position:static}.hint{padding-left:32px}}
+@media (max-width:700px){.top,.intro,.end,.wrap,.hint{padding-left:14px;padding-right:14px}.app{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:700px}.list{display:flex;overflow:auto}.sec{display:none}.ci{border-bottom:0;min-width:150px}.ci .sb{display:none}}
+</style>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+
+<nav class="pnav" aria-label="Menú de Reagenda">
+<a class="brand" href="index.html">Reagenda</a>
+<div class="ptabs">
+<a href="index.html">El pitch</a>
+<a class="here" aria-current="page" href="reagenda-caso-cero.html"><b>0</b>Caso cero <em>pitch</em></a>
+<a href="reagenda-demo.html"><b>1</b>La demo</a>
+<a href="reagenda-chat.html"><b>2</b>Más casos</a>
+<a href="reagenda-inicio.html"><b>3</b>Cómo se instala</a>
+<a href="arquitectura.html"><b>4</b>Arquitectura</a>
+</div>
+</nav>
+<div class="top">
+  <h1>Caso cero: el caso del pitch <span class="tag">el más simple</span></h1>
+  <p>Un solo problema, cinco personas y nueve pasos. Una semana en una obra, contada como se vería en el celular de cada persona. La versión completa, con tablero y registro, está en <a href="reagenda-demo.html">La demo</a>. Personas, empresas y obra son inventadas.</p>
+</div>
+
+<div class="intro">
+  <div class="quick">
+    <div class="q"><div class="k">El problema</div><p>Una <span class="term" title="Grupo de trabajadores que hace una tarea. Aquí, 4 personas que levantan muros.">cuadrilla</span> llega a trabajar y el material no llegó completo. Nadie lo revisó antes. Se pierde el día.</p></div>
+    <div class="q"><div class="k">Qué hace Reagenda</div><p>Es un asistente en el chat. Revisa cada mañana si el material va a llegar, le pregunta al proveedor y, si algo falla, propone qué hacer.</p></div>
+    <div class="q"><div class="k">Quién decide</div><p>Siempre una persona. El agente propone; la jefa de terreno aprueba y el subcontratista confirma. El agente no compra ni da órdenes.</p></div>
+  </div>
+  <div class="cast">
+    <span><span class="cdot" style="background:#ffe600"></span><b>Carla</b>, jefa de terreno: decide qué hace cada cuadrilla</span>
+    <span><span class="cdot" style="background:#c4a7ff"></span><b>Rosa</b>, proveedora: vende las planchas para los muros</span>
+    <span><span class="cdot" style="background:#7cc4ff"></span><b>Luis</b>, <span class="term" title="Empresa que la constructora contrata para una parte de la obra. Sus trabajadores responden a su propia empresa.">subcontratista</span> de muros: su empresa cobra por metro instalado</span>
+    <span><span class="cdot" style="background:#4ade80"></span><b>Marta</b>, jefa de bodega: recibe y entrega el material</span>
+    <span><span class="cdot" style="background:#ff9f6b"></span><b>Ana</b>, administradora de obra: dueña del agente, lo puede pausar</span>
+  </div>
+  <div class="how">Avanza con <b>Siguiente</b> o con las flechas del teclado. Las palabras con línea punteada tienen explicación al pasar el mouse.</div>
+</div>
+
+<div class="wrap">
+  <aside class="side" aria-live="polite">
+    <div class="count" id="count"></div>
+    <h2 id="title"></h2>
+    <p id="text"></p>
+    <div class="why" id="why"></div>
+    <div class="decide" id="decide" hidden></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="nav"><button class="btn" id="prev">← Anterior</button><button class="btn pri" id="next">Siguiente →</button></div>
+    <div class="dots" id="dots"></div>
+  </aside>
+
+  <div class="app">
+    <nav class="list" id="list"></nav>
+    <div class="conv">
+      <div class="ch" id="chead"></div>
+      <div id="members"></div>
+      <div class="msgs" id="msgs"></div>
+    </div>
+    <div class="toast" id="toast" hidden><span id="toastx"></span><button id="toastc" aria-label="Cerrar">×</button></div>
+  </div>
+</div>
+<div class="hint">Botones con borde punteado: tócalos para ver qué habría pasado si la persona elegía otra cosa.</div>
+
+<div class="end">
+  <div class="box res">
+    <h3>Qué cambió gracias al agente</h3>
+    <table>
+      <tr><th></th><th>Sin el agente</th><th>Con el agente</th></tr>
+      <tr><td><b>Carla</b></td><td>Se entera el viernes, con la cuadrilla parada frente a un piso sin material.</td><td>Se entera el lunes, con el cálculo hecho y una propuesta lista.</td></tr>
+      <tr><td><b>Luis y su cuadrilla</b></td><td>Pierden el viernes. Como cobran por metro instalado, ese día no ganan.</td><td>Trabajan el viernes: arman la estructura del piso 6.</td></tr>
+      <tr><td><b>Marta</b></td><td>Se entera cuando llega el camión incompleto.</td><td>Sabe desde el lunes qué material subir y a qué hora.</td></tr>
+      <tr><td><b>La obra</b></td><td>Un día de cuadrilla perdido.</td><td>El piso 5 sur se hace el lunes en vez del viernes, y nadie queda parado.</td></tr>
+    </table>
+  </div>
+
+  <h3 class="faqh">Preguntas que suelen aparecer</h3>
+  <details><summary>¿Y si el proveedor no responde?</summary><p>Eso ya es una señal. Si faltan 48 horas para usar el material y no hay respuesta, el agente le avisa a Carla que ese pedido está en riesgo, igual que en el paso 4.</p></details>
+  <details><summary>¿Y si Luis dice que no puede?</summary><p>Nadie queda obligado. El agente le avisa a Carla y busca otra opción. Por ley, la constructora no puede darles órdenes directas a los trabajadores de otra empresa: por eso el agente pregunta y Luis confirma.</p></details>
+  <details><summary>¿Por qué no comprarle las planchas que faltan a otro proveedor?</summary><p>Es una opción y el agente la muestra. Pero cuesta más (flete urgente) y no siempre llega a tiempo. Mover la cuadrilla a otro piso no cuesta nada si hay material y el piso está listo. Carla elige.</p></details>
+  <details><summary>¿Cómo sabe el agente dónde está cada cuadrilla y qué piso está listo?</summary><p>Del plan de la semana que arma Carla y del inventario de bodega. Ese dato puede estar desactualizado, como pasó con el piso 4: por eso la propuesta siempre la revisa una persona, y su corrección queda guardada para la próxima vez.</p></details>
+  <details><summary>¿El agente se puede equivocar?</summary><p>Sí, por eso nunca actúa solo en lo importante. Las cuentas (cuánto material falta) las hace un programa normal, no la IA. La IA solo entiende los mensajes y los redacta. Cada propuesta muestra el mensaje original y el porqué, para que la persona lo revise.</p></details>
+  <details><summary>¿Esto ya existe?</summary><p>No. Esta página es una maqueta: muestra cómo funcionaría. Lo construimos durante la hackathon con datos inventados. Los mensajes van por un chat propio, como el de esta página, y no salen de la aplicación.</p></details>
+  <details><summary>Para el equipo técnico: cómo se construye</summary>
+    <p>Con Next.js y <a href="https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces">AI SDK</a>. Cada tarjeta del chat es una <b>herramienta</b>: una función que calcula con código normal y cuyo resultado el chat dibuja como tarjeta. Los botones Aprobar y Confirmo usan la aprobación de herramientas de AI SDK. Las notificaciones son una herramienta <code>notificar</code> cuyo destino puede ser toda la obra, un cargo o una persona. El chat combinado es una herramienta <code>crearChatCombinado</code>.</p>
+<pre>// servidor (boceto)
+const calcularImpacto = tool({
+  description: 'Qué frentes quedan sin material',
+  inputSchema: z.object({ oc: z.string() }),
+  execute: async ({ oc }) => motor.impacto(oc),
+});
+
+// chat (boceto)
+part.type === 'tool-calcularImpacto' && part.state === 'output-available'
+  ? &lt;TarjetaImpacto {...part.output} /&gt; : null</pre>
+    <p class="note">Boceto basado en la documentación de AI SDK revisada el 18 de diciembre de 2026. En la demo, los chats son propios, dentro de Reagenda. En una empresa podrían ser WhatsApp o correo.</p>
+  </details>
+</div>
+
+<script>
+const PEOPLE={
+  carla:{nm:'Carla',sb:'Jefa de terreno',col:'#ffe600',rol:'Jefatura de obra'},
+  rosa:{nm:'Rosa',sb:'Proveedora',col:'#c4a7ff',rol:'Proveedores'},
+  luis:{nm:'Luis',sb:'Subcontratista de muros',col:'#7cc4ff',rol:'Subcontratistas'},
+  marta:{nm:'Marta',sb:'Jefa de bodega',col:'#4ade80',rol:'Bodega'},
+  ana:{nm:'Ana',sb:'Administradora de obra',col:'#ff9f6b',rol:'Administración'}
+};
+const GROUPS={viernes:{nm:'Viernes en el piso 6',sb:'Carla, Luis, Marta y Reagenda',desde:8}};
+
+// Pasos: hora, título, qué pasa, por qué, vista, quién decide, consejo
+const STEPS=[
+ {h:'Lunes 8:00',t:'El agente revisa la semana',v:'carla',
+  x:'Cada mañana, el agente compara el plan de la semana con los pedidos. Encuentra uno sin confirmar: 120 planchas que deben llegar el miércoles para los muros del jueves.',
+  y:'Nadie tiene tiempo de revisar cada pedido todos los días. Si nadie pregunta, el problema aparece el jueves, cuando ya es tarde.'},
+ {h:'Lunes 8:05',t:'Le pregunta al proveedor',v:'rosa',
+  x:'El agente le escribe a Rosa, la proveedora, de parte de la obra. Se presenta como el asistente de Carla.',
+  y:'Preguntar no tiene riesgo, así que lo hace sin pedir permiso. Preguntar el lunes da dos días para reaccionar.'},
+ {h:'Lunes 15:00',t:'Rosa responde: llegan 70 de 120',v:'rosa',
+  x:'Rosa contesta a su manera: el miércoles llegan 70 planchas y las otras 50, el lunes siguiente. El agente lo entiende y lo anota.',
+  y:'Los proveedores escriben como quieren. Entender ese mensaje y pasarlo a números es lo que la IA hace bien.',
+  tip:'En el pitch, esta respuesta la escribe en vivo un integrante del equipo, como proveedor. Si escribe algo dudoso («quizá el lunes»), el agente pide aclaración y no cambia nada. Bodega recibe un aviso por su cargo: míralo en las Notificaciones de Marta.'},
+ {h:'Lunes 15:05',t:'Avisa a Carla con el cálculo y una propuesta',v:'carla',
+  x:'Con 70 planchas alcanza para el jueves, pero el viernes faltan 50. El agente busca un trabajo de la misma cuadrilla que no use planchas: armar la estructura metálica de los tabiques del piso 4, con perfiles que ya están en bodega.',
+  y:'Carla recibe el problema resuelto en números y con una salida. No tiene que llamar a nadie para entenderlo.'},
+ {h:'Lunes 15:20',t:'Carla corrige y aprueba',v:'carla',d:'Decide Carla',
+  x:'El sistema decía que el piso 4 estaba listo, pero Carla sabe que faltan los eléctricos. Lo escribe tal cual. El agente lo anota y propone armar la estructura del piso 6, que sí está listo. Carla aprueba.',
+  y:'Los datos de la obra nunca están perfectos. Por eso una persona revisa cada propuesta, y su corrección queda guardada.'},
+ {h:'Lunes 15:23',t:'Le pide confirmación a Luis',v:'luis',d:'Decide Luis',
+  x:'El agente le pregunta a Luis si su cuadrilla puede armar la estructura del piso 6 el viernes. Luis confirma.',
+  y:'La cuadrilla es de la empresa de Luis: la constructora no puede darle órdenes directas. Y a Luis le conviene, porque si no trabaja el viernes, no cobra.'},
+ {h:'Lunes 15:30',t:'El agente ofrece juntar a todos en un chat',v:'carla',d:'Decide Carla',
+  x:'El agente le cuenta a Carla que Luis confirmó y le ofrece crear un chat con Luis y Marta, la jefa de bodega.',
+  y:'Para el viernes hace falta que Marta suba los perfiles antes de que llegue la cuadrilla. Es más fácil acordarlo entre los tres que con mensajes sueltos.'},
+ {h:'Lunes 15:32',t:'Chat combinado: acuerdan el viernes',v:'g:viernes',
+  x:'En el grupo, el agente resume el caso y pregunta lo que falta. Marta dice a qué hora deja los perfiles y Luis a qué hora llega. El agente anota el acuerdo.',
+  y:'Queda un solo acuerdo escrito, visible para los tres, y el agente se encarga de recordarlo.',
+  tip:'Revisa ahora las Notificaciones de cada persona: cada una recibe avisos distintos, según su cargo y lo que le toca.'},
+ {h:'Lunes 16:00',t:'Ana revisa el registro y pausa al agente',v:'ana',d:'Decide Ana',
+  x:'Ana, la administradora de obra, es la dueña del agente. Ve en el registro quién decidió qué y a qué hora. Después pulsa «Pausar agente»: desde ahí no envía, no pregunta y no propone nada.',
+  y:'Una persona responde por el agente y lo puede detener en cualquier momento. Todo lo que hizo queda escrito.'}
+];
+
+// Botón principal: parpadea si es la acción que lleva al paso siguiente
+const B=(label,step)=>cur=>cur>=step?`<button class="act done" disabled>✓ ${label}</button>`
+  :cur===step-1?`<button class="act go" data-go="${step}">${label}</button>`
+  :`<button class="act off" disabled>${label}</button>`;
+// Botón alternativo: muestra qué habría pasado
+const ALT={
+  aprobar4:'<b>Si Carla aprobaba el piso 4:</b> la cuadrilla habría llegado el viernes a un piso sin las instalaciones eléctricas. Por eso la propuesta pasa por ella: sabe cosas que el sistema no sabe.',
+  otras:'<b>Otras opciones que el agente tiene listas:</b> comprar 50 planchas a otro proveedor (flete urgente, más caro y sin garantía de llegar a tiempo) o no hacer nada (la cuadrilla queda parada el viernes). Otro piso con el mismo trabajo no sirve: también necesita las planchas que faltan.',
+  nopuedo:'<b>Si Luis tocaba "No puedo":</b> el agente le avisa a Carla y busca otra opción. Nadie queda obligado: Luis decide por su empresa.',
+  nogracias:'<b>Si Carla decía "No, gracias":</b> el agente le escribe a Marta por separado para que suba los perfiles. El chat combinado es una ayuda, no una obligación.'
+};
+const X=(label,key,until)=>cur=>cur<until?`<button class="act alt" data-alt="${key}">${label}</button>`:'';
+
+const MSGS=[
+ {s:1,v:'carla',k:'agent',f:()=>`Buenos días, Carla. Revisé la semana. Hay un pedido sin confirmar:
+   <div class="card"><table>
+   <tr><td>Pedido</td><td>120 planchas para muros</td></tr>
+   <tr><td>Llegada</td><td>Miércoles (se usan el jueves)</td></tr>
+   <tr><td>Estado</td><td class="bad">El proveedor no ha confirmado</td></tr></table></div>
+   Le voy a preguntar al proveedor y te cuento.`},
+ {s:2,v:'rosa',k:'agent',f:()=>'Hola, Rosa. Le escribe el asistente de la obra Edificio Los Aromos, de parte de Carla, la jefa de terreno. ¿Nos confirma las 120 planchas para este miércoles?'},
+ {s:3,v:'rosa',k:'them',w:'Rosa',f:()=>'Hola! Para el miércoles tenemos 70 nomás, las otras 50 llegan el lunes.'},
+ {s:3,v:'rosa',k:'agent',f:()=>'Gracias, Rosa. Anotado: 70 el miércoles y 50 el lunes.'},
+ {s:4,v:'carla',k:'agent',f:cur=>`Rosa respondió: el miércoles llegan <b>70 de 120</b> planchas.
+   <div class="orig">Mensaje de Rosa: "Para el miércoles tenemos 70 nomás, las otras 50 llegan el lunes."</div>
+   <div class="card"><div class="h">La cuenta</div><table>
+   <tr><td>Llegan el miércoles</td><td>70</td></tr>
+   <tr><td>Jueves · piso 5 norte usa</td><td>65 → <span class="ok">alcanza</span>, sobran 5</td></tr>
+   <tr><td>Viernes · piso 5 sur necesita</td><td>55 → <span class="bad">faltan 50</span></td></tr></table>
+   <div class="orig">Sin cambios, el viernes la cuadrilla de Luis se queda sin trabajo.</div></div>
+   <div class="card"><div class="h">Propuesta</div>El viernes, la cuadrilla <b>arma la estructura metálica</b> de los tabiques del <b>piso 4</b>, que estaba para la otra semana. Las planchas del piso 5 sur se instalan el lunes, cuando llegue el resto.
+   <ul class="checks"><li>No usa planchas: solo perfiles</li><li>Los perfiles para ese piso están en bodega</li><li>Según el plan, el piso está listo</li><li>Lo hace la misma cuadrilla</li></ul>
+   <div class="acts">${X('Aprobar','aprobar4',5)(cur)}${X('Ver otras opciones','otras',5)(cur)}${B('Corregir',5)(cur)}</div></div>`},
+ {s:5,v:'carla',k:'me',w:'Carla',f:()=>'El piso 4 no se puede, todavía faltan los eléctricos.'},
+ {s:5,v:'carla',k:'agent',f:cur=>`Entendido. Anoté que el piso 4 no está listo. Otra opción:
+   <div class="card"><div class="h">Nueva propuesta</div>El viernes, la cuadrilla arma la estructura metálica de los tabiques del <b>piso 6</b>. Estaba planeada para dentro de dos semanas.
+   <ul class="checks"><li>No usa planchas: solo perfiles</li><li>Los perfiles para ese piso están en bodega</li><li>El piso está listo (sin trabajos pendientes)</li><li>Lo hace la misma cuadrilla</li></ul>
+   <div class="acts">${B('Aprobar',6)(cur)}</div></div>
+   Si apruebas, se lo pregunto a Luis. La cuadrilla es de su empresa, así que él tiene que confirmar.`},
+ {s:6,v:'luis',k:'agent',f:cur=>`Hola, Luis. Le escribe el asistente de la obra, de parte de Carla. El proveedor no alcanza a traer todo el material para el viernes. ¿Pueden armar la <b>estructura metálica del piso 6</b> el viernes? Ese trabajo no usa planchas y los perfiles están en bodega. Las planchas del piso 5 sur quedarían para el lunes.
+   <div class="acts">${B('Confirmo',7)(cur)}${X('No puedo','nopuedo',7)(cur)}</div>`},
+ {s:7,v:'luis',k:'agent',f:()=>'Gracias, Luis. Queda confirmado: el viernes arman la estructura del piso 6.'},
+ {s:7,v:'carla',k:'agent',f:cur=>`Luis confirmó: el viernes su cuadrilla arma la estructura del piso 6. También avisé a compras que el resto del pedido llega el lunes.
+   <div class="card">Hay que subir los perfiles al piso 6 antes del viernes. ¿Creo un chat con <b>Luis</b> y <b>Marta</b> (bodega) para acordarlo?
+   <div class="acts">${B('Crear chat',8)(cur)}${X('No, gracias','nogracias',8)(cur)}</div></div>`},
+ {s:8,v:'g:viernes',k:'agent',f:()=>`Hola a todos. Creé este chat para coordinar el viernes:
+   <div class="card"><table>
+   <tr><td>Qué</td><td>Estructura metálica de los tabiques del piso 6, cuadrilla de Luis</td></tr>
+   <tr><td>Por qué</td><td>Al piso 5 sur le faltan 50 planchas hasta el lunes</td></tr>
+   <tr><td>Aprobó</td><td>Carla. Confirmó: Luis</td></tr></table></div>
+   Marta, ¿a qué hora puedes dejar los perfiles en el piso 6?`},
+ {s:8,v:'g:viernes',k:'them',w:'Marta (bodega)',f:()=>'Los subo el jueves en la tarde, antes de las 17:00.'},
+ {s:8,v:'g:viernes',k:'them',w:'Luis',f:()=>'Perfecto, nosotros llegamos el viernes 8:00.'},
+ {s:8,v:'g:viernes',k:'me',w:'Carla',f:()=>'Ok. Luis, avísame si les falta algo.'},
+ {s:9,v:'ana',k:'agent',f:()=>`Registro del caso de las planchas, lunes 14:
+   <div class="card"><table>
+   <tr><td>8:00</td><td>Reagenda detecta el pedido sin confirmar y pregunta a Rosa</td></tr>
+   <tr><td>15:00</td><td>Rosa responde: 70 el miércoles y 50 el lunes</td></tr>
+   <tr><td>15:05</td><td>Reagenda calcula: el viernes faltan 50 y propone el piso 4</td></tr>
+   <tr><td>15:20</td><td>Carla corrige (faltan los eléctricos) y aprueba el piso 6</td></tr>
+   <tr><td>15:23</td><td>Luis confirma por su cuadrilla</td></tr>
+   <tr><td>15:32</td><td>Acuerdo: Marta sube los perfiles el jueves; la cuadrilla empieza el viernes 8:00</td></tr></table></div>`},
+ {s:9,v:'ana',k:'me',w:'Ana',f:()=>'<button class="act done" disabled>✓ Pausar agente</button>'},
+ {s:9,v:'ana',k:'agent',f:()=>'Quedé en pausa. No envío, no pregunto ni propongo nada hasta que me reactives. Si alguien pide una revisión, queda anotado que estaba en pausa.'},
+ {s:8,v:'g:viernes',k:'agent',f:()=>`Anoto el acuerdo:
+   <div class="card"><table>
+   <tr><td>Jueves antes de 17:00</td><td>Marta sube los perfiles al piso 6</td></tr>
+   <tr><td>Viernes 8:00</td><td>La cuadrilla de Luis arma la estructura del piso 6</td></tr>
+   <tr><td>Lunes</td><td>Llegan las 50 planchas que faltan</td></tr>
+   <tr><td>Martes</td><td>La cuadrilla instala las planchas del piso 5 sur</td></tr></table></div>
+   El jueves a las 16:00 le pregunto a Marta si los perfiles ya están arriba.`}
+];
+
+// Notificaciones. a = 'todos' | cargo | persona. o = quién la envía
+const NOTIFS=[
+ {s:1,a:'todos',o:'Oficina de obra',t:'Reunión de coordinación semanal: martes 8:00 en la oficina de obra.'},
+ {s:1,a:'Proveedores',o:'Oficina de obra',t:'Los despachos a obra se reciben de lunes a viernes, de 8:00 a 16:00.'},
+ {s:1,a:'Subcontratistas',o:'Oficina de obra',t:'El plan de la semana se revisa el martes en la reunión de coordinación.'},
+ {s:3,a:'Bodega',o:'Reagenda',t:'El despacho del miércoles viene incompleto: 70 de 120 planchas. El resto llega el lunes.'},
+ {s:3,a:'rosa',o:'Reagenda',t:'Quedó registrada tu respuesta: 70 planchas el miércoles y 50 el lunes. Gracias.'},
+ {s:4,a:'Jefatura de obra',o:'Reagenda',t:'Un despacho de esta semana no alcanza para el plan: pedido de 120 planchas.'},
+ {s:4,a:'carla',o:'Reagenda',t:'Tienes una propuesta por revisar: el viernes de la cuadrilla de Luis.'},
+ {s:6,a:'luis',o:'Reagenda',t:'Carla aprobó un cambio para tu cuadrilla. Necesita tu confirmación.'},
+ {s:7,a:'carla',o:'Reagenda',t:'Luis confirmó el cambio: el viernes arman la estructura del piso 6.'},
+ {s:8,a:'todos',o:'Reagenda',t:'El plan de la semana cambió: el viernes, la cuadrilla de muros arma la estructura del piso 6.'},
+ {s:8,a:'marta',o:'Reagenda',t:'Te agregaron al chat "Viernes en el piso 6". Tarea: subir los perfiles antes del jueves 17:00.'},
+ {s:8,a:'luis',o:'Reagenda',t:'Te agregaron al chat "Viernes en el piso 6".'},
+ {s:9,a:'todos',o:'Reagenda',t:'Ana pausó el agente. Mientras esté en pausa, Reagenda no envía mensajes ni propone cambios.'}
+];
+const notifsFor=(id,cur)=>NOTIFS.filter(n=>n.s<=cur&&(n.a==='todos'||n.a===PEOPLE[id].rol||n.a===id)).reverse();
+const kind=n=>n.a==='todos'?['gen','General']:PEOPLE[n.a]?['per','Personal']:['rol',n.a];
+const seen=Object.fromEntries(Object.keys(PEOPLE).map(k=>[k,0]));
+
+let cur=1, view='carla', tab='chat';
+const $=id=>document.getElementById(id);
+function render(){
+  const st=STEPS[cur-1];
+  $('count').textContent=`Paso ${cur} de ${STEPS.length} · ${st.h}`;
+  $('title').textContent=st.t;
+  $('text').textContent=st.x;
+  $('why').innerHTML='<b>Por qué:</b> '+st.y;
+  $('decide').hidden=!st.d; $('decide').textContent=st.d||'';
+  $('tip').hidden=!st.tip; $('tip').textContent=st.tip||'';
+  $('prev').disabled=cur===1; $('next').disabled=cur===STEPS.length;
+  $('dots').innerHTML=STEPS.map((_,i)=>`<span class="${i<cur?'on':''}"></span>`).join('');
+
+  const isG=view.startsWith('g:');
+  if(!isG&&tab==='inbox') seen[view]=cur;
+
+  let h='<div class="sec">Personas</div>'+Object.entries(PEOPLE).map(([id,p])=>{
+    const c=notifsFor(id,cur).filter(n=>n.s>seen[id]).length;
+    return `<button class="ci${id===view?' on':''}" data-view="${id}"><span class="av" style="background:${p.col}">${p.nm[0]}</span><span><div class="nm">${p.nm}</div><div class="sb">${p.sb}</div></span>${c?`<span class="cnt" title="Notificaciones sin leer">${c}</span>`:''}</button>`;
+  }).join('');
+  const gs=Object.entries(GROUPS).filter(([,g])=>cur>=g.desde);
+  h+='<div class="sec">Chats combinados</div>'+(gs.length?gs.map(([id,g])=>`<button class="ci${'g:'+id===view?' on':''}" data-view="g:${id}"><span class="av grp">G</span><span><div class="nm">${g.nm}</div><div class="sb">${g.sb}</div></span></button>`).join(''):'<div class="sec n">Todavía no hay. El agente los crea cuando varias personas tienen que acordar algo.</div>');
+  $('list').innerHTML=h;
+
+  if(isG){
+    const g=GROUPS[view.slice(2)];
+    $('chead').innerHTML=`<div class="t">${g.nm}</div>`;
+    $('members').innerHTML=`<div class="members">Integrantes: ${g.sb}. Creado por el agente con aprobación de Carla.</div>`;
+    tab='chat';
+  }else{
+    const p=PEOPLE[view],c=notifsFor(view,cur).filter(n=>n.s>seen[view]).length;
+    $('chead').innerHTML=`<div class="t">${p.nm}<span>${p.sb}</span></div><div class="tabs"><button class="tab${tab==='chat'?' on':''}" data-tab="chat">Chat con Reagenda</button><button class="tab${tab==='inbox'?' on':''}" data-tab="inbox">Notificaciones${c?` (${c})`:''}</button></div>`;
+    $('members').innerHTML='';
+  }
+
+  if(!isG&&tab==='inbox'){
+    const ns=notifsFor(view,cur);
+    $('msgs').innerHTML=`<div class="legend"><span><span class="k gen">General</span> para toda la obra</span><span><span class="k rol">Cargo</span> para todos los de su cargo</span><span><span class="k per">Personal</span> solo para ${PEOPLE[view].nm}</span></div>`+
+      (ns.length?ns.map(n=>{const [c,l]=kind(n);return `<div class="n${n.s===cur?' new':''}"><span class="k ${c}">${l}</span><div><div class="tx">${n.t}</div><div class="hr">${STEPS[n.s-1].h} · Envía: ${n.o}</div></div></div>`}).join(''):'<div class="empty">Sin notificaciones.</div>');
+    $('msgs').scrollTop=0;
+  }else{
+    const ms=MSGS.filter(m=>m.v===view&&m.s<=cur);
+    const first=ms.findIndex(m=>m.s===cur);
+    $('msgs').innerHTML=ms.length?ms.map((m,i)=>`<div class="m ${m.k}${i===first?' new':''}"><div class="who">${m.k==='agent'?'Reagenda':m.w}</div>${m.f(cur)}</div>`).join(''):'<div class="empty">Todavía no hay mensajes con '+PEOPLE[view].nm+'.</div>';
+    const box=$('msgs'),n=box.querySelector('.new'); box.scrollTop=n?Math.max(0,n.offsetTop-12):box.scrollHeight;
+  }
+}
+function toast(html){ $('toastx').innerHTML=html; $('toast').hidden=false; }
+function go(n){ if(n<1||n>STEPS.length) return; cur=n; view=STEPS[n-1].v; tab='chat'; $('toast').hidden=true; render(); }
+$('prev').onclick=()=>go(cur-1); $('next').onclick=()=>go(cur+1);
+$('toastc').onclick=()=>{$('toast').hidden=true;};
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-alt]'); if(a) return toast(ALT[a.dataset.alt]);
+  const g=e.target.closest('[data-go]'); if(g) return go(+g.dataset.go);
+  const v=e.target.closest('[data-view]'); if(v){ view=v.dataset.view; tab='chat'; return render(); }
+  const t=e.target.closest('[data-tab]'); if(t){ tab=t.dataset.tab; render(); }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight') go(cur+1); if(e.key==='ArrowLeft') go(cur-1); if(e.key==='Escape') $('toast').hidden=true; });
+const q=new URLSearchParams(location.search), p=+q.get('paso');
+go(p>=1&&p<=STEPS.length?p:1);
+if(q.get('ver')){ view=q.get('ver'); tab=q.get('tab')||'chat'; render(); }
+</script>
+</body>
+</html>

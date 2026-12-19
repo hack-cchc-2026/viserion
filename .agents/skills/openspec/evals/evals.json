@@ -1,0 +1,29 @@
+{
+  "skill_name": "openspec",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "¿Qué falta en record-daily-progress? Revisa solo tasks.md.",
+      "expected_output": "Indica qué tareas siguen abiertas y sus dependencias sin modificar archivos.",
+      "files": [
+        "openspec/changes/record-daily-progress/tasks.md"
+      ],
+      "assertions": [
+        "Identifica 1.1 a 1.4 como pendientes en la copia inicial.",
+        "Reconoce que 1.2 depende de 1.1 y S1."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "¿Qué hace OpenSpec? Estoy fuera de un proyecto, solo quiero entenderlo.",
+      "expected_output": "Explica el ciclo con un ejemplo breve.",
+      "files": [
+
+      ],
+      "assertions": [
+        "Distingue cambios propuestos de especificaciones vigentes.",
+        "No inicializa un proyecto ni exige seleccionar un almacén."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "skill_name": "openspec-update-change",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "En record-daily-progress revisa el plan para contemplar correcciones del parte. Muéstrame primero el impacto.",
+      "expected_output": "Identifica qué artefactos y contratos deben revisarse antes de escribir.",
+      "files": [
+        "openspec/changes/record-daily-progress/design.md",
+        "openspec/changes/record-daily-progress/specs/progress-tracking/spec.md",
+        "openspec/changes/record-daily-progress/tasks.md",
+        "openspec/changes/record-daily-progress/proposal.md"
+      ],
+      "assertions": [
+        "Analiza el efecto sobre el cálculo acumulado y la deduplicación.",
+        "No toca el código ni escribe el borrador solicitado para revisión en los archivos."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Quiero refrescar las integraciones generadas con openspec update. ¿Es lo mismo que editar el plan? Solo responde.",
+      "expected_output": "Aclara la diferencia entre el comando y la revisión de un cambio.",
+      "files": [
+
+      ],
+      "assertions": [
+        "Identifica el objetivo de regenerar integraciones.",
+        "No ejecuta comandos de actualización ni revisa artefactos como si fueran el objeto del pedido."
+      ]
+    }
+  ]
+}

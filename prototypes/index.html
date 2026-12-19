@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reagenda · el pitch</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--bg:#141414;--panel:#1d1d1d;--line:#333;--txt:#ececec;--mut:#a3a3a3;--yel:#ffe600;--grn:#4ade80}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--yel)}
+main{max-width:980px;margin:0 auto;padding:0 24px 70px}
+/* Portada */
+.hero{text-align:center;padding:9vh 0 6vh}
+.hero h1{margin:0;font-size:52px;letter-spacing:-.02em}
+.hero p{font-size:22px;color:#cfcfcf;margin:14px auto 0;max-width:660px}
+.hero .cta{display:inline-block;margin-top:26px;background:var(--yel);color:#111;font-weight:700;text-decoration:none;padding:11px 20px;border-radius:8px}
+.hero small{display:block;margin-top:14px;color:#8f8f8f;font-size:14px}
+h2{font-size:26px;margin:56px 0 4px}
+.sub{color:var(--mut);margin:0 0 18px;font-size:16px}
+/* Guion */
+.step{display:grid;grid-template-columns:92px 1fr;gap:20px;padding:22px 0;border-top:1px solid var(--line)}
+.when{font-size:13px;color:var(--mut)}
+.when b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--yel);color:#111;font-size:19px;margin-bottom:6px}
+.step h3{margin:0 0 6px;font-size:21px}
+.say{margin:0;font-size:18px}
+.say::before{content:"“";color:var(--yel);font-weight:800}
+.say::after{content:"”";color:var(--yel);font-weight:800}
+.show{margin:8px 0 0;font-size:15px;color:var(--mut)}
+.show b{color:#d6d6d6}
+.demo{margin:10px 0 0;padding-left:20px;font-size:16px;color:#d6d6d6}
+.demo li{margin:3px 0}
+.live{color:var(--yel);font-weight:700}
+.btn{display:inline-block;margin-top:12px;border:1px solid var(--yel);color:var(--yel);font-weight:700;text-decoration:none;padding:7px 14px;border-radius:6px;font-size:15px}
+.btn:hover{background:var(--yel);color:#111}
+/* Tablas y tarjetas */
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:700;width:34%}
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px 16px;margin-top:8px}
+summary{cursor:pointer;font-weight:700;padding:11px 0}
+details p{margin:0 0 12px;color:#d6d6d6;font-size:16px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--yel);transform:translateY(-3px)}
+.card .n{font-size:13px;font-weight:800;color:var(--yel);letter-spacing:.06em}
+.card h3{margin:6px 0;font-size:20px}
+.card p{margin:0;color:#bdbdbd;font-size:15.5px;flex:1}
+.card .go{margin-top:14px;font-weight:700;color:var(--yel)}
+.bars div{display:grid;grid-template-columns:1fr 50px;gap:12px;align-items:center;margin:10px 0;font-size:16px}
+.bar{height:8px;background:#2a2a2a;border-radius:4px;margin-top:5px}
+.bar i{display:block;height:100%;background:var(--yel);border-radius:4px}
+.bars b{text-align:right}
+.todo{margin:0;padding-left:20px}
+.todo li{margin:5px 0}
+.foot{margin-top:50px;color:#8f8f8f;font-size:14px;text-align:center}
+@media (max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){.hero h1{font-size:38px}.step{grid-template-columns:1fr;gap:8px}.cards{grid-template-columns:1fr}td:first-child{width:auto}}
+.pvi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:8px}
+.pvi>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.pvi small{color:var(--yel);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+.pvi b{display:block;font-size:18px;margin:6px 0;line-height:1.25}.pvi p{margin:0;font-size:15px;color:#cfcfcf}
+.imp{margin-top:12px;border-collapse:collapse}.imp td{padding:6px 14px 6px 0;border:0;font-size:16px}.imp td:first-child b{color:var(--yel);font-size:22px;white-space:nowrap}
+@media(max-width:700px){.pvi{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav class="pnav" aria-label="Menú de Reagenda">
+<a class="brand" href="index.html">Reagenda</a>
+<div class="ptabs">
+<a class="here" aria-current="page" href="index.html">El pitch</a>
+<a href="reagenda-caso-cero.html"><b>0</b>Caso cero <em>pitch</em></a>
+<a href="reagenda-demo.html"><b>1</b>La demo</a>
+<a href="reagenda-chat.html"><b>2</b>Más casos</a>
+<a href="reagenda-inicio.html"><b>3</b>Cómo se instala</a>
+<a href="arquitectura.html"><b>4</b>Arquitectura</a>
+</div>
+</nav>
+
+<main>
+<div class="hero">
+  <h1>Reagenda</h1>
+  <p>Un agente que revisa cada día las partidas de una obra y verifica que los materiales estén disponibles en tiempo y forma. Cuando algo falla, avisa al responsable, sigue el problema hasta resolverlo y propone otra actividad para la cuadrilla, que el jefe de terreno aprueba.</p>
+  <a class="cta" href="reagenda-demo.html">Ver la demo del jurado →</a>
+  <small>Hack CChC 2026 · Track 2: agentes para la obra · equipo Viserion · "Reagenda" es un nombre propuesto</small>
+</div>
+
+<div class="pvi">
+  <div><small>El problema</small><b>La cuadrilla llega y el material no está.</b><p>La obra se entera ese mismo día, con la gente parada. La información para saberlo antes existía, pero nadie la cruzó a tiempo.</p></div>
+  <div><small>El valor</small><b>Reagenda lo sabe días antes y lo sigue hasta resolverlo.</b><p>Cruza cada mañana el plan de cada cuadrilla con las compras y la bodega. Avisa, pregunta, entiende la respuesta y propone otro trabajo.</p></div>
+  <div><small>El impacto</small><b>Nadie queda parado.</b><p>En el caso de la demo, el problema se sabe 4 días antes y la cuadrilla trabaja el viernes en otro piso. Las personas siguen decidiendo.</p></div>
+</div>
+
+<h2 id="pitch">El pitch, en 7 momentos</h2>
+<p class="sub">Guion de 5 minutos, el tiempo oficial de la presentación. Las preguntas del jurado van aparte.</p>
+
+<div class="step">
+  <div class="when"><b>1</b>0:00 – 0:30</div>
+  <div>
+    <h3>El problema</h3>
+    <p class="say">Viernes, 8 de la mañana. La cuadrilla de tabiques llega al piso 5 y faltan 50 planchas. Se pierde el día. Lo peor: el proveedor había avisado el lunes que mandaba 70 de 120. El dato existía. Nadie lo cruzó con el plan.</p>
+    <p class="show"><b>Se ve:</b> una sola imagen: la cuadrilla esperando y la fecha, viernes 8:00.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="when"><b>2</b>0:30 – 0:50</div>
+  <div>
+    <h3>La idea</h3>
+    <p class="say">Reagenda es un agente que revisa cada día las partidas de una obra y verifica que los materiales estén disponibles en tiempo y forma. Cuando algo falla, avisa al responsable, sigue el problema hasta resolverlo y propone otra actividad para la cuadrilla, que el jefe de terreno aprueba.</p>
+    <p class="show"><b>Se ve:</b> el nombre y esta frase.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="when"><b>3</b>0:50 – 3:20</div>
+  <div>
+    <h3>La demo en vivo</h3>
+    
+    <ol class="demo">
+      <li>Lunes 8:00: el agente revisa la semana. Hay 120 planchas compradas para los tabiques del jueves y el viernes, y el proveedor no ha confirmado cuándo llegan. Le pregunta.</li>
+      <li><span class="live">En vivo:</span> un integrante del equipo responde como proveedor, escribiendo en ese momento.</li>
+      <li>El agente entiende el mensaje y hace la cuenta: el jueves alcanza, el viernes faltan 50 planchas. Avisa al jefe de terreno y a bodega.</li>
+      <li>Propone que el viernes la cuadrilla arme la estructura metálica de los tabiques del piso 4: no usa planchas y los perfiles están en bodega. El jefe de terreno corrige («faltan los eléctricos») y el agente propone el piso 6.</li>
+      <li>El jefe de terreno aprueba y el subcontratista confirma por su cuadrilla. Recién ahí cambia el plan.</li>
+      <li>El agente arma un chat con terreno, bodega y el subcontratista: bodega sube los perfiles el jueves y la cuadrilla empieza el viernes a las 8:00.</li>
+      <li>El administrador de obra ve el registro de quién decidió qué y pausa al agente. Ya no se envía nada.</li>
+    </ol>
+    <a class="btn" href="reagenda-caso-cero.html">Ver estos 7 pasos en el caso cero →</a>
+    <a class="btn" href="reagenda-demo.html">Ver la demo completa, con tablero →</a>
+    <p class="show"><b>Se ve:</b> la aplicación, con el chat de cada persona. La respuesta del proveedor no está preparada: así se ve que el agente entiende un mensaje nuevo. Si alguien escribe «quizá el lunes», el agente pide aclaración y no cambia nada.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="when"><b>4</b>3:20 – 3:50</div>
+  <div>
+    <h3>El impacto</h3>
+    <p class="say">En números: el problema se supo el lunes y no el viernes, 4 días antes. Los 2 bloques que la cuadrilla iba a perder se trabajaron armando la estructura del piso 6. Terreno, bodega y el subcontratista quedaron con un solo acuerdo escrito. Y ningún cambio se hizo sin dos personas de acuerdo. Nadie quedó parado.</p>
+    <table class="imp">
+      <tr><td><b>4 días</b></td><td>de anticipación: el lunes y no el viernes</td></tr>
+            <tr><td><b>2 bloques</b></td><td>de cuadrilla recuperados: el viernes en la mañana y en la tarde</td></tr>
+      <tr><td><b>1 acuerdo</b></td><td>escrito entre terreno, bodega y el subcontratista: quién hace qué y a qué hora</td></tr>
+      <tr><td><b>0</b></td><td>cambios de plan sin la aprobación de dos personas</td></tr>
+    </table>
+    <p class="show">Son los números del caso de ejemplo, no de una obra real. Lo decimos así. Cuánto se ahorra se mide en un piloto.</p>
+    <p class="show"><b>Se ve:</b> los cuatro números de la tabla de abajo.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="when"><b>5</b>3:50 – 4:20</div>
+  <div>
+    <h3>Por qué se puede confiar</h3>
+    <p class="say">La inteligencia artificial solo lee y redacta mensajes. Las cuentas las hace un programa con pruebas. Ninguna cuadrilla se mueve sin dos personas de acuerdo: el jefe de terreno aprueba y el subcontratista confirma. El dueño es el administrador de obra, que lo puede pausar. El agente nunca compra.</p>
+    <p class="show"><b>Se ve:</b> la tabla de <a href="#preguntas">las 5 preguntas</a>.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="when"><b>6</b>4:20 – 4:35</div>
+  <div>
+    <h3>Lo que nos diferencia</h3>
+    <p class="say">Ya hay herramientas que siguen la orden de compra. Reagenda parte de la cuadrilla: dice desde qué hora queda sin material y qué puede hacer mientras tanto.</p>
+    <p class="show"><b>Se ve:</b> una comparación de dos líneas.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="when"><b>7</b>4:35 – 5:00</div>
+  <div>
+    <h3>El cierre</h3>
+    <p class="say">Hoy Reagenda cuida los materiales. Mañana, todo lo que una partida necesita para empezar: recursos, documentos y condiciones. Pedimos una obra para un piloto de dos semanas. Que ninguna cuadrilla llegue a un piso sin su material.</p>
+    <p class="show"><b>Se ve:</b> la última frase y el contacto del equipo.</p>
+  </div>
+</div>
+
+<h2 id="preguntas">Las 5 preguntas del agente</h2>
+<p class="sub">Son obligatorias en esta hackathon.</p>
+<table>
+  <tr><td>¿Quién es responsable del agente?</td><td>El administrador de obra: configura la obra, lo pausa y recibe lo que escala. El jefe de terreno decide los cambios de cuadrilla y carga el parte diario.</td></tr>
+  <tr><td>¿Cuándo actúa y con qué información?</td><td>Cada mañana y ante cada dato nuevo. Usa el plan por bloque horario, la cubicación, las órdenes de compra, las recepciones, el stock, las respuestas y los partes diarios.</td></tr>
+  <tr><td>¿Qué ejecuta solo?</td><td>Valida, calcula, avisa, pregunta, interpreta, recuerda y propone. Para cambiar el plan necesita la aprobación del jefe de terreno y la conformidad del subcontratista. Nunca emite ni aprueba órdenes, ni cambia materiales, ni completa el parte diario, ni da instrucciones a trabajadores de otra empresa.</td></tr>
+  <tr><td>¿Cómo se corrige o detiene?</td><td>Una corrección invalida la propuesta y el agente recalcula. También se puede rechazar, el subcontratista puede decir que no, y el administrador de obra puede pausarlo. En pausa no envía, no propone y no aplica nada.</td></tr>
+  <tr><td>¿Qué necesita en una empresa real?</td><td>Lectura del ERP (órdenes y recepciones), plan semanal por cuadrilla y bloque, cubicación por partida, parte diario, responsables con contacto y consentimiento, y una obra autorizada para medir.</td></tr>
+</table>
+
+<h2 id="real">Qué es real y qué es simulado en la demo</h2>
+<p class="sub">Lo decimos así en el pitch.</p>
+<table>
+  <tr><td>Funciona de verdad</td><td>La validación de datos, el cálculo bloque por bloque, la interpretación de las respuestas, los permisos por rol, la doble conformidad, el avance, el registro guardado y la pausa.</td></tr>
+  <tr><td>Simulado</td><td>El ERP es un archivo de ejemplo. El reloj diario es un botón. Las personas las interpreta el equipo. El chat es propio: ningún mensaje sale de la aplicación.</td></tr>
+  <tr><td>Si falla en vivo</td><td>Usamos el video de respaldo y lo decimos.</td></tr>
+</table>
+
+<h2 id="jurado">Preguntas difíciles del jurado</h2>
+<p class="sub">Toca una pregunta para ver cómo respondemos.</p>
+<details><summary>¿Esto no lo hace ya otra herramienta?</summary><p>Hay herramientas que piden confirmaciones al proveedor, que manejan las compras y que coordinan el plan. Reagenda no las reemplaza: lee el ERP y cruza lo que ya existe (cubicación, órdenes y guías) para avisar antes de que el problema llegue a terreno.</p></details>
+<details><summary>¿Y si el proveedor no responde?</summary><p>Eso ya es información. Mientras no confirme, la partida no queda en verde. Más adelante, el agente le recordará una vez y luego avisará al administrador de obra.</p></details>
+<details><summary>¿Y si el proveedor contesta algo ambiguo?</summary><p>El agente pide aclaración y no cambia nada de lo confirmado. Si nos lo piden, lo mostramos en vivo escribiendo «quizá el lunes».</p></details>
+<details><summary>¿Y si la IA entiende mal el mensaje?</summary><p>La IA solo redacta consultas y convierte texto libre en datos. Las cuentas, los permisos y las reglas los ejecuta código con pruebas. Una promesa nunca suma stock, y el plan no cambia sin dos personas que aprueban viendo el mensaje original.</p></details>
+<details><summary>¿Y si el subcontratista no quiere moverse?</summary><p>Nadie queda obligado. El agente le avisa al jefe de terreno y busca otra opción. La constructora no puede dar órdenes directas a trabajadores de otra empresa: por eso el agente pregunta y el subcontratista confirma.</p></details>
+<details><summary>¿Quién responde si se equivoca?</summary><p>El agente no toma decisiones con costo: solo propone. La responsabilidad queda en quien aprueba, con todo registrado.</p></details>
+<details><summary>¿Cuánto ahorra?</summary><p>No lo inventamos. Se mide en un piloto: días de cuadrilla parada antes y después. En la demo mostramos un ejemplo ficticio.</p></details>
+
+<h2 id="prototipos">Los prototipos</h2>
+<p class="sub">Maquetas para mostrar la idea. Todo es inventado y nada se guarda.</p>
+<a class="card" href="reagenda-caso-cero.html" style="margin-bottom:16px"><span class="n">0 · 2 MIN · EL CASO DEL PITCH</span><h3>Caso cero</h3><p>El caso más simple: faltan 50 planchas para el viernes. Un solo problema, cinco personas y nueve pasos en un chat.</p><span class="go">Abrir →</span></a>
+<div class="cards">
+  <a class="card" href="reagenda-demo.html"><span class="n">1 · 5 MIN</span><h3>La demo</h3><p>Lo que mostraremos en vivo: faltan planchas para el viernes. Empieza aquí.</p><span class="go">Abrir →</span></a>
+  <a class="card" href="reagenda-chat.html"><span class="n">2 · 5 MIN</span><h3>Más casos</h3><p>Otros problemas de obra que resuelve la misma idea, contados como chats.</p><span class="go">Abrir →</span></a>
+  <a class="card" href="reagenda-inicio.html"><span class="n">3 · 3 MIN</span><h3>Cómo se instala</h3><p>El primer día de Reagenda en una obra: qué datos pide y qué límites le ponen.</p><span class="go">Abrir →</span></a>
+  <a class="card" href="arquitectura.html"><span class="n">4 · 10 MIN</span><h3>Arquitectura</h3><p>Cómo funciona por dentro. Para el equipo técnico.</p><span class="go">Abrir →</span></a>
+</div>
+
+
+
+
+
+<h2>Cómo nos evalúan</h2>
+<p class="sub">La rúbrica de las bases. Lo que más pesa es que funcione.</p>
+<div class="bars">
+  <div><span>Avance construido y demo funcional<span class="bar"><i style="width:100%"></i></span></span><b>30%</b></div>
+  <div><span>Pertinencia y potencial de impacto<span class="bar"><i style="width:83%"></i></span></span><b>25%</b></div>
+  <div><span>Calidad de las decisiones técnicas<span class="bar"><i style="width:83%"></i></span></span><b>25%</b></div>
+  <div><span>Valor de uso y claridad de la presentación<span class="bar"><i style="width:67%"></i></span></span><b>20%</b></div>
+</div>
+
+<h2 id="falta">Qué falta para llegar al pitch</h2>
+<ul class="todo">
+  <li><b>Construir la demo real.</b> Hoy solo hay maquetas.</li>
+  <li><b>Confirmar los horarios</b> de los bloques de trabajo y la hora límite del parte diario.</li>
+  <li><b>Validar con el mentor</b> si en el ERP cada orden de compra queda unida a su partida.</li>
+</ul>
+
+<p class="foot">Personas, empresas, obras y cantidades de los ejemplos son inventadas.</p>
+</main>
+</body>
+</html>

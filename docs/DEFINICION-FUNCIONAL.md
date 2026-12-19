@@ -1,0 +1,1024 @@
+# Reagenda · Definición funcional consolidada
+
+**Estado:** decisiones D1–D8 ratificadas por el equipo el 19 de diciembre de 2026. **Track:** 2 · Agentes para la obra. **Archivo único:** todo cambio de alcance se registra aquí (ver [registro de cambios](#registro-de-cambios)).
+
+Este documento no reemplaza a OpenSpec. Lo normativo vive en [openspec/changes](../openspec/changes/) hasta que se verifique, y después en [openspec/specs](../openspec/specs/).
+
+Documentos hermanos, con los mismos nombres: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid), [asignaciones de trabajo por bloque horario](ASIGNACIONES-DE-TRABAJO.md) y [arquitectura](arquitectura/reagenda.md).
+
+**Cómo leer las marcas**
+
+| Marca | Significa | De dónde sale |
+|---|---|---|
+| **[V]** | Validado con una persona del rubro | [Mentoría 1](investigacion/14-mentoria-reagenda-y-eett.md), [mentoría 2](mentorias/ricardo-bifanni-19dic-mentoria-2.md), [apuntes del 19](mentorias/ricardo-19dic-10am.md), [entrevista](investigacion/10-entrevista-y-validacion-de-campo.md) |
+| **[D]** | Decidido por el equipo | Sección 0 |
+| **[H]** | Hipótesis del equipo, sin validar en terreno | [Propuesta](investigacion/propuestas/reagenda.md), [cambio vigente](../openspec/changes/coordinate-material-shortage/proposal.md) |
+| **[R]** | Recomendación de este documento, pendiente de acuerdo | Síntesis |
+
+Lo validado viene de pocas personas. Orienta el diseño, no prueba frecuencia, ahorro ni disposición a pagar.
+
+---
+
+## 0. Decisiones del equipo
+
+Ratificadas el 19 de diciembre de 2026. Cierran las contradicciones que había entre documentos.
+
+| # | Decisión [D] | Qué cambia |
+|---|---|---|
+| D1 | El **administrador de obra** es el dueño del agente: configura, pausa y recibe lo que escala. El **jefe de terreno** decide la secuencia y el cambio de cuadrilla. | Deja de valer «el dueño es el jefe de terreno» de [JURADO](equipo-hackathon/JURADO.md). |
+| D2 | La **partida** es la unidad que se ve y se sigue durante toda la obra: su avance, sus ejecuciones y sus restricciones. El cálculo se hace por **asignación de trabajo de bloque horario**. El **jefe de terreno carga el parte diario** en vivo. | Modelo de dominio nuevo (ver [diagrama](diagrama-division-trabajo.mermaid)). El avance entra al P0. |
+| D3 | Entra al P0 una regla nueva: partida próxima sin OC → aviso a abastecimiento. Lo demás que pidió el mentor queda en P1 y P2. | Slice S2. |
+| D4 | El desarrollo se divide por **slices funcionales**. Cada slice tiene un dueño que lo construye de punta a punta. Los [roles](equipo-hackathon/ROLES.md) son **champions**: dan seguimiento a un tema transversal, no reparten el código por capas. | Secciones 9, 11 y 16. |
+| D5 | Canal: **bandejas internas por rol** y una **interfaz de chat propia**. No se usa Telegram. El prototipo es [reagenda-chat.html](../prototypes/reagenda-chat.html). | Arquitectura y demo. |
+| D6 | Persistencia con **SQLite y Prisma**. Deja abierta la migración a Postgres, que no entra en la demo. | Arquitectura. No hay estado solo en memoria. |
+| D7 | El equipo eligió el **Track 2 · Agentes para la obra**. | Foco, usuario, problema y pitch (sección 3). |
+| D8 | Hay OC de la constructora y OC del subcontratista. **La OC del subcontratista no se controla.** Sí se controla que su capataz o responsable **avise a tiempo al jefe de bodega** para recibir el material en la bodega de la obra. Entra al P0. | Regla RN6, slice S6. |
+
+**Puntos por confirmar.** Son valores de partida propuestos [R]. No bloquean el inicio, pero alguien del equipo debe confirmarlos antes de la primera integración.
+
+| # | Punto | Valor de partida | Confirma |
+|---|---|---|---|
+| P1 | Bloques de una jornada | 08:00–12:00 y 13:00–17:00 | Vichi |
+| P2 | Cuándo cuenta una recepción de la que solo se sabe el día | Desde la jornada siguiente | Vichi |
+| P3 | Con cuánta anticipación debe llegar el aviso de recepción del subcontratista | 2 días antes del primer bloque que usa el material | Vichi |
+| P4 | Hora límite para cargar el parte diario | Fin de la jornada, 18:00 | Vichi |
+| P5 | Lugar del **jefe de obra**: aparece en los perfiles de la sección 4 y no en la tabla de usuarios | Sin función en el MVP | Vichi |
+| P6 | Si Vichi construye un slice | No; acepta cada slice y prepara el pitch | Vichi |
+
+**Vacío detectado.** El prompt original menciona un documento de «actores y flujos de usuario» que no está en el repositorio. Este análisis usa la lista de 14 flujos del [prompt](prompts/flujos-usuarios.md), la mentoría 2 y la sección 4.
+
+---
+
+## 1. Resumen ejecutivo
+
+- **Qué es.** Un agente para la obra. Revisa cada día las partidas próximas y comprueba, bloque por bloque, si cada cuadrilla tendrá material para trabajar.
+- **Qué hace cuando algo falta.** Identifica al responsable, le pregunta o le avisa, entiende la respuesta, recalcula y, si no hay solución a tiempo, propone otra actividad para la cuadrilla.
+- **Qué sigue.** El avance de cada partida, con el parte diario que carga el jefe de terreno.
+- **Qué no hace.** No compra, no aprueba órdenes, no cambia materiales y no modifica el plan sin dos conformidades humanas.
+- **Para quién.** El equipo de obra: administrador (dueño), jefe de terreno (decide y reporta) y jefe de bodega (recibe). Segmento: constructoras de vivienda en obra urbana [V].
+- **MVP.** Cinco flujos, ocho slices, un solo caso de demostración, datos sintéticos. El P0 creció con las decisiones D2 y D8: el presupuesto de 10 horas queda justo (ver sección 9).
+
+## 2. Definición del producto por slices funcionales
+
+Un slice es una parte del producto que se puede mostrar funcionando de punta a punta. Cada uno tiene un dueño [D4]. El detalle está en la [sección 16](#16-slices-funcionales-del-producto).
+
+| Slice | Qué ve el usuario | Prioridad |
+|---|---|---|
+| S0 Modelo y datos | La obra de ejemplo cargada y guardada, con versión y origen | P0 |
+| S1 Tablero de partidas | Cada partida con su avance y su estado; qué cuadrilla queda sin material y en qué bloque | P0 |
+| S2 OC preventiva | Aviso a abastecimiento cuando una partida próxima no tiene OC | P0 |
+| S3 Consulta al proveedor | Pregunta por chat, respuesta libre entendida, faltante recalculado | P0 |
+| S4 Propuesta y doble conformidad | Alternativa para la cuadrilla, corrección, aprobación y confirmación | P0 |
+| S5 Registro y pausa | Historia de la partida y botón para detener al agente | P0 |
+| S6 Aviso de recepción del subcontratista | El agente pide el aviso al subcontratista y se lo pasa al jefe de bodega | P0 |
+| S7 Parte diario y avance | El jefe de terreno carga lo ejecutado; cambia el avance de la partida | P0 |
+| S8 Guía contra OC | Aviso cuando lo recibido no coincide con lo comprometido | P1 |
+| S9 Avisos al prevencionista | El prevencionista sabe qué carga llega y a qué hora | P1 |
+| S10 Documentos de obra | Lectura de EETT y cubicación con revisión humana | P2 |
+| S11 Cambio de diseño | Recalcula qué cubren las OC cuando cambia un plano | P2 |
+| S12 Cierre y residuos | Recepción de partida, mermas y retiro de residuos | P2 |
+
+## 3. Problema y propuesta de valor
+
+| | Hoy | Con Reagenda |
+|---|---|---|
+| **Problema principal** | El equipo de obra no sabe con certeza si una partida podrá ejecutarse el día programado. Se entera cuando el material no llegó y la cuadrilla ya está parada [V]. | Lo sabe con días de anticipación, por partida, cuadrilla y bloque horario. |
+| **Por qué pasa** | La información está repartida: plan semanal, cubicación, OC, guías de despacho, bodega y avance. Nadie la cruza a diario [V]. | El agente la cruza cada mañana y ante cada dato nuevo. |
+| **Cómo se resuelve hoy** | Llamadas de urgencia al proveedor y a la cuadrilla [V]. | El agente pregunta antes y deja la respuesta registrada. |
+| **Qué se pierde** | Jornadas de cuadrilla y plazo de la partida [H]. Sin medir. | Se propone otra actividad viable antes de perder la jornada. |
+| **Objetivo del agente** | — | Que cada partida próxima tenga confirmado lo que necesita, o un responsable trabajando en lo que falta. |
+| **Propuesta de valor** | — | Menos cuadrillas paradas, cada restricción con dueño y fecha, y el avance de cada partida al día. |
+
+### Encaje con el Track 2 · Agentes para la obra
+
+**Referencia.** Ficha de [bases v4](investigacion/01-bases-y-estrategia.md) del 17 de diciembre. El PDF oficial no está en el repositorio. El texto del track se toma de la revisión del [encaje](investigacion/12-encaje-track-reagenda.md), que cita las pp. 15–16: el Track 2 cubre planificación, avance, cuadrillas, calidad, seguridad y bodega, y nombra como ejemplos el seguimiento de restricciones y la anticipación de faltantes.
+
+| Ámbito del Track 2 | Qué hace Reagenda | Slice |
+|---|---|---|
+| **Anticipar faltantes** (ejemplo de las bases) | Calcula por bloque horario qué cuadrilla queda sin material y desde cuándo | S1, S3 |
+| **Seguir restricciones hasta liberarlas** (ejemplo de las bases) | Abre cada restricción, la lleva a su responsable y la sigue hasta cerrarla | S2, S3, S6 |
+| **Planificación** | Vigila las partidas de la ventana próxima contra el plan semanal | S1 |
+| **Cuadrillas** | Propone otro frente para la cuadrilla y espera las dos conformidades | S4 |
+| **Avance** | Parte diario y avance físico por partida | S7 |
+| **Bodega** | Stock, recepciones y aviso previo de lo que llega | S6, S8 |
+| **Seguridad** | Aviso anticipado de cargas al prevencionista | S9 (P1) |
+| **Calidad** | No se cubre. Un cambio de material se deriva a ITO y proyectista | Fuera |
+
+**Lo que parece del Track 3 y cómo se lee desde la obra.** Las OC, el proveedor y abastecimiento aparecen en el producto, pero como **datos de entrada y canales de coordinación**. El resultado siempre es una decisión de ejecución en terreno: qué cuadrilla trabaja dónde y cuándo.
+
+| Elemento | Lectura de cadena de valor (Track 3) | Lectura de obra (Track 2), que es la nuestra |
+|---|---|---|
+| Orden de compra | Gestionar la compra | Saber si el material estará para el bloque en que se necesita |
+| Proveedor | Relación comercial | Levantar una restricción de la partida |
+| Abastecimiento | Proceso de compras | Responsable de una restricción que frena a terreno |
+| Subcontratista | Contrato y pago | Cuadrilla que ejecuta y aviso de recepción a bodega |
+
+Reagenda no toca contratos, pagos, estados de pago ni financiamiento.
+
+**Frase para el pitch.** «Reagenda es un agente para la obra: anticipa qué cuadrilla quedará sin material, sigue cada restricción hasta liberarla y propone otra actividad, que el jefe de terreno aprueba».
+
+**Revisión frente a la rúbrica** (pesos de la ficha v4; hoy no hay producto construido en este repositorio).
+
+| Criterio | Peso | Estado | Qué falta observar |
+|---|---|---|---|
+| Avance construido / demo funcional | 30 % | **Solo propuesto.** Los prototipos son maquetas | El caso de la sección 10 corriendo con una respuesta nueva, en el repositorio asignado |
+| Pertinencia | 25 % | **Alineado en diseño** con dos ejemplos expresos del Track 2 | Mostrar al equipo de obra como usuario, no a compras |
+| Decisiones técnicas | 25 % | **Solo propuesto** | Defender IA para texto y código para cuentas; mostrar un caso bloqueado |
+| Valor de uso y presentación | 20 % | **Solo propuesto** | Responder las cinco preguntas con acciones visibles |
+
+## 4. Matriz de usuarios y responsabilidades
+
+### Responsabilidades en obra y participación en Reagenda
+
+Las necesidades y observaciones de mentoría describen el trabajo en obra. La última columna conserva el alcance propuesto para Reagenda. **Usa** indica operación directa y **recibe** indica avisos o preguntas. Las responsabilidades pueden variar según la obra y el contrato.
+
+| Usuario | Necesidad principal | Observaciones del mentor | Participación en Reagenda |
+|---|---|---|---|
+| **Administrador de obra** | Tener certeza de que las partidas podrán ejecutarse. | Aprueba y valida documentos. | Usa (P0). Es dueño del agente, configura la obra, pausa el agente y recibe los casos escalados. |
+| **Jefe de terreno** | Saber qué actividades puede ejecutar y cuáles están bloqueadas. | Analiza y evalúa los avances. | Usa (P0). Corrige, aprueba o rechaza cambios de frente. Carga el parte diario al cierre de cada jornada. |
+| **Planificador (equipo de planificación)** | Anticipar restricciones de las próximas semanas. | El equipo reúne al jefe de terreno, al administrador de obra y a adquisiciones. | Aporta el plan semanal vigente. |
+| **Compras (adquisiciones o abastecimiento)** | Gestionar el abastecimiento y los compromisos de proveedores. | Emite las órdenes de compra (OC). | Recibe (P0) avisos de OC faltantes. |
+| **Jefe de bodega** | Controlar las recepciones y la disponibilidad de materiales. | Debe recibir del proveedor la información de cada entrega. | Recibe (P0) el aviso de recepción de las compras del subcontratista. Aporta datos de stock en P0. En P1 registra cada recepción según la guía de despacho. |
+| **Oficina técnica** | Verificar el cumplimiento de las especificaciones técnicas y las cubicaciones. | El equipo valida la calidad de las compras. | En P2 se propone que revise los datos extraídos de documentos. Falta confirmar esa función. |
+| **Proveedor** | Confirmar compromisos de entrega por mensajería. | — | Recibe (P0) consultas sobre líneas de OC y responde con cantidad y fecha en texto libre, sin operar el sistema. |
+| **Subcontratista / capataz** | Confirmar la disponibilidad de recursos y el cumplimiento de las partidas. | Recibe las instrucciones del jefe de terreno. | Recibe (P0) propuestas de cambio de frente. La empresa subcontratista confirma o rechaza el cambio para su cuadrilla (RN13). Cuando compra su propio material, avisa (P0) cantidad, fecha y hora de llegada para que bodega lo reciba (RN6). |
+| **Prevencionista de riesgos** | Identificar restricciones de seguridad, acceso o simultaneidad de actividades. | Debe estar siempre informado de las recepciones de materiales y vela por la meta de cero accidentes. | En P1 recibe aviso anticipado de cada recepción, con la carga y la hora prevista. |
+
+Otros actores del alcance original mantienen sus responsabilidades. La ITO y el proyectista evalúan y aprueban cambios de material fuera del sistema. El responsable de residuos recibe avisos de retiro en P2.
+
+### Matriz comparativa de roles en obra (6 perfiles de usuario)
+
+Estos perfiles orientan el diseño de la experiencia de usuario [H]. El jefe de obra coordina fases e hitos, mientras que el jefe de terreno verifica qué frentes están listos para la semana. El perfil del capataz describe la ejecución por turno.
+
+| Rol | Horizonte principal | Foco central | Fricción clave de la experiencia de usuario |
+|---|---|---|---|
+| **Administrador de obra** | Trimestral y cierre mensual | Margen, contratos, caja y relación con el mandante y la inspección técnica de obra (ITO) | Los datos llegan tarde y cuesta conciliar el avance físico con la contabilidad. |
+| **Jefe de obra** | Mensual y por fases | Hitos, coordinación de especialidades y planificación colaborativa desde los hitos (*pull planning*) | Cuesta rastrear los cambios y detectar cuellos de botella. |
+| **Oficina técnica** | Semanas a meses | Planos, modelos BIM/IFC, solicitudes de información (RFI) y compras | Debe ingresar los mismos datos dos veces y quedan restricciones sin liberar. |
+| **Jefe de terreno** | Semanal y planificación anticipada (*lookahead*) | Porcentaje de plan cumplido (PPC), frentes listos y subcontratos | Se asumen compromisos con restricciones pendientes y las causas de no cumplimiento (CNC) son poco claras. |
+| **Prevencionista de riesgos** | Continuo, en prevención y auditoría | Seguridad y salud ocupacional (SSO), permisos, comité paritario de higiene y seguridad (CPHS) y paralizaciones | Se duplican registros y se incorpora al prevencionista demasiado tarde. |
+| **Capataz** | Diario y por turno | Cuadrilla, rendimiento y ejecución sin retrabajo | Recibe instrucciones ambiguas y tiene poca conectividad en terreno. |
+
+**Qué toma el diseño de estos perfiles.** Cada rol ve su propio horizonte: el administrador ve el avance por partida y lo que escaló; el jefe de terreno ve la semana, bloque por bloque; el capataz o subcontratista recibe una pregunta concreta por chat, sin pantallas que aprender.
+
+## 5. Mapa general de flujos
+
+Catorce flujos originales quedan en cinco flujos base, dos de evolución y uno transversal. El orden es el ciclo de vida de la obra.
+
+```mermaid
+flowchart LR
+  F1["F1 · Preparar la obra"] --> F2["F2 · Vigilar partidas"]
+  F2 -->|"falta algo"| F3["F3 · Levantar restricciones"]
+  F3 -->|"resuelta"| F2
+  F3 -->|"no llega a tiempo"| F4["F4 · Reprogramar con aprobación"]
+  F4 -->|"plan nuevo"| F2
+  F5["F5 · Registrar el avance"] -->|"parte diario"| F2
+  F6["F6 · Cambio de diseño · P2"] -.->|"documento nuevo"| F1
+  F5 -.->|"partida terminada"| F7["F7 · Cierre y residuos · P2"]
+  T1["T1 · Control y registro"] -.- F1
+  T1 -.- F2
+  T1 -.- F3
+  T1 -.- F4
+  T1 -.- F5
+```
+
+| Flujo | Tipo | Una línea |
+|---|---|---|
+| F1 Preparar la obra | Base | Cargar la obra y dejar los datos confiables |
+| F2 Vigilar partidas | Base | Cruzar todo cada día y marcar qué partida y qué cuadrilla están en riesgo |
+| F3 Levantar restricciones | Base | Llevar cada faltante a su responsable y seguirlo hasta cerrarlo |
+| F4 Reprogramar con aprobación | Base | Si no se resuelve a tiempo, proponer otra actividad y esperar las conformidades |
+| F5 Registrar el avance | Base | El jefe de terreno carga el parte diario y la partida actualiza su avance |
+| F6 Cambio de diseño | Subflujo de F1 → F2 | Un plano nuevo vuelve a disparar la carga y la revisión |
+| F7 Cierre y residuos | Independiente, futuro | Recepción de la partida y visibilidad de residuos |
+| T1 Control y registro | Transversal | Pausa, corrección y registro en todos los flujos |
+
+## 6. Flujos funcionales consolidados
+
+### F1 · Preparar la obra
+
+| Campo | Contenido |
+|---|---|
+| **Objetivo** | Tener una versión de la obra con datos enlazados y de origen conocido. |
+| **Actor principal** | Administrador de obra |
+| **Actores secundarios** | Planificación, abastecimiento, bodega (aportan datos) |
+| **Evento que lo activa** | Obra nueva, o llega una versión nueva de un dato |
+| **Información requerida** | Etapas y partidas con cantidad total y unidad; actividades por frente; asignaciones de trabajo (cuadrilla, fecha, bloque, cantidad); requerimientos (material, consumo por unidad, quién suministra); OC y sus líneas con estado; recepciones; stock y reservas; responsables; días de anticipación |
+| **Acciones autónomas** | Validar, enlazar, marcar dudas, conservar la versión anterior si falla |
+| **Decisión humana** | Confirmar la versión; resolver datos en conflicto |
+| **Excepciones** | Referencia a otra obra, unidad sin conversión, stock vacío (es desconocido, no cero), dos fuentes que discrepan |
+| **Resultado** | Versión de obra numerada, guardada y lista para calcular |
+| **Prioridad** | P0 con archivos CSV sintéticos. Configuración editable en P1. Lectura de EETT y planos en P2 |
+
+1. El administrador carga los datos de la obra.
+2. El agente comprueba que cada dato pertenezca a la misma obra y que las unidades sean compatibles.
+3. El agente muestra las filas con problema y su motivo.
+4. El administrador corrige o confirma.
+5. El agente publica la versión con origen y fecha de cada dato.
+
+```mermaid
+flowchart TD
+  A["Administrador carga datos"] --> B{"¿Datos coherentes?"}
+  B -->|"sí"| C["Versión publicada con origen y fecha"]
+  B -->|"no"| D["Agente muestra la fila y el motivo"]
+  D --> E["Se conserva la versión anterior"]
+  E --> A
+  C --> F["Habilita F2"]
+```
+
+### F2 · Vigilar partidas
+
+| Campo | Contenido |
+|---|---|
+| **Objetivo** | Saber, por cada partida próxima, si cada asignación tendrá material al empezar su bloque. |
+| **Actor principal** | Agente |
+| **Actores secundarios** | Administrador y jefe de terreno (leen el tablero) |
+| **Evento que lo activa** | Revisión diaria, botón «revisar ahora», o cualquier dato nuevo (respuesta, aviso, recepción, parte diario, corrección) |
+| **Información requerida** | Versión de obra vigente de F1 y avance de F5 |
+| **Acciones autónomas** | Calcular cobertura por bloque, clasificar la partida, abrir una restricción con su tipo |
+| **Decisión humana** | Ninguna. Solo lectura |
+| **Excepciones** | Dato desconocido o en conflicto: la partida queda «por verificar», nunca en verde |
+| **Resultado** | Tablero por partida con avance y estado, y lista de restricciones abiertas |
+| **Prioridad** | P0 |
+
+1. El agente toma las partidas con asignaciones dentro de la ventana de anticipación.
+2. Por cada requerimiento mira quién suministra.
+3. **Si suministra la constructora:** compara lo cubicado con lo que tiene OC. Si falta OC, abre una restricción.
+4. **Si suministra el subcontratista:** no mira su OC. Comprueba que exista un aviso de recepción a bodega dentro del plazo. Si no existe, abre una restricción.
+5. Recorre las asignaciones por orden de inicio de bloque. A cada una le asigna stock libre y recepciones ya llegadas a esa hora.
+6. Marca cada partida: **verde** (cubierta), **amarillo** (cubierta solo con promesas, o por verificar), **rojo** (alguna asignación sin material).
+7. Muestra el motivo: cuadrilla, frente, bloque y cantidad que falta, con la evidencia usada.
+
+```mermaid
+flowchart TD
+  A["Revisión diaria o dato nuevo"] --> B["Asignaciones dentro de la ventana"]
+  B --> C{"¿Quién suministra?"}
+  C -->|"subcontratista"| D{"¿Aviso de recepción a bodega a tiempo?"}
+  D -->|"no"| R3["Restricción: sin aviso de recepción"]
+  D -->|"sí"| G
+  C -->|"constructora"| E{"¿OC cubre lo cubicado?"}
+  E -->|"no"| R1["Restricción: sin OC"]
+  E -->|"sí"| G{"¿Hay material al inicio de cada bloque?"}
+  G -->|"sí, ya en bodega"| V["Verde"]
+  G -->|"solo con promesas o falta un dato"| Y["Amarillo"]
+  G -->|"no"| R2["Rojo · restricción: faltante por bloque"]
+  R1 --> F3["F3"]
+  R2 --> F3
+  R3 --> F3
+  Y --> F3
+```
+
+### F3 · Levantar restricciones
+
+Una **restricción** es algo que impide ejecutar la partida en su fecha. Cada tipo tiene un responsable. El agente no decide a quién avisar: lo dice esta tabla.
+
+| Restricción | Va a | Qué hace el agente solo | Prioridad |
+|---|---|---|---|
+| Partida próxima sin OC (suministra la constructora) | Abastecimiento | Avisa con partida, material, cantidad y fecha límite | P0 |
+| OC sin despacho confirmado para el bloque | Proveedor | Pregunta cantidad, fecha y hora | P0 |
+| Sin aviso de recepción a bodega (suministra el subcontratista) | Capataz o responsable del subcontratista | Le pide cantidad, fecha y hora de llegada. Con la respuesta, avisa al jefe de bodega | P0 |
+| Respuesta ambigua | El mismo responsable | Pide aclaración | P0 |
+| No se sabe quién suministra | Administrador | Pide el dato; no contacta a terceros | P0 |
+| OC emitida sin aprobar | Administrador | Avisa | P1 |
+| Guía no coincide con OC o compromiso | Proveedor y abastecimiento | Avisa la diferencia y recalcula | P1 |
+| Stock desconocido o en conflicto | Jefe de bodega | Pide verificación | P1 |
+| Cada recepción próxima | Prevencionista de riesgos | Le comunica qué carga llega y cuándo | P1 |
+| Sin respuesta en el plazo | Dueño del agente | Recuerda una vez y luego escala | P1 |
+
+| Campo | Contenido |
+|---|---|
+| **Objetivo** | Que cada restricción tenga responsable, respuesta y cierre antes del bloque en que se necesita el material. |
+| **Actor principal** | Agente |
+| **Actores secundarios** | Abastecimiento, proveedor, subcontratista, jefe de bodega |
+| **Evento que lo activa** | F2 abre una restricción, o llega una respuesta |
+| **Información requerida** | Restricción, responsable, línea de OC o requerimiento, primer bloque que necesita el material |
+| **Acciones autónomas** | Redactar y enviar por chat una consulta por línea y revisión; interpretar la respuesta; guardar el texto original; avisar a bodega; recalcular (vuelve a F2) |
+| **Decisión humana** | Ninguna para preguntar o avisar. Sí para todo lo que cambie el plan (F4) |
+| **Excepciones** | Mensaje repetido o más viejo que el vigente; cantidad mayor que el saldo; remitente sin permiso |
+| **Resultado** | Restricción resuelta, o faltante confirmado que pasa a F4 |
+| **Prioridad** | P0 para las cinco primeras filas |
+
+1. El agente identifica el tipo de restricción y su responsable.
+2. Le envía por chat una sola consulta o aviso con partida, material, cantidad y fecha.
+3. El responsable contesta en texto libre.
+4. El agente convierte la respuesta en tramos de cantidad, fecha y hora, y guarda el mensaje original.
+5. Si la respuesta es ambigua, pide aclaración y no cambia nada.
+6. Si la respuesta es un aviso de recepción del subcontratista, el agente se lo comunica al jefe de bodega.
+7. El motor recalcula. Una promesa no aumenta el stock.
+8. Si todas las asignaciones quedan cubiertas, la restricción se cierra. Si no, pasa a F4.
+
+```mermaid
+sequenceDiagram
+  participant AG as Agente
+  participant RE as Responsable
+  participant MO as Motor de reglas
+  participant BO as Jefe de bodega
+  AG->>RE: Consulta única por chat (partida, material, cantidad, fecha)
+  RE-->>AG: Respuesta en texto libre
+  AG->>AG: Interpreta con IA y guarda el original
+  alt Respuesta ambigua
+    AG->>RE: Pide aclaración
+  else Respuesta clara
+    opt Es un aviso de recepción del subcontratista
+      AG->>BO: Qué llega, cuánto, qué día y a qué hora
+    end
+    AG->>MO: Tramos de cantidad, fecha y hora
+    MO-->>AG: Cobertura por bloque recalculada
+    alt Asignaciones cubiertas
+      AG->>AG: Cierra la restricción
+    else Sigue faltando
+      AG->>AG: Pasa a F4
+    end
+  end
+```
+
+### F4 · Reprogramar con aprobación
+
+| Campo | Contenido |
+|---|---|
+| **Objetivo** | Que la cuadrilla tenga otra actividad viable si su asignación no tendrá material. |
+| **Actor principal** | Jefe de terreno |
+| **Actores secundarios** | Subcontratista (confirma), administrador (recibe si escala) |
+| **Evento que lo activa** | F3 confirma un faltante que no se resuelve antes del bloque |
+| **Información requerida** | Frentes con su liberación y predecesoras, material libre por frente, especialidad y disponibilidad de la cuadrilla |
+| **Acciones autónomas** | Buscar alternativas que cumplan todos los controles; explicar por qué descarta las demás; recalcular tras una corrección |
+| **Decisión humana** | Jefe de terreno corrige, aprueba o rechaza. Subcontratista confirma o declina |
+| **Excepciones** | Ningún frente viable; los datos cambian antes de confirmar; rol sin permiso; confirmación repetida |
+| **Resultado** | Plan con versión nueva (asignaciones cambiadas, reserva y avisos), o plan intacto con el motivo registrado |
+| **Prioridad** | P0 |
+
+1. El agente muestra el faltante: partida, cuadrilla, bloque y cantidad.
+2. Propone frentes de la misma especialidad, con material libre y liberados.
+3. El jefe de terreno corrige un dato, rechaza o aprueba.
+4. Si corrige, la propuesta anterior se invalida y el agente recalcula.
+5. Si aprueba, el agente pide la conformidad al subcontratista por chat. El plan sigue igual.
+6. Si el subcontratista confirma y los datos no cambiaron, se crean las asignaciones nuevas, la reserva y los avisos.
+7. Si declina o los datos cambiaron, el plan se conserva y el jefe de terreno es informado.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Propuesta
+  Propuesta --> Propuesta: Jefe de terreno corrige y el agente recalcula
+  Propuesta --> Cerrada: Rechaza con motivo
+  Propuesta --> EsperaConformidad: Aprueba
+  EsperaConformidad --> Aplicada: Subcontratista confirma y datos vigentes
+  EsperaConformidad --> Propuesta: Datos cambiaron
+  EsperaConformidad --> Cerrada: Subcontratista declina
+  Aplicada --> [*]
+  Cerrada --> [*]
+```
+
+### F5 · Registrar el avance
+
+| Campo | Contenido |
+|---|---|
+| **Objetivo** | Que cada partida muestre su avance real y que el cálculo de materiales use lo que de verdad se ejecutó. |
+| **Actor principal** | Jefe de terreno. Es su responsabilidad cargar el parte diario [D2] |
+| **Actores secundarios** | Administrador (lee el avance), capataz (informa lo ejecutado, fuera del sistema) |
+| **Evento que lo activa** | Cierre de la jornada |
+| **Información requerida** | Asignaciones de la jornada; por cada una, cantidad ejecutada y horas hombre |
+| **Acciones autónomas** | Preparar el parte con las asignaciones del día; recordar al jefe de terreno si no lo cargó; calcular avance y desviación; recalcular el consumo previsto (vuelve a F2) |
+| **Decisión humana** | Los datos del parte son del jefe de terreno. El agente nunca los inventa ni los completa |
+| **Excepciones** | Parte sin cargar (avance desconocido, no cero); cantidad ejecutada mayor que el saldo de la partida; corrección de un parte ya cargado (crea una revisión) |
+| **Resultado** | Avance físico de la partida actualizado, desviación visible y proyección de material recalculada |
+| **Prioridad** | P0 |
+
+1. Al cierre de la jornada, el agente muestra al jefe de terreno las asignaciones del día con su cantidad programada.
+2. El jefe de terreno anota lo ejecutado en cada una y las horas hombre.
+3. El agente calcula el avance físico de la partida: ejecutado acumulado ÷ cantidad total.
+4. Calcula la desviación: ejecutado acumulado − programado acumulado.
+5. Lo no ejecutado queda como saldo pendiente. El agente lo muestra; no cambia el plan por su cuenta.
+6. El agente recalcula el consumo previsto y vuelve a F2.
+7. Si a la hora límite no hay parte, el agente se lo recuerda al jefe de terreno y marca el avance del día como desconocido.
+
+```mermaid
+flowchart TD
+  A["Cierre de la jornada"] --> B["Agente muestra las asignaciones del día"]
+  B --> C{"¿Jefe de terreno cargó el parte?"}
+  C -->|"sí"| D["Avance = ejecutado ÷ cantidad total"]
+  D --> E["Desviación = ejecutado − programado"]
+  E --> F["Saldo pendiente visible; el plan no cambia solo"]
+  F --> G["Recalcula consumo y vuelve a F2"]
+  C -->|"no, a la hora límite"| H["Agente recuerda al jefe de terreno"]
+  H --> I["Avance del día: desconocido, no cero"]
+```
+
+### T1 · Control y registro (transversal)
+
+No es un flujo aparte: son tres garantías que se cumplen dentro de F1 a F5.
+
+| Garantía | Cómo se ve | Prioridad |
+|---|---|---|
+| **Pausa** | El administrador detiene al agente. En pausa no envía, no propone y no aplica nada | P0 |
+| **Corrección** | Cualquier dato corregido queda con autor y crea una revisión nueva; la propuesta anterior deja de valer | P0 |
+| **Registro** | Por partida: respuesta original, cálculo, propuestas, decisiones y partes diarios, con actor, hora, motivo y versión. Queda guardado en la base de datos | P0 |
+
+### F6 y F7 · Evolución (P2)
+
+| Flujo | Qué haría | Por qué se posterga |
+|---|---|---|
+| **F6 Cambio de diseño** | Un plano o EETT nuevo cambia la cubicación; el agente muestra qué cubren las OC actuales y qué falta comprar [V] | Necesita leer documentos y comparar versiones. Además corresponde más al Track 1 |
+| **F7 Cierre y residuos** | Registrar la recepción de la partida; estimar residuos por consumo; avisar el retiro al responsable [V] | No ayuda a ejecutar la partida a tiempo. Las obligaciones de la Ley REP por actor están sin validar |
+
+## 7. Matriz de autonomía del agente
+
+Guía para arquitectura y desarrollo: cada acción cae en una sola columna.
+
+| Acción | Solo | Con aprobación | Nunca |
+|---|:-:|:-:|:-:|
+| Validar y enlazar datos | ✔ | | |
+| Calcular cobertura por bloque y marcar partidas | ✔ | | |
+| Avisar a abastecimiento que falta una OC | ✔ | | |
+| Preguntar a un proveedor por un despacho | ✔ | | |
+| Pedir al subcontratista su aviso de recepción | ✔ | | |
+| Comunicar al jefe de bodega una recepción prevista | ✔ | | |
+| Pedir aclaración ante una respuesta ambigua | ✔ | | |
+| Interpretar una respuesta y recalcular | ✔ | | |
+| Recordar al jefe de terreno el parte diario | ✔ | | |
+| Calcular avance y desviación desde el parte diario | ✔ | | |
+| Proponer un frente alternativo | ✔ | | |
+| Pedir conformidad al subcontratista | | Jefe de terreno | |
+| Cambiar asignaciones y reservar material | | Jefe de terreno **y** subcontratista | |
+| Avisar el cambio a los involucrados | | Tras ambas conformidades | |
+| Emitir, aprobar o modificar una OC | | | ✔ |
+| Controlar o exigir la OC de un subcontratista | | | ✔ |
+| Cambiar material o proveedor especificado | | | ✔ (lo decide ITO y proyectista) |
+| Dar instrucciones a trabajadores de otra empresa | | | ✔ |
+| Sumar al stock algo que solo fue prometido o avisado | | | ✔ |
+| Completar o inventar un parte diario | | | ✔ |
+| Actuar estando en pausa | | | ✔ |
+
+**Qué hace la IA y qué hace el código.** El modelo de lenguaje solo redacta mensajes y convierte texto libre en datos. Las cuentas, los permisos y las reglas los ejecuta código con pruebas. Así un error del modelo no puede mover el plan.
+
+## 8. Reglas de negocio
+
+| # | Regla | Origen | Flujo |
+|---|---|---|---|
+| RN1 | La partida es la unidad que se sigue. Toda alerta, restricción, avance y registro nombra una partida. | [D2] | Todos |
+| RN2 | Una OC puede llegar en varias entregas. Eso es normal. Solo hay restricción si falta material al inicio de un bloque. | [V] mentoría 1 | F2 |
+| RN3 | Stock disponible = recibido por guía − retirado − reservado. | [V] apuntes del 19 | F2 |
+| RN4 | Una promesa o un aviso de entrega no aumenta el stock. Solo cuenta como proyección. | [H] cambio vigente | F2, F3 |
+| RN5 | El material se asigna por orden de inicio de bloque, sin contar dos veces una recepción o una reserva. | [D2] | F2 |
+| RN6 | Si el subcontratista suministra, su OC no se controla y su ausencia no es faltante. Se exige el aviso de recepción a bodega dentro del plazo. | [D8] | F2, F3 |
+| RN7 | Un dato vacío es «desconocido», no cero. No permite marcar verde. | [H] cambio vigente | F1, F2, F5 |
+| RN8 | Si dos fuentes discrepan, se muestran ambas y el saldo no se usa hasta que alguien corrija. | [H] cambio vigente | F1 |
+| RN9 | Una sola consulta por línea y revisión, aunque se revise varias veces. | [H] cambio vigente | F3 |
+| RN10 | Respuesta ambigua o mayor que el saldo: se pide aclaración y no cambia lo confirmado. | [H] cambio vigente | F3 |
+| RN11 | Cada restricción va al responsable de la tabla de F3. Sin responsable conocido, se pregunta adentro. | [V] mentoría 2 | F3 |
+| RN12 | Un frente alternativo exige misma especialidad, material libre, predecesoras listas, liberación y cuadrilla disponible. | [V] mentoría 1 | F4 |
+| RN13 | Mover una cuadrilla exige aprobación del jefe de terreno y conformidad de su empresa. | [V] Ley 20.123, ver mentoría 1 | F4 |
+| RN14 | El plan no cambia hasta tener ambas conformidades. Cada cambio crea una versión nueva. | [H] cambio vigente | F4 |
+| RN15 | Si los datos cambian, la propuesta vigente deja de valer y se recalcula. | [H] cambio vigente | F4 |
+| RN16 | Cambiar lo especificado requiere ITO y proyectista por escrito. El agente no lo propone como ejecutable. | [V] mentoría 1 | F4 |
+| RN17 | Ventana de anticipación configurable por obra. Valor de partida: 14 días. | [H] | F1, F2 |
+| RN18 | En pausa el agente no envía, no propone y no aplica. | [D1] | T1 |
+| RN19 | La unidad de cálculo es la asignación de trabajo: una cuadrilla, un frente, un bloque horario y una cantidad. | [D2] | F2 |
+| RN20 | Material de una asignación = cantidad programada × consumo por unidad del requerimiento. | [D2] | F2 |
+| RN21 | Una recepción cuenta desde su fecha y hora. Si solo se sabe el día, cuenta desde la jornada siguiente. | [R] por confirmar (P2) | F2 |
+| RN22 | El jefe de terreno carga el parte diario al cierre de cada jornada. Si falta, el agente se lo recuerda. | [D2] | F5 |
+| RN23 | Avance físico de la partida = ejecutado acumulado ÷ cantidad total. Desviación = ejecutado − programado. | [D2] | F5 |
+| RN24 | El saldo no ejecutado se muestra, pero no reprograma asignaciones sin pasar por F4. | [R] | F5 |
+
+## 9. Alcance priorizado del MVP
+
+**Presupuesto:** 10 horas de desarrollo, cinco personas. Los hitos siguen el [plan de trabajo](equipo-hackathon/FRAMEWORK.md) en horas relativas (H0 = inicio).
+
+**Riesgo de alcance.** Con D2 y D8 el P0 pasó de seis a ocho slices y el cálculo es por bloque horario. Diez horas alcanzan solo si S6 y S7 reutilizan lo construido en S3 y S1. El orden de recorte está al final de esta sección.
+
+| Prioridad | Qué entra | Cambio OpenSpec |
+|---|---|---|
+| **P0** | S0 modelo y datos, S1 tablero, S2 OC preventiva, S3 consulta, S4 doble conformidad, S5 registro y pausa, S6 aviso de recepción, S7 parte diario | `coordinate-material-shortage` (existe, se ajusta), `monitor-partida-readiness` y `record-daily-progress` (nuevos) |
+| **P1** | S8 guía contra OC, S9 avisos al prevencionista, OC sin aprobar, escalamiento por silencio, configuración editable | `reconcile-dispatch-receipts` |
+| **P2** | S10 documentos, S11 cambio de diseño, S12 cierre y residuos, conector al ERP, migración a Postgres | Un cambio por slice, después del evento |
+| **Fuera** | Emitir o aprobar OC, controlar la OC del subcontratista, sustituir materiales, optimización global del plan, pagos, BIM, OCR general, multiobra, Telegram | — |
+
+**Dueños de slice** [R]. El dueño construye su slice completo: datos, reglas, agente y pantalla. Quien recibe, prueba.
+
+| # | Slice | Dueño | La prueba | Hito | Estado |
+|---|---|---|---|---|---|
+| S0 | Modelo y datos: esquema Prisma, datos de ejemplo, validación de entradas | Nico | Seba | H2 | Pendiente |
+| S1 | Tablero de partidas y motor de cobertura por bloque | Seba | Nico (casos esperados) | H4 | Pendiente |
+| S2 | OC preventiva: regla y aviso a abastecimiento | Nico | Vichi | H4 | Pendiente |
+| S3 | Consulta al proveedor: chat, interpretación y aclaración | Oscar | Vichi (prueba ciega) | H5 | Pendiente |
+| S4 | Propuesta, corrección y doble conformidad | Mike | Oscar | H7 | Pendiente |
+| S5 | Registro por partida y pausa | Seba | Vichi | H8 | Pendiente |
+| S6 | Aviso de recepción del subcontratista a bodega | Oscar | Nico | H8 | Pendiente |
+| S7 | Parte diario y avance | Nico | Mike | H8 | Pendiente |
+| — | Base de la interfaz: navegación, selector de rol, chat y bandeja a partir del [prototipo](../prototypes/reagenda-chat.html) | Mike | Todos | H2 | Pendiente |
+| — | Guion, prueba ciega, aceptación de cada slice y pitch | Vichi | Equipo | H7 | Pendiente |
+
+**Champions** [D4]. No construyen por capas: cuidan que un tema sea coherente entre slices.
+
+| Champion | Tema | Qué cuida |
+|---|---|---|
+| Nico | Datos | Un solo esquema y un solo conjunto de datos de ejemplo |
+| Seba | Backend e integración | Un solo motor de cobertura; contratos entre slices |
+| Mike | Interfaz | Mismos componentes de chat, bandeja y tablero en todos los slices |
+| Oscar | IA | Un solo intérprete y sus pruebas; qué hace el agente y qué decide la persona |
+| Vichi | Producto | Alcance, recortes, valor para el usuario y pitch |
+
+| Hito | Hora | Cómo se comprueba |
+|---|---|---|
+| Acuerdo | H0–H1 | Puntos P1–P6 confirmados, esquema y contrato v1.1 acordados |
+| Base lista | H2 | Datos de ejemplo guardados en SQLite y base de la interfaz navegable |
+| Primera integración | H4 | Tablero con cobertura por bloque y aviso de OC faltante, con datos del ejemplo |
+| **Punta a punta** | **H7** | Respuesta nueva del proveedor → faltante por bloque → propuesta → doble conformidad |
+| Slices finales | H8 | S5, S6 y S7 integrados. Lo que no funcione dos veces seguidas sale |
+| **Cierre de funcionalidades** | **H8:30** | Solo se corrigen fallos |
+| Ensayo | H8:30–H10 | Dos corridas desde cero en producción, pitch cronometrado |
+
+**Orden de recorte si falta tiempo.** (1) El recordatorio del parte diario: queda el formulario. (2) La pausa: se explica. (3) S6 se muestra solo como restricción en el tablero, sin conversación. (4) S2 se muestra solo en el tablero. No se recorta la respuesta en vivo, el cálculo por bloque ni la doble conformidad: son la prueba del 30 % de la rúbrica.
+
+**Primeras 4 horas: el caso cero** [R]. El [plan del MVP del caso cero](PLAN-MVP-CASO-CERO.md) adelanta a las primeras 4 horas lo que necesita el caso de §10.1: datos de P-TAB, cálculo por bloque, consulta al proveedor, doble conformidad, registro y pausa. El tablero, S2, S6 y S7 pasan a su tabla de trabajo posterior. Pendiente de acuerdo del equipo.
+
+## 10. Flujo principal de demostración
+
+**Obra ficticia.** Todos los nombres, cantidades y fechas son sintéticos. El caso P-TAB reutiliza los números del [diseño vigente](../openspec/changes/coordinate-material-shortage/design.md), ahora repartidos en bloques. Las demás partidas son una propuesta [R]; Nico fija sus valores. La unidad de trabajo de P-TAB es la plancha instalada (una plancha consumida por plancha instalada, sin merma).
+
+**Personas simuladas** (las del [prototipo de chat](../prototypes/reagenda-chat.html)): Ana (administradora), Carla (jefa de terreno), Marta (jefa de bodega), Paula (jefa de compras), Rosa (proveedora), Luis (subcontratista de muros). Se agrega Diego (subcontratista de pintura) [R]. La fecha simulada de «hoy» es el lunes 14 de diciembre de 2026.
+
+| Partida | Situación | Qué debe mostrar |
+|---|---|---|
+| **P-TAB** Tabiques pisos 5 y 6 | OC de 120 planchas aprobada, sin despacho confirmado. Stock libre 0. Cuadrilla de Luis | Faltante por bloque tras la respuesta de Rosa |
+| **P-CER** Cerámica baños | Empieza dentro de la ventana. Tiene cubicación. La suministra la constructora. No tiene OC | Aviso a Paula |
+| **P-PIN** Pintura muros | La suministra Diego. Empieza el miércoles 16. No hay aviso de recepción a bodega | El agente pide el aviso a Diego y se lo pasa a Marta |
+| **P-MOL** Molduras piso 2 | En ejecución hoy. Total 200 m, 100 m ejecutados (50 %). Hoy hay 40 m programados | Parte diario y avance |
+
+**Asignaciones de P-TAB**
+
+| Asignación | Día y bloque | Cuadrilla | Programado |
+|---|---|---|---:|
+| A1 | Jueves 17, 08:00–12:00 | Luis | 35 |
+| A2 | Jueves 17, 13:00–17:00 | Luis | 30 |
+| B1 | Viernes 18, 08:00–12:00 | Luis | 30 |
+| B2 | Viernes 18, 13:00–17:00 | Luis | 25 |
+
+**Guion**
+
+| Paso | Qué se muestra | Qué evidencia | ¿Real o simulado? |
+|---|---|---|---|
+| 1 | Ana carga la obra. El agente valida y guarda la versión 1. | Entrada de información | **Real:** validación y guardado. Simulado: el ERP es un CSV con su formato |
+| 2 | «Revisar ahora». El tablero muestra cada partida con su avance y su estado. | Procesamiento y detección preventiva | **Real:** cálculo. Simulado: el reloj diario es un botón |
+| 3 | En el chat de Paula: «P-CER empieza el día X y no tiene OC por N». | Acción autónoma | **Real:** regla y redacción. Simulado: Paula |
+| 4 | En el chat de Diego: «¿Cuándo llega la pintura de P-PIN? Bodega necesita saberlo». Diego responde con sus palabras. El agente lo interpreta y avisa a Marta: qué llega, cuánto, qué día y a qué hora. | Restricción seguida hasta cerrarla | **Real:** interpretación y aviso |
+| 5 | El agente pregunta a Rosa por las 120 planchas de P-TAB. | Acción autónoma | **Real** |
+| 6 | Alguien del jurado o Vichi responde como Rosa, con sus palabras: 70 el miércoles 16 y 50 el lunes 21. | Entrada no precargada | **Real:** texto nuevo, no visto por el agente |
+| 7 | El agente muestra los dos tramos y el texto original. El motor recalcula: A1 y A2 cubiertas; B1 tiene 5 de 30; B2 tiene 0 de 25. «La cuadrilla de Luis queda sin material el viernes 18 desde las 08:00. Faltan 50». | Razonamiento | **Real:** modelo de lenguaje y motor |
+| 8 | El agente propone a Carla mover la cuadrilla de Luis al piso 4 el viernes. | Propuesta | **Real** |
+| 9 | Carla corrige: «el piso 4 está bloqueado». La propuesta anterior se invalida y aparece el piso 6. | Intervención humana | **Real** |
+| 10 | Carla aprueba. El plan no cambia. Luis recibe la solicitud en su chat y confirma. | Doble conformidad | **Real:** permisos por rol. Simulado: las personas |
+| 11 | Plan versión 2: las asignaciones del viernes pasan al piso 6. | Resultado | **Real** |
+| 12 | Cierre de la jornada. Carla carga el parte diario de P-MOL: 30 m ejecutados de 40 programados. El avance pasa de 50 % a 65 %, contra 70 % programado. Desviación: −10 m. | Avance | **Real** |
+| 13 | Registro de P-TAB: respuesta, cálculo, dos propuestas, dos conformidades, versión. | Trazabilidad | **Real**, guardado en SQLite |
+| 14 | Ana pulsa pausa. «Revisar ahora» ya no envía nada. | Cómo se detiene | **Real** |
+
+**Variaciones para el jurado** (paso 6).
+
+| Respuesta de Rosa | Resultado esperado |
+|---|---|
+| 80 el miércoles 16 y 40 el lunes 21 | B1 tiene 15 de 30; B2 tiene 0 de 25. Faltan 40 |
+| 70 el miércoles 16 y 50 el viernes 18 a las 13:00 | Solo B1 queda sin material (5 de 30). B2 queda cubierta |
+| «Quizá el lunes» | El agente pide aclaración y no cambia nada |
+
+**Resultado medible del caso** (son números del ejemplo, no ahorros de una obra):
+
+| Indicador | Valor en el caso |
+|---|---|
+| Días de anticipación del faltante | 4 (se detecta el lunes 14, afecta el viernes 18) |
+| Restricciones con responsable identificado | 3 de 3 |
+| Bloques de cuadrilla con actividad alternativa acordada | 2 |
+| Partidas con avance al día | Las que tienen parte diario cargado |
+
+**Qué decir sobre las simulaciones.** Las personas, el reloj y el ERP están simulados. El chat es propio y no envía mensajes fuera de la aplicación. La interpretación, el cálculo, los permisos, el avance y el registro funcionan. La demostración es en vivo y en producción, sin video de respaldo (dato entregado por Mike el 19 de diciembre de 2026). Qué se hace si el modelo de lenguaje falla en vivo está por definir.
+
+**Reparto en la presentación:** Vichi presenta, Mike opera, Nico controla el tiempo y reinicia los datos. La presentación dura 5 minutos, sin contar las preguntas del jurado (dato oficial registrado el 19 de diciembre de 2026; las bases v4 no lo fijan, ver la [ficha de bases](investigacion/01-bases-y-estrategia.md)).
+
+### 10.1 Caso cero: el caso del pitch
+
+**Para qué.** Es la versión más simple del flujo de §10 y la que se narra en los 5 minutos de la presentación. Tiene un solo problema: las planchas de P-TAB. No muestra tablero, P-CER, P-PIN ni P-MOL; la demo completa de §10 queda para el recorrido largo. El prototipo es [reagenda-caso-cero.html](../prototypes/reagenda-caso-cero.html).
+
+**Obra ficticia.** Las cantidades y fechas son sintéticas y las mismas de §10. El caso se cuenta por cargos, sin nombres de personas. La fecha simulada de «hoy» es el lunes 14 de diciembre de 2026. El trabajo alternativo, armar la estructura metálica de los tabiques del piso 6, es un dato propuesto [R]; Nico fija los perfiles disponibles.
+
+**Cargos simulados:** administrador de obra, jefe de terreno, jefe de bodega, proveedor de planchas y subcontratista de tabiques. El equipo los interpreta; el jurado solo observa.
+
+| Partida | Situación | Qué debe mostrar |
+|---|---|---|
+| **P-TAB** Tabiques pisos 5 y 6 | OC de 120 planchas aprobada, sin despacho confirmado. Stock libre 0. Cuadrilla del subcontratista de tabiques. Perfiles para el piso 6 en bodega | Faltante por bloque tras la respuesta del proveedor y un trabajo que no use planchas |
+
+**Tipos de documento que usa el caso**
+
+| Tipo de documento | Descripción | Quién lo genera |
+|---|---|---|
+| EETT | Especificaciones técnicas del proyecto. Dicen qué material y qué calidad lleva cada partida: aquí, planchas de yeso-cartón y perfiles metálicos. | Oficina técnica |
+| Cubicación | Cálculo de cuánto material necesita cada partida y cada frente, a partir de los planos y las EETT. Es la base contra la que se cruza todo lo demás. | Oficina técnica |
+| Programa semanal | Plan de la semana: qué cuadrilla trabaja en qué frente, en qué bloque horario y cuánto debe avanzar. | Jefe de terreno |
+| OC | Orden de compra en el ERP: material, cantidad, proveedor y fecha de entrega pedida. | Abastecimiento la genera y el administrador de obra la aprueba |
+| Guía de despacho | Documento que acompaña cada entrega: qué llegó, cuánto y cuándo. Solo la guía suma stock en bodega. | La emite el proveedor; el jefe de bodega la recibe y la registra en el ERP |
+| Nómina de cuadrillas | Lista de cuadrillas con su empresa, cuántas personas tiene y qué sabe hacer. | Jefe de terreno, con los datos de cada subcontrato |
+| Mensaje del chat | Respuesta en texto libre de un cargo: el compromiso del proveedor, la corrección del jefe de terreno o la conformidad del subcontratista. | Cada cargo, dentro de la aplicación |
+| Registro de la partida | Historial que guarda el agente: quién dijo o decidió qué y a qué hora. | Reagenda |
+
+Los datos de estas tablas son sintéticos y propuestos [R]; Nico fija los valores finales. Los bloques usan los horarios provisionales de P1: mañana de 08:00 a 12:00 y tarde de 13:00 a 17:00.
+
+**Cubicación: la guía principal.** El agente parte de la cubicación y cruza todo contra ella: cuánto necesita cada frente, qué OC lo cubre, cuándo se comprometió la entrega y qué entró por guía.
+
+| Partida | Frente | Material | Cubicado | Se usa en | OC |
+|---|---|---|---:|---|---|
+| P-TAB | Piso 5 norte | Planchas de yeso-cartón | 65 | TB1 (35) y TB2 (30), jueves 17 | OC-1043 |
+| P-TAB | Piso 5 sur | Planchas de yeso-cartón | 55 | TB3 (30) y TB4 (25), viernes 18 | OC-1043 |
+| P-TAB | Piso 5 | Perfiles (montantes y canales) | — | Estructura ya armada: la predecesora está lista | — |
+| P-TAB | Piso 4 | Perfiles (montantes y canales) | 180 | Estructura, semana del 28 | OC-1038 |
+| P-TAB | Piso 6 | Perfiles (montantes y canales) | 200 | Estructura, semana del 28 | OC-1038 |
+
+**OC, entrega y guía de despacho** (al lunes 14 a las 8:00).
+
+| OC | Material | Cantidad | Entrega comprometida | Guía de despacho | Recibido | Stock libre |
+|---|---|---:|---|---|---:|---:|
+| OC-1043 | Planchas de yeso-cartón | 120 | Sin confirmar. Tras el paso 3: 70 el miércoles 16 y 50 el lunes 21 | Ninguna todavía | 0 | 0 |
+| OC-1038 | Perfiles (montantes y canales) | 380 | Entregada completa | GD-5521, jueves 10, 10:30 | 380 | 380 |
+
+La respuesta del proveedor cambia la proyección, pero no el stock: solo una guía suma inventario (RN3 y RN4). Por eso el viernes se puede trabajar con perfiles y no con planchas.
+
+**Cuadrillas y competencias.** El código de cada cuadrilla es el prefijo de sus asignaciones: TB1 es el primer bloque de la cuadrilla de tabiques. En §10, TB1 a TB4 se llaman A1, A2, B1 y B2.
+
+| Código | Cuadrilla | Empresa | Personas | Sabe hacer | En el caso |
+|---|---|---|---:|---|---|
+| TB | Tabiques | Subcontratista de tabiques | 4 | Estructura metálica (montantes y canales), instalación de planchas de yeso-cartón y aislación | Se queda sin planchas el viernes. Puede armar estructura: misma especialidad, distinto material |
+| EL | Eléctricos | Subcontratista eléctrico | 3 | Canalización y cableado | Todavía trabaja en el piso 4. Por eso el piso 4 no está liberado para tabiques |
+| TE | Terminaciones | Constructora | 3 | Molduras, huinchado y pintura | No participa: no tiene la competencia de tabiques |
+
+**Bloques de trabajo de la cuadrilla de tabiques (TB)**
+
+| Asignación | Día y bloque | Plan versión 1 | Plan versión 2 (tras el paso 7) |
+|---|---|---|---|
+| TB1 | Jueves 17, 08:00–12:00 | Piso 5 norte: instalar 35 planchas | Sin cambio |
+| TB2 | Jueves 17, 13:00–17:00 | Piso 5 norte: instalar 30 planchas | Sin cambio |
+| TB3 | Viernes 18, 08:00–12:00 | Piso 5 sur: instalar 30 planchas (solo hay 5) | Piso 6: armar estructura, 100 perfiles |
+| TB4 | Viernes 18, 13:00–17:00 | Piso 5 sur: instalar 25 planchas (hay 0) | Piso 6: armar estructura, 100 perfiles |
+| TB5 | Martes 22, 08:00–12:00 | Sin asignar | Cuadrilla TB: piso 5 sur, instalar 30 planchas (lo que era TB3) |
+| TB6 | Martes 22, 13:00–17:00 | Sin asignar | Cuadrilla TB: piso 5 sur, instalar 25 planchas (lo que era TB4) |
+
+**Qué se corre al martes 22.** La instalación de planchas del piso 5 sur (TB3 y TB4 del viernes) pasa a TB5 y TB6 del martes 22. La sigue haciendo la cuadrilla TB, la misma de tabiques: ninguna otra cuadrilla sabe instalar planchas. Se corre al martes porque el proveedor no dio hora para el lunes 21, así que esa entrega cuenta desde el martes (RN21). El viernes, la cuadrilla TB adelanta en TB3 y TB4 la estructura del piso 6, que estaba para la semana del 28.
+
+**Bloques de trabajo de las otras cuadrillas.** Siguen su plan y el caso no las mueve. Explican por qué el piso 4 no sirve como alternativa y por qué la cuadrilla de terminaciones no puede cubrir los tabiques.
+
+| Asignación | Cuadrilla | Día y bloque | Plan (versiones 1 y 2) | Qué significa para el caso |
+|---|---|---|---|---|
+| EL1 | Eléctricos | Jueves 17, 08:00–12:00 | Piso 4: canalización | El piso 4 sigue ocupado |
+| EL2 | Eléctricos | Jueves 17, 13:00–17:00 | Piso 4: canalización | El piso 4 sigue ocupado |
+| EL3 | Eléctricos | Viernes 18, 08:00–12:00 | Piso 4: cableado | La cuadrilla de tabiques no puede entrar al piso 4 el viernes |
+| EL4 | Eléctricos | Viernes 18, 13:00–17:00 | Piso 4: cableado. Al terminar, el piso 4 queda liberado para tabiques | El piso 4 queda libre recién el lunes 21 |
+| TE1 | Terminaciones | Jueves 17, 08:00–12:00 | Piso 2: molduras, 20 m | Sin cambio |
+| TE2 | Terminaciones | Jueves 17, 13:00–17:00 | Piso 2: molduras, 20 m | Sin cambio |
+| TE3 | Terminaciones | Viernes 18, 08:00–12:00 | Piso 2: molduras, 20 m | Sin cambio |
+| TE4 | Terminaciones | Viernes 18, 13:00–17:00 | Piso 2: molduras, 20 m | Sin cambio |
+
+El material de los eléctricos y de terminaciones no forma parte del caso cero.
+
+**Guion**
+
+| Paso | Qué se muestra | Tipo de documento | Qué evidencia | ¿Real o simulado? |
+|---|---|---|---|---|
+| 1 | Lunes 8:00. El agente revisa la semana y avisa al jefe de terreno: las 120 planchas del jueves y el viernes no tienen despacho confirmado. | EETT, cubicación, programa semanal, OC y guía de despacho | Detección preventiva | **Real:** cálculo. Simulado: el reloj diario es un botón |
+| 2 | El agente pregunta al proveedor por las 120 planchas, con el número de la OC. | OC | Acción autónoma | **Real** |
+| 3 | Un integrante del equipo responde como proveedor, escribiendo en vivo: 70 el miércoles 16 y 50 el lunes 21. El jefe de bodega recibe un aviso: el despacho viene incompleto. | Mensaje del proveedor | Entrada no precargada | **Real:** texto escrito en vivo, no guardado en la aplicación. Simulado: el proveedor |
+| 4 | El agente muestra los dos tramos y el texto original. El motor recalcula: TB1 y TB2 cubiertas; TB3 tiene 5 de 30; TB4 tiene 0 de 25. Faltan 50. Propone al jefe de terreno que el viernes la cuadrilla de tabiques arme la estructura metálica de los tabiques del piso 4: no usa planchas y los perfiles están en bodega. | Cubicación, programa semanal, guía de despacho y nómina de cuadrillas | Razonamiento y propuesta | **Real:** modelo de lenguaje y motor |
+| 5 | El jefe de terreno corrige: «el piso 4 no se puede, faltan los eléctricos». La propuesta se invalida y aparece la estructura del piso 6. El jefe de terreno aprueba. El plan no cambia. | Programa semanal y mensaje del jefe de terreno | Intervención humana | **Real** |
+| 6 | El subcontratista de tabiques recibe la solicitud en su chat y confirma por su cuadrilla. | Mensaje del subcontratista | Doble conformidad | **Real:** permisos por rol. Simulado: los cargos |
+| 7 | Plan versión 2: TB3 y TB4 pasan a la estructura del piso 6. Las planchas del piso 5 sur se corren al martes 22 y las instala la misma cuadrilla TB (TB5 y TB6). | Programa semanal | Resultado | **Real** |
+| 8 | El agente abre un chat con el jefe de terreno, el subcontratista y el jefe de bodega. Acuerdan: bodega sube los perfiles el jueves antes de las 17:00 y la cuadrilla empieza el viernes a las 8:00. | Mensajes del chat | Coordinación | **Simulado:** el chat combinado no está en el P0 [R] |
+| 9 | El administrador de obra ve el registro de P-TAB (respuesta, cálculo, dos propuestas, dos conformidades, versión) y pulsa pausa. Desde ahí el agente no envía nada. | Registro de la partida | Trazabilidad y cómo se detiene | **Real**, guardado en SQLite |
+
+En la demo, las EETT, la cubicación, el programa semanal, las OC, las guías de despacho y la nómina de cuadrillas son archivos CSV con datos inventados. Los mensajes del chat se escriben en vivo dentro de la aplicación.
+
+**Variaciones que ensaya el equipo** (paso 3): las mismas de §10. Si el proveedor escribe «quizá el lunes», el agente pide aclaración y no cambia nada.
+
+**Resultado medible del caso** (son números del ejemplo, no ahorros de una obra):
+
+| Indicador | Valor en el caso |
+|---|---|
+| Días de anticipación del faltante | 4 (se detecta el lunes 14, afecta el viernes 18) |
+| Bloques de cuadrilla con actividad alternativa acordada | 2 (TB3 y TB4) |
+| Acuerdos escritos entre terreno, bodega y subcontratista | 1 |
+| Cambios de plan sin doble conformidad | 0 |
+
+**Qué decir sobre las simulaciones.** Las mismas de §10. Además, el chat combinado del paso 8 es una maqueta: no está en el P0.
+
+**Reparto en la presentación:** el mismo de §10. La demo del caso cero ocupa de 0:50 a 3:20 del [guion del pitch](../prototypes/index.html#pitch).
+
+## 11. Dependencias entre integrantes
+
+Las dependencias son entre slices [D4].
+
+```mermaid
+flowchart LR
+  S0["S0 Modelo y datos · Nico"] --> S1["S1 Tablero y cobertura · Seba"]
+  S0 --> S2["S2 OC preventiva · Nico"]
+  UI["Base de interfaz y chat · Mike"] --> S3["S3 Consulta al proveedor · Oscar"]
+  S1 --> S3
+  S3 --> S4["S4 Doble conformidad · Mike"]
+  S1 --> S4
+  S3 --> S6["S6 Aviso de recepción · Oscar"]
+  S1 --> S7["S7 Parte diario · Nico"]
+  S4 --> S5["S5 Registro y pausa · Seba"]
+```
+
+| Pieza compartida | La produce | La consumen | Bloquea si falta |
+|---|---|---|---|
+| Esquema y datos de ejemplo | S0 (Nico) | Todos | Todo |
+| Base de la interfaz y chat | Mike | S2, S3, S4, S6, S7 | Los slices con conversación |
+| Motor de cobertura por bloque | S1 (Seba) | S3, S4, S6, S7 | El recálculo |
+| Intérprete de respuestas | S3 (Oscar) | S6 | El aviso de recepción |
+| Registro de eventos | S5 (Seba) | Todos | La trazabilidad; cada slice guarda sus eventos desde el inicio con el mismo formato |
+
+**Bloqueos previsibles.** (1) Sin esquema y contrato v1.1 en H1 nadie puede trabajar en paralelo. (2) Hasta H4 los slices S3 y S4 avanzan con una respuesta de ejemplo del motor. (3) La clave y el permiso para usar el modelo de lenguaje deben estar resueltos en H1. (4) Instalar dependencias (Next.js, Prisma y otras) requiere autorización según [AGENTS](../AGENTS.md).
+
+## 12. Preguntas pendientes para el mentor técnico
+
+Especialidad: agentes, IA y modelos de lenguaje.
+
+1. Nuestro flujo es fijo y el modelo solo redacta e interpreta texto. ¿Eso se defiende como «agente» ante el jurado, o conviene que el modelo elija la siguiente acción entre herramientas acotadas, como en el prototipo de chat?
+2. Para convertir una respuesta libre en cantidad, fecha y hora, ¿cómo decidimos de forma confiable cuándo abstenerse y pedir aclaración?
+3. ¿Cuál es el mínimo conjunto de pruebas creíble para la interpretación en un día? ¿Cuántos mensajes y qué casos?
+4. El texto del proveedor o del subcontratista es entrada no confiable. ¿Qué defensa mínima recomiendas contra instrucciones escondidas en el mensaje?
+5. El seguimiento («volver a preguntar si no contestan», «recordar el parte diario») necesita estado y tiempo. ¿Qué patrón simple sirve para la demo y cuál para una empresa?
+6. ¿Qué modelo y configuración recomiendas por latencia y costo? ¿Qué respaldo usar si la API falla en vivo?
+7. Para leer una EETT larga después del evento, ¿cómo diseñar la extracción y la revisión humana para que un error no llegue a una compra?
+8. ¿Qué debe guardar el registro para que una decisión del agente sea auditable (entrada, versión del modelo, salida, regla aplicada)?
+
+## 13. Trazabilidad entre flujos originales y consolidados
+
+| Flujo original | Queda en | Tipo | Prioridad |
+|---|---|---|---|
+| Creación y configuración de obra | F1 | Fusionado | P0 mínimo, P1 editable |
+| Carga y validación documental | F1 | Fusionado | P0 con CSV, P2 con documentos |
+| Cuadratura de disponibilidad de materiales | F2 | Fusionado | P0 |
+| Monitoreo preventivo de partidas | F2 | Fusionado | P0 |
+| Gestión de restricciones | F3 | Fusionado | P0 |
+| Confirmación preventiva con proveedores | F3 | Fusionado | P0 |
+| Coordinación de despachos y bodega | F3 (aviso de recepción en P0; guía, stock y prevencionista en P1) | Fusionado | P0 y P1 |
+| Gestión de subcontratistas | F3 (aviso de recepción) y F4 (conformidad) | Repartido | P0 |
+| Reprogramación de actividades | F4 | Se mantiene | P0 |
+| Seguimiento de avances | F5 | Se mantiene | P0 |
+| Rectificación de planimetría y EETT | F6 | Subflujo de F1 → F2 | P2 |
+| Evaluación de mermas, pérdidas y reciclaje | F7 | Independiente | P2 |
+| Recepción y cierre de partidas | F7 | Independiente | P2 |
+| Trazabilidad de acciones del agente | T1 | Transversal | P0 |
+
+Ningún flujo original se elimina. Once quedan dentro de cinco flujos base y uno transversal; tres pasan a evolución.
+
+## 14. Propuesta de capacidades y cambios para OpenSpec
+
+**No se escribió nada en `openspec/specs/`.** Las reglas del repositorio reservan esa carpeta para comportamiento ya verificado. Los tres cambios P0 están propuestos en [OpenSpec](../openspec/changes/). Las tareas siguen pendientes de implementación y prueba.
+
+**Capacidades**
+
+| Capacidad | Estado | Qué se agrega | Flujo |
+|---|---|---|---|
+| `worksite-inputs` | Existe en el cambio vigente | Etapa y partida; asignaciones de trabajo por bloque; requerimiento con consumo y quién suministra; estado de la OC | F1 |
+| `work-readiness` | Existe | Cobertura por bloque; estado por partida; regla de OC faltante; regla de aviso de recepción | F2, F4 |
+| `supply-confirmation` | Existe | Enrutamiento por tipo de restricción; aviso a abastecimiento; aviso de recepción del subcontratista y comunicación a bodega; hora en los tramos | F3 |
+| `decision-center` | Existe | Pausa del agente; registro agrupado por partida; dueño según D1 | F4, T1 |
+| `progress-tracking` | Nueva, P0 | Parte diario, avance físico, desviación y recordatorio | F5 |
+| `dispatch-reconciliation` | Nueva, P1 | Guía contra OC y compromiso; avisos al prevencionista | F3 |
+| `worksite-documents` | Nueva, P2 | Extracción de EETT y cubicación con revisión humana; comparación de versiones | F1, F6 |
+| `partida-closeout` | Nueva, P2 | Recepción de partida y residuos | F7 |
+
+**Cambios**
+
+| Cambio | Prioridad | Slices | Contenido |
+|---|---|---|---|
+| `coordinate-material-shortage` | P0 · existe | S0, S3, S4, S5 | Ajustar: partida y asignaciones por bloque en plan, evaluación y registro; dueño según D1; responsables por slice según D4; chat propio y SQLite según D5 y D6 |
+| `monitor-partida-readiness` | P0 · nuevo | S1, S2, S6 | Tablero por partida, regla de OC faltante con aviso, aviso de recepción del subcontratista. Usa la pausa de S5 |
+| `record-daily-progress` | P0 · nuevo | S7 | Parte diario, avance, desviación, recordatorio |
+| `reconcile-dispatch-receipts` | P1 · nuevo | S8, S9 | Guía contra OC, stock por verificar, aviso al prevencionista |
+| `ingest-worksite-documents` · `reassess-design-change` · `track-partida-closeout` | P2 | S10–S12 | Después del evento |
+
+El [diseño de coordinación](../openspec/changes/coordinate-material-shortage/design.md) recoge D5 y D6. El chat usa bandejas internas y el registro persiste en SQLite con Prisma.
+
+**Cambios al contrato v1 → v1.1** (requieren acuerdo de quien produce y quien consume). Los nombres siguen la tabla de [asignaciones de trabajo](ASIGNACIONES-DE-TRABAJO.md#modelo-conceptual). Ojo: `workId` ya existe en el contrato v1 y es la obra; `workItemId` es la partida.
+
+| Intercambio | Campo nuevo | Para qué |
+|---|---|---|
+| Plan | `stageId`, `workItemId`, `totalQuantity`, `unit` | Seguir la partida y su avance |
+| Plan | `assignmentId`, `crewId`, `date`, `startTime`, `endTime`, `plannedQuantity` | Cálculo por bloque (RN19) |
+| Requerimiento | `materialId`, `consumptionPerUnit`, `suppliedBy` (constructora o subcontratista) | RN20 y RN6 |
+| Abastecimiento | `orderStatus` (sin OC, emitida, aprobada); `time` opcional en cada tramo | Regla de OC faltante y RN21 |
+| Aviso de recepción | `noticeId`, `workItemId`, `materialId`, `quantity`, `date`, `time`, `notifiedBy`, `status` | RN6 |
+| Avance | `reportId`, `date`, `reportedBy`, `status`; por línea `assignmentId`, `executedQuantity`, `manHours` | RN22 y RN23 |
+| Evaluación | `workItemId`, `readiness`, `progress`, `deviation`, `shortages[]` con `assignmentId` y cantidad, `restrictions[]` con tipo y responsable | Tablero y enrutamiento |
+| Control | `agentPaused`, `anticipationDays`, `receiptNoticeDays`, `dailyReportDeadline` | RN17, RN18, puntos P3 y P4 |
+
+**Requisitos nuevos** (redacción en formato OpenSpec; sus escenarios son las historias de la sección 15).
+
+| Capacidad | Requisito | Historias |
+|---|---|---|
+| `work-readiness` | El sistema SHALL calcular la cobertura de material de cada asignación de trabajo al inicio de su bloque horario e indicar cuadrilla, frente, bloque y cantidad faltante. | HU-6, HU-7 |
+| `work-readiness` | El sistema SHALL clasificar cada partida dentro de la ventana de anticipación como cubierta, en riesgo, con faltante o por verificar, y mostrar su avance, el motivo y la evidencia. | HU-2 |
+| `work-readiness` | El sistema SHALL abrir una restricción cuando la cantidad cubicada de una partida suministrada por la constructora no tenga OC. | HU-3 |
+| `work-readiness` | El sistema MUST NOT exigir una OC cuando suministra el subcontratista, y SHALL abrir una restricción si falta el aviso de recepción a bodega dentro del plazo configurado. | HU-4 |
+| `supply-confirmation` | El agente SHALL dirigir cada restricción al responsable definido para su tipo y avisar una sola vez por partida, material y revisión. | HU-3, HU-4 |
+| `supply-confirmation` | El agente SHALL comunicar al jefe de bodega cada aviso de recepción interpretado, con material, cantidad, fecha y hora, sin aumentar el stock. | HU-4 |
+| `progress-tracking` | El sistema SHALL permitir al jefe de terreno registrar por asignación la cantidad ejecutada y las horas hombre de la jornada, y SHALL recalcular el avance y la desviación de la partida. | HU-11 |
+| `progress-tracking` | El agente SHALL recordar al jefe de terreno un parte diario no cargado a la hora límite y MUST NOT tratar el avance faltante como cero. | HU-12 |
+| `decision-center` | El sistema SHALL permitir al dueño pausar al agente y MUST NOT enviar, proponer ni aplicar acciones mientras dure la pausa. | HU-9 |
+| `decision-center` | El sistema SHALL mostrar el registro agrupado por partida. | HU-10 |
+
+## 15. Historias de usuario
+
+Las historias HU-5 a HU-8 ya tienen escenarios en el cambio vigente; aquí van adaptadas al cálculo por bloque.
+
+**HU-1 · Cargar la obra** (F1)
+- **Dado** que Ana tiene los datos de la obra de ejemplo
+- **Cuando** los carga y una fila apunta a otra obra
+- **Entonces** el agente muestra la fila y el motivo, y conserva la versión anterior.
+
+**HU-2 · Ver el estado de las partidas** (F2)
+- **Dado** que hay una versión de obra vigente
+- **Cuando** Ana pide «revisar ahora»
+- **Entonces** ve cada partida dentro de la ventana con su avance, su color, su motivo y la evidencia usada.
+
+**HU-3 · Avisar una OC faltante** (F2, F3)
+- **Dado** que P-CER empieza dentro de la ventana, la suministra la constructora y no tiene OC
+- **Cuando** el agente revisa dos veces seguidas
+- **Entonces** Paula recibe un solo aviso con partida, material, cantidad y fecha límite.
+
+**HU-4 · Pedir el aviso de recepción al subcontratista** (F2, F3)
+- **Dado** que P-PIN la suministra Diego, empieza el miércoles 16 y no hay aviso de recepción a bodega
+- **Cuando** el agente revisa y Diego responde «llegan 40 tinetas el martes 15 a las 10»
+- **Entonces** el agente no reclama una OC, guarda el aviso con el texto original, se lo comunica a Marta y el stock no cambia.
+
+**HU-5 · Preguntar al proveedor** (F3)
+- **Dado** que P-TAB tiene una OC de 120 sin despacho confirmado
+- **Cuando** el agente revisa
+- **Entonces** Rosa recibe una sola consulta con línea, material, cantidad y fecha requerida.
+
+**HU-6 · Entender una respuesta parcial y calcular por bloque** (F3, F2)
+- **Dado** que Rosa escribe que entrega 70 el 16 y 50 el 21
+- **Cuando** el agente interpreta el mensaje
+- **Entonces** quedan dos tramos con el texto original, el stock no cambia, A1 y A2 quedan cubiertas, B1 tiene 5 de 30 y B2 tiene 0 de 25.
+
+**HU-7 · Usar la hora de una entrega** (F2)
+- **Dado** que Rosa escribe que las 50 llegan el viernes 18 a las 13:00
+- **Cuando** el motor recalcula
+- **Entonces** B1 sigue sin material (5 de 30) y B2 queda cubierta.
+
+**HU-8 · Pedir aclaración** (F3)
+- **Dado** que Rosa escribe «quizá el lunes»
+- **Cuando** el agente interpreta el mensaje
+- **Entonces** pide aclaración y no modifica lo confirmado.
+
+**HU-9 · Detener al agente** (T1)
+- **Dado** que Ana pausó al agente
+- **Cuando** se pide «revisar ahora» o llega un mensaje
+- **Entonces** no se envía ni se aplica nada y queda registrado que estaba en pausa.
+
+**HU-10 · Reconstruir lo que pasó** (T1)
+- **Dado** que P-TAB fue reprogramada
+- **Cuando** Ana abre su registro
+- **Entonces** ve en orden la respuesta, el cálculo, las propuestas, las dos conformidades y la versión del plan.
+
+**HU-11 · Cargar el parte diario** (F5)
+- **Dado** que P-MOL tiene 200 m en total, 100 m ejecutados y 40 m programados hoy
+- **Cuando** Carla registra 30 m ejecutados al cierre de la jornada
+- **Entonces** el avance de P-MOL pasa a 65 %, la desviación es −10 m y el saldo queda visible sin cambiar el plan.
+
+**HU-12 · Recordar un parte diario faltante** (F5)
+- **Dado** que pasó la hora límite y Carla no cargó el parte
+- **Cuando** el agente revisa
+- **Entonces** le envía un solo recordatorio y el avance de ese día figura como desconocido.
+
+**HU-13 · Corregir y aprobar con doble conformidad** (F4)
+- **Dado** que el agente propuso el piso 4 para la cuadrilla de Luis
+- **Cuando** Carla informa que el piso 4 está bloqueado y luego aprueba el piso 6
+- **Entonces** la primera propuesta se invalida, Luis recibe la solicitud y las asignaciones cambian solo cuando él confirma.
+
+## 16. Slices funcionales del producto
+
+Cada slice es de un solo dueño y cruza datos, reglas, agente y pantalla [D4]. Se da por terminado cuando quien lo recibe lo prueba con el caso común.
+
+| Slice | Dueño | Datos | Reglas | Agente | Pantalla | Terminado cuando |
+|---|---|---|---|---|---|---|
+| **S0** Modelo y datos | Nico | Esquema según el [diagrama](diagrama-division-trabajo.mermaid); datos del caso | Validación de entradas y versión | — | Resumen de carga | HU-1 pasa |
+| **S1** Tablero | Seba | Casos esperados por bloque | Cobertura por bloque; estado por partida | — | Tablero con avance, estado y motivo | HU-2 y HU-7 pasan |
+| **S2** OC preventiva | Nico | P-CER | Regla de OC faltante | Redacta el aviso | Chat de abastecimiento | HU-3 pasa |
+| **S3** Consulta | Oscar | Línea de OC | Recibe tramos y recalcula | Consulta, interpretación, aclaración | Chat del proveedor y tramos | HU-5, HU-6 y HU-8 pasan con texto nuevo |
+| **S4** Doble conformidad | Mike | Frentes, liberaciones, cuadrillas | Elegibilidad, permisos, versión | — | Propuesta, corrección, botones por rol | HU-13 pasa |
+| **S5** Registro y pausa | Seba | — | Registro y bandera de pausa | Respeta la pausa | Registro por partida y botón | HU-9 y HU-10 pasan |
+| **S6** Aviso de recepción | Oscar | P-PIN | Regla del aviso y plazo | Pide el aviso, lo interpreta, avisa a bodega | Chat del subcontratista y de bodega | HU-4 pasa |
+| **S7** Parte diario | Nico | P-MOL | Avance, desviación, saldo | Recordatorio | Formulario del parte y avance en el tablero | HU-11 y HU-12 pasan |
+| **S8** Guía contra OC (P1) | Por asignar | Guía con diferencia | Comparación | Redacta el aviso | Aviso en dos chats | Diferencia detectada y recalculada |
+
+**Orden de construcción.** S0 y base de interfaz → S1 y S2 (primera integración) → S3 → S4 (punta a punta) → S5, S6 y S7.
+
+## 17. Actualización de la propuesta de arquitectura
+
+La fuente es [arquitectura/reagenda.json](arquitectura/reagenda.json) y su vista es [arquitectura/reagenda.md](arquitectura/reagenda.md). El diagrama no se repite aquí.
+
+| Cambio aplicado | Motivo |
+|---|---|
+| Telegram se reemplaza por un **chat propio**, dentro de nuestro código, con una conversación por rol | D5 |
+| **SQLite con Prisma** se mantiene; el esquema queda listo para migrar a Postgres, fuera de la demo | D6 |
+| Nuevo actor **Administrador de obra**: configura y pausa | D1 |
+| Nuevo actor **Abastecimiento**: recibe el aviso de OC faltante | D3 |
+| «Capataz y bodega» se separa en **Subcontratista** (confirma su cuadrilla, avisa recepciones) y **Jefe de bodega** (recibe el aviso) | D8 |
+| El **jefe de terreno** carga el parte diario | D2 |
+| El motor calcula **cobertura por bloque, avance y frentes** | D2 |
+| La bandeja pasa a **tablero de partidas y bandejas por rol** | D2, D5 |
+
+**No cambia:** el flujo fijo de ocho pasos, la separación entre IA (texto a datos) y motor (cuentas), ni el punto donde decide una persona.
+
+**Diagrama interactivo.** El de [prototypes](../prototypes/arquitectura.html) está regenerado desde [reagenda.json](arquitectura/reagenda.json) y refleja estos cambios. Para comprobarlo: `node docs/arquitectura/sincronizar.mjs --check`.
+
+---
+
+## Modelo de dominio
+
+Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). Definiciones y ejemplo numérico: [asignaciones de trabajo](ASIGNACIONES-DE-TRABAJO.md). Tres cadenas parten de la partida.
+
+**Ejecución: qué se hace, dónde, quién y cuándo**
+
+| Entidad | Qué es | Fuente en una empresa |
+|---|---|---|
+| Obra | El proyecto | ERP |
+| Etapa | Grupo de partidas de una fase: obra gruesa, terminaciones | Presupuesto |
+| **Partida** | Trabajo constructivo. Tiene cantidad total, unidad y avance físico | Presupuesto y EETT |
+| Frente | Lugar físico donde se ejecuta | Plan |
+| Actividad | Una partida programada en un frente | Plan semanal |
+| Cuadrilla | Equipo con una especialidad, de la constructora o de un subcontratista | Subcontratos |
+| Jornada | Día de trabajo, dividido en bloques horarios | Calendario de obra |
+| **Asignación de trabajo** | Cantidad que una cuadrilla ejecuta en un frente durante un bloque. Unidad de cálculo | Plan semanal |
+| Parte diario | Lo ejecutado en una jornada. Lo carga el jefe de terreno | Jefe de terreno |
+| Registro de avance | Una línea del parte: cantidad ejecutada y horas hombre de una asignación | Jefe de terreno |
+
+**Materiales: qué se necesita, quién lo trae y qué hay**
+
+| Entidad | Qué es | Fuente en una empresa |
+|---|---|---|
+| Material | Lo que se consume | Catálogo |
+| Requerimiento | Material de una partida, consumo por unidad de trabajo y quién suministra | Cubicación y contrato |
+| Orden de compra y línea | Compra de la constructora, con su estado | ERP |
+| Asignación de OC | Parte de una línea destinada a un requerimiento. No confundir con la asignación de trabajo | ERP |
+| Compromiso | Entrega prometida por el proveedor: cantidad, fecha y hora | Respuesta del proveedor |
+| Aviso de recepción | Entrega anunciada por el subcontratista para su propia compra | Respuesta del subcontratista |
+| Recepción | Ingreso por guía con un único origen en P0, línea de OC propia o aviso del subcontratista según quién suministra | Jefe de bodega |
+| Stock y reserva | Existencia en bodega y cantidad apartada para una asignación | Bodega |
+
+**Decisiones: qué impide ejecutar y cómo se resuelve**
+
+| Entidad | Qué es | Quién la crea |
+|---|---|---|
+| Restricción | Lo que impide ejecutar una partida, con tipo, responsable y estado | Agente |
+| Propuesta | Alternativa para una cuadrilla | Agente |
+| Decisión | Corrección, aprobación, rechazo o conformidad, con actor y hora | Personas |
+
+## Consolidación del producto
+
+**Las cinco preguntas de la organización**
+
+| Pregunta | Respuesta | Dónde se ve |
+|---|---|---|
+| ¿Quién es responsable del agente? | El administrador de obra. El jefe de terreno decide los cambios de cuadrilla y carga el parte diario. | Pasos 1, 12 y 14 de la demo |
+| ¿Cuándo actúa y con qué información? | Cada mañana y ante cada dato nuevo. Usa plan por bloque, cubicación, OC, recepciones, stock, respuestas y partes diarios. | Pasos 2 y 7 |
+| ¿Qué ejecuta solo? | Valida, calcula, avisa, pregunta, interpreta, recuerda y propone. Ver sección 7. | Pasos 3 a 7 |
+| ¿Cómo se corrige o detiene? | Corrección que invalida la propuesta, rechazo, declinación del subcontratista y pausa. | Pasos 9, 10 y 14 |
+| ¿Qué necesita en una empresa real? | Lectura del ERP (OC y recepciones), plan semanal por cuadrilla y bloque, cubicación por partida, parte diario, responsables con contacto y consentimiento, y una obra autorizada para medir. | Pitch |
+
+**Indicadores de éxito** (a medir en un piloto; hoy no hay cifras reales)
+
+| Indicador | Cómo se mide |
+|---|---|
+| Anticipación | Días entre la detección y el bloque afectado |
+| Bloques de cuadrilla sin material | Bloques programados que empezaron sin material |
+| Restricciones cerradas a tiempo | Cerradas antes del bloque sobre abiertas |
+| Tiempo de respuesta | Horas entre consulta y respuesta útil |
+| Propuestas útiles | Aceptadas o corregidas sobre propuestas |
+| Partes diarios al día | Jornadas con parte cargado antes de la hora límite |
+| Recepciones avisadas | Entregas de subcontratistas con aviso previo a bodega sobre el total |
+
+**Supuestos sin validar en terreno**
+
+| Supuesto | Riesgo si es falso |
+|---|---|
+| El plan semanal existe por cuadrilla y bloque horario | El cálculo por bloque no tiene datos; habría que calcular por día |
+| La constructora tiene la cubicación en un formato legible | No hay con qué cruzar |
+| El stock de bodega está al día | El agente da verde con datos viejos |
+| El proveedor y el subcontratista contestan por un canal escrito | No hay respuesta que interpretar |
+| El jefe de terreno carga el parte diario cada día | El avance queda desconocido |
+| El jefe de terreno puede reasignar frentes dentro de la semana | F4 no aplica |
+| Las obligaciones de la Ley REP por actor | F7 no se puede automatizar |
+| Si la oficina técnica revisará los datos extraídos de documentos | Revisión de documentos sin dueño |
+
+---
+
+## Registro de cambios
+
+| Fecha | Cambio |
+|---|---|
+| 2026-12-19 | Primera versión consolidada a partir de las mentorías del 18 y 19 de diciembre, el cambio `coordinate-material-shortage` y la arquitectura vigente. |
+| 2026-12-19 | Se actualizan las responsabilidades de nueve usuarios, se precisan los avisos de recepción y se incorporan seis perfiles de usuario en la sección 4. |
+| 2026-12-19 | Se ratifican D1–D8. Track 2. Desarrollo por slices con dueño y champions. Chat propio en lugar de Telegram. SQLite con Prisma. Cálculo por asignación de trabajo de bloque horario. Entran al P0 el parte diario (F5, S7) y el aviso de recepción del subcontratista (S6). Modelo de dominio alineado con el diagrama y con las asignaciones de trabajo. |
+| 2026-12-19 | Se especifican S0–S7 en tres cambios OpenSpec y se precisa el origen exclusivo de las recepciones en P0. |
+| 2026-12-19 | Se registra la duración de la presentación: 5 minutos, sin contar las preguntas del jurado. Sin cambio de alcance ni de OpenSpec. |
+| 2026-12-19 | Se agrega §10.1, el caso cero para el pitch, contado por cargos y con la respuesta del proveedor escrita en vivo por el equipo, no por el jurado. Incluye cubicación, OC contra entrega y guía, cuadrillas con competencias y bloques de trabajo: solo P-TAB, con trabajo alternativo sin planchas (estructura metálica del piso 6) [R]. El chat combinado queda como maqueta fuera del P0. Sin cambio de OpenSpec. |
+| 2026-12-19 | Se agrega el [plan del MVP del caso cero](PLAN-MVP-CASO-CERO.md): 4 horas, cinco personas en paralelo, pasos 1 a 7 y 9 de §10.1 funcionando; el resto del P0 queda en su tabla de trabajo posterior [R]. La demostración pasa a ser en vivo y en producción, sin video de respaldo (§9 y §10). El plan señala tres brechas del caso cero sin requisito: el dato del piso 4, el aviso a bodega por despacho incompleto y el trabajo corrido al martes 22. Sin cambio de OpenSpec. |

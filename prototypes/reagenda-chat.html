@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reagenda · el caso en un chat</title>
+<style>
+:root{--bg:#141414;--panel:#1d1d1d;--line:#333;--txt:#ececec;--mut:#a3a3a3;--yel:#ffe600;--red:#ff6b6b;--grn:#4ade80;--blue:#7cc4ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--yel)}
+.term{border-bottom:1px dotted var(--mut);cursor:help}
+.top,.intro,.end{max-width:1240px;margin:0 auto;padding:0 32px}
+.top{padding-top:28px}
+h1{margin:0;font-size:27px}
+.top p{margin:6px 0 0;color:var(--mut)}
+.tag{display:inline-block;background:var(--yel);color:#111;font-size:12px;font-weight:700;padding:2px 8px;border-radius:3px;margin-left:6px;vertical-align:middle}
+/* Introducción */
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.q .k{font-size:12px;font-weight:800;color:var(--yel);text-transform:uppercase;letter-spacing:.06em}
+.q p{margin:6px 0 0;font-size:15.5px}
+.cast{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:14.5px;color:#d6d6d6}
+.cast span b{color:var(--txt)}
+.cdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.how{margin-top:12px;font-size:14px;color:var(--mut)}
+.wrap{display:grid;grid-template-columns:340px 1fr;gap:24px;max-width:1240px;margin:22px auto 0;padding:0 32px}
+/* Paso */
+.side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px;align-self:start;position:sticky;top:16px}
+.count{color:var(--mut);font-size:14px}
+.side h2{margin:4px 0 12px;font-size:22px;line-height:1.25}
+.side p{margin:0;font-size:17px}
+.src{margin-top:10px;font-size:14px;color:#d6d6d6;background:#16212b;border:1px solid #2c4456;border-radius:8px;padding:8px 10px}
+.src b{color:var(--blue);display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.why{margin-top:12px;font-size:15px;color:#d6d6d6;border-left:3px solid var(--grn);padding:2px 0 2px 10px}
+.why b{color:var(--grn)}
+.decide{margin-top:14px;background:var(--yel);color:#111;font-weight:700;padding:8px 12px;border-radius:6px;font-size:15px}
+.tip{margin-top:12px;font-size:14px;color:var(--mut);border-left:3px solid var(--blue);padding-left:10px}
+.nav{display:flex;gap:8px;margin-top:20px}
+button{font:inherit;cursor:pointer}
+.btn{flex:1;padding:10px;border-radius:6px;border:1px solid var(--line);background:#111;color:var(--txt);font-weight:600}
+.btn.pri{background:var(--yel);color:#111;border-color:var(--yel)}
+.btn:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:6px;margin-top:16px}
+.dots span{flex:1;height:5px;border-radius:3px;background:#333}
+.dots span.on{background:var(--yel)}
+/* App */
+.app{position:relative;display:grid;grid-template-columns:230px 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:680px;background:var(--panel)}
+.list{border-right:1px solid var(--line);background:#181818;overflow:auto}
+.sec{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);padding:12px 14px 6px}
+.sec.n{text-transform:none;letter-spacing:0;font-size:12.5px}
+.ci{display:flex;gap:10px;align-items:center;padding:11px 14px;width:100%;background:none;border:0;border-bottom:1px solid #222;border-left:3px solid transparent;color:inherit;text-align:left}
+.ci.on{background:#232323;border-left-color:var(--yel)}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111;flex:none;font-size:14px}
+.av.grp{border-radius:8px;background:#2f4632;color:var(--grn)}
+.ci .nm{font-weight:600;font-size:14.5px}.ci .sb{font-size:12px;color:var(--mut)}
+.cnt{margin-left:auto;background:var(--yel);color:#111;font-size:11px;font-weight:800;border-radius:10px;padding:1px 7px;flex:none}
+.conv{display:flex;flex-direction:column;min-height:0}
+.ch{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.ch .t{font-weight:700}.ch .t span{font-weight:400;color:var(--mut);font-size:13px;margin-left:6px}
+.tabs{margin-left:auto;display:flex;gap:4px}
+.tab{padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:#111;color:var(--mut);font-size:13.5px;font-weight:600}
+.tab.on{background:var(--yel);color:#111;border-color:var(--yel)}
+.members{font-size:12.5px;color:var(--mut);padding:8px 16px;border-bottom:1px solid #262626}
+.msgs{position:relative;flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.m{max-width:80%;padding:10px 13px;border-radius:12px;font-size:15px}
+.m .who{font-size:12px;font-weight:700;margin-bottom:2px}
+.m.agent{background:#1f2a22;align-self:flex-start}.m.agent .who{color:var(--grn)}
+.m.them{background:#2a2a2a;align-self:flex-start}.m.them .who{color:var(--blue)}
+.m.me{background:#3a3a1f;align-self:flex-end}.m.me .who{color:var(--yel)}
+.m.new,.n.new{outline:2px solid var(--yel);outline-offset:2px}
+.empty{margin:auto;color:var(--mut);text-align:center}
+.card{background:#101510;border:1px solid #2f4632;border-radius:8px;padding:10px 12px;margin-top:8px}
+.card table{width:100%;border-collapse:collapse;font-size:14px}
+.card td{padding:4px 6px;border-bottom:1px solid #222}
+.card .h{font-size:12px;font-weight:800;color:var(--grn);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.checks{margin:6px 0 0;padding:0;list-style:none;font-size:14px}
+.checks li::before{content:"✓ ";color:var(--grn);font-weight:800}
+.orig{font-size:13px;color:var(--mut);margin-top:6px}
+.ok{color:var(--grn);font-weight:700}.bad{color:var(--red);font-weight:700}
+.warn{color:var(--yel);font-weight:700}
+.cq td:first-child{width:44%;color:var(--mut)}
+.chain{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;font-size:13px}.chain span{border:1px solid #2f4632;border-radius:4px;padding:2px 6px}.chain i{font-style:normal;color:var(--mut)}
+.link{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mut)}.link code{background:#101010;border:1px solid var(--line);border-radius:4px;padding:3px 7px;color:var(--txt)}.link button{font:inherit;font-size:13px;cursor:pointer;background:var(--yel);color:#111;border:0;border-radius:6px;padding:4px 10px;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.act{padding:6px 12px;border-radius:6px;border:1px solid #444;background:#1b1b1b;color:var(--txt);font-size:14px;font-weight:600}
+.act.go{border-color:var(--yel);color:var(--yel);animation:p 1.4s infinite}
+.act.done{background:var(--yel);color:#111;border-color:var(--yel);cursor:default}
+.act.alt{opacity:.55;border-style:dashed}
+.act.alt:hover{opacity:1}
+.act.off{opacity:.35;cursor:default}
+@keyframes p{50%{box-shadow:0 0 0 5px rgba(255,230,0,.25)}}
+.toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);max-width:520px;width:calc(100% - 40px);background:#0f2533;border:1px solid var(--blue);color:var(--txt);border-radius:10px;padding:12px 40px 12px 14px;font-size:14.5px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.toast b{color:var(--blue)}
+.toast button{position:absolute;right:8px;top:6px;background:none;border:0;color:var(--mut);font-size:18px}
+.toast[hidden]{display:none}
+/* Notificaciones */
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--mut);margin-bottom:4px}
+.n{background:#202020;border:1px solid #2c2c2c;border-radius:8px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.n .tx{font-size:14.5px}
+.n .hr{font-size:12px;color:var(--mut);margin-top:2px}
+.k{font-size:11px;font-weight:800;border-radius:4px;padding:2px 7px;white-space:nowrap;flex:none;margin-top:2px}
+.k.gen{background:#3a3a3a;color:#ddd}.k.rol{background:#1f3b4d;color:var(--blue)}.k.per{background:var(--yel);color:#111}
+.pick{margin-top:16px}
+.pick .k{font-size:12px;font-weight:800;color:var(--yel);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.cases{display:flex;flex-wrap:wrap;gap:10px}
+.case{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--txt);text-align:left;cursor:pointer;font:inherit}
+.case b{display:block;font-size:15px}.case span{font-size:13px;color:var(--mut)}
+.case em{display:inline-block;font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:3px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.case em.t0{background:var(--yel);color:#111}.case em.t1{background:#2b2b2b;color:var(--txt)}.case em.t2{background:none;border:1px dashed var(--mut);color:var(--mut)}
+.legendc{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;font-size:13.5px;color:var(--mut)}
+.legendc em{display:inline-block;font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:3px;text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
+.legendc em.t0{background:var(--yel);color:#111}.legendc em.t1{background:#2b2b2b;color:var(--txt)}
+.case.on{border-color:var(--yel);box-shadow:0 0 0 1px var(--yel)}
+.hint{max-width:1240px;margin:10px auto 0;padding:0 32px 0 396px;font-size:13.5px;color:var(--mut)}
+/* Final */
+.end{margin-top:30px;margin-bottom:50px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.box h3{margin:0 0 8px;font-size:18px}
+.box ul{margin:0;padding-left:20px}
+.box li{margin:4px 0}
+.box.res{border-color:var(--grn)}
+.res table{width:100%;border-collapse:collapse;font-size:15px}
+.res th,.res td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.res th{color:var(--mut);font-weight:600}
+h3.faqh{margin:26px 0 8px;font-size:20px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px 16px;margin-top:8px}
+summary{cursor:pointer;font-weight:700;padding:10px 0}
+details p{color:#d6d6d6;font-size:15px;margin:0 0 12px}
+pre{background:#0d0d0d;border:1px solid #2a2a2a;border-radius:8px;padding:10px 12px;overflow:auto;font-size:13px;margin:0 0 12px}
+.note{font-size:13px;color:var(--mut)}
+@media (max-width:1000px){.quick{grid-template-columns:1fr}.wrap{grid-template-columns:1fr}.side{position:static}.hint{padding-left:32px}}
+@media (max-width:700px){.top,.intro,.end,.wrap,.hint{padding-left:14px;padding-right:14px}.app{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:700px}.list{display:flex;overflow:auto}.sec{display:none}.ci{border-bottom:0;min-width:150px}.ci .sb{display:none}}
+</style>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+
+<nav class="pnav" aria-label="Menú de Reagenda">
+<a class="brand" href="index.html">Reagenda</a>
+<div class="ptabs">
+<a href="index.html">El pitch</a>
+<a href="reagenda-caso-cero.html"><b>0</b>Caso cero <em>pitch</em></a>
+<a href="reagenda-demo.html"><b>1</b>La demo</a>
+<a class="here" aria-current="page" href="reagenda-chat.html"><b>2</b>Más casos</a>
+<a href="reagenda-inicio.html"><b>3</b>Cómo se instala</a>
+<a href="arquitectura.html"><b>4</b>Arquitectura</a>
+</div>
+</nav>
+<div class="top">
+  <h1>Más casos, contados como chats</h1>
+  <p>Otros problemas que resuelve la misma idea, como se verían en el celular de cada persona. Es la misma obra y la misma gente que en la demo; cada caso pasa en una semana distinta. Todo es inventado.</p>
+</div>
+
+<div class="intro">
+  <div class="pick"><div class="k">Elige un caso</div><div class="cases" id="cases"></div><div class="link">Enlace directo a este caso y paso: <code id="url"></code><button id="copy" type="button">Copiar enlace</button></div></div>
+  <div class="how">Avanza con <b>Siguiente</b> o con las flechas. <b>En la demo</b>: lo construimos para el jurado. <b>Después</b>: viene a continuación. <b>Idea futura</b>: para más adelante.</div>
+  <div class="quick">
+    <div class="q"><div class="k">El problema</div><p id="prob"></p></div>
+    <div class="q"><div class="k">Qué hace Reagenda</div><p>Revisa cada día si cada partida tendrá su material: compara lo que se necesita con las órdenes de compra, lo que llegó y el plan. Si algo falta, avisa a quien corresponde y propone qué hacer.</p></div>
+    <div class="q"><div class="k">Quién decide</div><p id="quien"></p></div>
+  </div>
+    <details style="margin-top:12px"><summary>Quién es quién (9 personas)</summary>
+  <div class="cast">
+    <span><span class="cdot" style="background:#ffe600"></span><b>Carla</b>, jefa de terreno: decide qué hace cada cuadrilla</span>
+    <span><span class="cdot" style="background:#c4a7ff"></span><b>Rosa</b>, proveedora: vende las planchas para los muros y la cerámica</span>
+    <span><span class="cdot" style="background:#7cc4ff"></span><b>Luis</b>, <span class="term" title="Empresa que la constructora contrata para una parte de la obra. Sus trabajadores responden a su propia empresa.">subcontratista</span> de muros: confirma su cuadrilla; su capataz recibe las instrucciones de Carla</span>
+    <span><span class="cdot" style="background:#38bdf8"></span><b>Diego</b>, subcontratista de pintura: compra y trae su propia pintura, y avisa cuándo llega</span>
+    <span><span class="cdot" style="background:#4ade80"></span><b>Marta</b>, jefa de bodega: pide los materiales, recibe y firma las recepciones en el ERP, y controla el stock</span>
+    <span><span class="cdot" style="background:#ff9f6b"></span><b>Ana</b>, administradora de obra: encargada de la obra y dueña del agente. Lo configuró, lo puede pausar, aprueba las órdenes de compra y tiene la decisión final</span>
+    <span><span class="cdot" style="background:#f472b6"></span><b>Paula</b>, jefa de compras (abastecimiento): centraliza las compras y genera las órdenes de compra</span>
+    <span><span class="cdot" style="background:#a3e635"></span><b>Tomás</b>, oficina técnica: hace la cubicación y valida la calidad de lo comprado</span>
+    <span><span class="cdot" style="background:#fb923c"></span><b>Pedro</b>, prevencionista de riesgos: se entera de cada recepción de material y de cada cambio de frente</span>
+  </div>
+    </details>
+</div>
+
+<div class="wrap">
+  <aside class="side" aria-live="polite">
+    <div class="count" id="count"></div>
+    <h2 id="title"></h2>
+    <p id="text"></p>
+    <div class="why" id="why"></div>
+    <div class="src" id="src" hidden></div>
+    <div class="decide" id="decide" hidden></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="nav"><button class="btn" id="prev">← Anterior</button><button class="btn pri" id="next">Siguiente →</button></div>
+    <div class="dots" id="dots"></div>
+  </aside>
+
+  <div class="app">
+    <nav class="list" id="list"></nav>
+    <div class="conv">
+      <div class="ch" id="chead"></div>
+      <div id="members"></div>
+      <div class="msgs" id="msgs"></div>
+    </div>
+    <div class="toast" id="toast" hidden><span id="toastx"></span><button id="toastc" aria-label="Cerrar">×</button></div>
+  </div>
+</div>
+<div class="hint">Botones con borde punteado: tócalos para ver qué habría pasado si la persona elegía otra cosa.</div>
+
+<div class="end">
+  <div class="box res">
+    <h3>Qué cambió gracias al agente</h3>
+    <table id="res"></table>
+  </div>
+
+  <h3 class="faqh">Preguntas que suelen aparecer</h3>
+  <details><summary>¿Y si el proveedor no responde?</summary><p>Eso ya es una señal. Si faltan 48 horas para usar el material y no hay respuesta, el agente le avisa a Carla que ese pedido está en riesgo.</p></details>
+  <details><summary>¿De dónde saca el agente los datos?</summary><p>Sigue la misma cadena que usa la obra: <b>EETT → cubicación → orden de compra → guía de despacho → entrega</b>. Las EETT y la cubicación las entrega la oficina técnica; la cubicación se hace por etapas, a medida que avanza la obra. Las órdenes, las guías de despacho y el inventario de bodega están en el ERP de la constructora (por ejemplo, SAP Business One). El inventario es lo recibido en las guías menos lo que se retira de bodega.</p>
+  <p>Reagenda se conecta al ERP con acceso de <b>solo lectura</b>: lee, compara y avisa, pero nunca escribe. Un <b>conector</b> traduce los datos de cada ERP a un formato común, así que si la empresa usa otro sistema solo cambia el conector. En la demo, un archivo CSV con datos inventados hace de ERP. Cuando un subcontratista compra el material y lo despacha directo a la obra, no hay orden de la constructora: el agente le pregunta al subcontratista.</p></details>
+  <details><summary>¿Y si Luis dice que no puede?</summary><p>Nadie queda obligado. El agente le avisa a Carla y busca otra opción. Por ley, la constructora no puede darles órdenes directas a los trabajadores de otra empresa: por eso el agente pregunta y Luis confirma.</p></details>
+  <details><summary>¿Por qué no comprarle las planchas que faltan a otro proveedor?</summary><p>Es una opción y el agente la muestra. Pero cuesta más (flete urgente) y no siempre llega a tiempo. Mover la cuadrilla a otro piso no cuesta nada si hay material y el piso está listo. Carla elige.</p></details>
+  <details><summary>¿Cómo sabe el agente dónde está cada cuadrilla y qué piso está listo?</summary><p>Del plan de la semana que arma Carla y del inventario de bodega. Ese dato puede estar desactualizado, como pasa en la demo con el piso 4: por eso la propuesta siempre la revisa una persona, y su corrección queda guardada para la próxima vez.</p></details>
+  <details><summary>¿El agente se puede equivocar?</summary><p>Sí, por eso nunca actúa solo en lo importante. Las cuentas (cuánto material falta) las hace un programa normal, no la IA. La IA solo entiende los mensajes y los redacta. Cada propuesta muestra el mensaje original y el porqué, para que la persona lo revise.</p></details>
+  <details><summary>¿Esto ya existe?</summary><p>No. Esta página es una maqueta: muestra cómo funcionaría. Durante la hackathon construimos los casos marcados «En la demo», con datos inventados. Los mensajes van por un chat propio, como el de esta página, y no salen de la aplicación.</p></details>
+  <details><summary>Para el equipo técnico: cómo se construye</summary>
+    <p>Con Next.js y <a href="https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces">AI SDK</a>. Cada tarjeta del chat es una <b>herramienta</b>: una función que calcula con código normal y cuyo resultado el chat dibuja como tarjeta. Los botones Aprobar y Confirmo usan la aprobación de herramientas de AI SDK. Las notificaciones son una herramienta <code>notificar</code> cuyo destino puede ser toda la obra, un cargo o una persona. El chat combinado es una herramienta <code>crearChatCombinado</code>.</p>
+<pre>// servidor (boceto)
+const calcularImpacto = tool({
+  description: 'Qué frentes quedan sin material',
+  inputSchema: z.object({ oc: z.string() }),
+  execute: async ({ oc }) => motor.impacto(oc),
+});
+
+// chat (boceto)
+part.type === 'tool-calcularImpacto' && part.state === 'output-available'
+  ? &lt;TarjetaImpacto {...part.output} /&gt; : null</pre>
+    <p class="note">Boceto basado en la documentación de AI SDK revisada el 18 de diciembre de 2026. En la demo, los chats son propios, dentro de Reagenda. En una empresa podrían ser WhatsApp o correo.</p>
+  </details>
+</div>
+
+<script>
+const PEOPLE={
+  carla:{nm:'Carla',sb:'Jefa de terreno',col:'#ffe600',rol:'Jefatura de obra'},
+  rosa:{nm:'Rosa',sb:'Proveedora',col:'#c4a7ff',rol:'Proveedores'},
+  luis:{nm:'Luis',sb:'Subcontratista de muros',col:'#7cc4ff',rol:'Subcontratistas'},
+  marta:{nm:'Marta',sb:'Jefa de bodega',col:'#4ade80',rol:'Bodega'},
+  ana:{nm:'Ana',sb:'Administradora de obra',col:'#ff9f6b',rol:'Administración'},
+  paula:{nm:'Paula',sb:'Jefa de compras',col:'#f472b6',rol:'Abastecimiento'},
+  tomas:{nm:'Tomás',sb:'Oficina técnica',col:'#a3e635',rol:'Oficina técnica'},
+  pedro:{nm:'Pedro',sb:'Prevencionista de riesgos',col:'#fb923c',rol:'Prevención'},
+  diego:{nm:'Diego',sb:'Subcontratista de pintura',col:'#38bdf8',rol:'Subcontratistas'}
+};
+// Botón principal: parpadea si es la acción que lleva al paso siguiente
+const B=(label,step)=>cur=>cur>=step?`<button class="act done" disabled>✓ ${label}</button>`
+  :cur===step-1?`<button class="act go" data-go="${step}">${label}</button>`
+  :`<button class="act off" disabled>${label}</button>`;
+// Botón alternativo: muestra qué habría pasado
+const ALT={
+  aprobar4:'<b>Si Carla aprobaba el piso 4:</b> la cuadrilla habría llegado el viernes a un piso sin las instalaciones eléctricas. Por eso la propuesta pasa por ella: sabe cosas que el sistema no sabe.',
+  otras:'<b>Otras opciones que el agente tiene listas:</b> comprar 50 planchas a otro proveedor (flete urgente, más caro y sin garantía de llegar a tiempo) o no hacer nada (la cuadrilla queda parada el viernes).',
+  nopuedo:'<b>Si Luis tocaba "No puedo":</b> el agente le avisa a Carla y busca otra opción. Nadie queda obligado: Luis decide por su empresa.',
+  yaesta:'<b>Si Ana respondía "Ya está aprobada":</b> el agente le pide el número de la orden enviada y lo revisa en el sistema de compras. Si el estado no cambió, se lo dice a Ana. No da nada por hecho solo con un mensaje.',
+  sinrespuesta:'<b>Si Ana no respondía:</b> a las 24 horas el agente le escribe de nuevo. Si a las 48 horas sigue igual, le avisa a Carla que los guardapolvos del piso 3 están en riesgo.',
+  yaexiste:'<b>Si Ana decía "Ya existe":</b> el agente le pide el número de la orden, la busca en el sistema y la une a la partida. Así la próxima revisión ya la encuentra.',
+  otrofrente:'<b>Si Carla elegía "Buscar otro frente":</b> el agente propone un piso con material en bodega para el jueves, igual que en la demo. Si después Rosa confirma, Carla decide si vuelve al plan original.',
+  otras2:'<b>Otras opciones:</b> comprar a otro proveedor con flete urgente (más caro y sin garantía) o no hacer nada (la cuadrilla queda parada el jueves).',
+  locompra:'<b>Si Paula decía "Lo compra el subcontratista":</b> el agente corrige el dato y deja de buscar una orden de la constructora: la compra del subcontratista no se revisa. Lo que sí hace es pedirle al subcontratista cantidad, día y hora de llegada, y avisarle a Marta, de bodega, para que lo reciba.',
+  noalcanza:'<b>Si la orden existe pero es por menos de lo cubicado</b> (por ejemplo, 120 m cuando la cubicación dice 180 m): el agente avisa igual a Paula, con la diferencia. No basta con que la orden exista; tiene que alcanzar para la partida.',
+  otraorden:'<b>Si el resto viene en otra orden</b>: Paula indica cuál. El agente la busca en el ERP, suma las dos y vuelve a cuadrar. Si con las dos tampoco alcanza, avisa de nuevo.',
+  otras3:'<b>Otras opciones:</b> instalar las planchas estándar en los baños (no cumple las EETT y se arriesga humedad) o dejar la cuadrilla sin trabajo el viernes.',
+  dudadiego:'<b>Si Diego contestaba algo dudoso</b> («yo creo que el martes»): el agente le pide cantidad, día y hora exactos, y no le avisa nada a Marta hasta tenerlos.',
+  ocdiego:'<b>¿Y la orden de compra de Diego?</b> El agente no la pide ni la revisa: es una compra de otra empresa. Solo necesita saber qué llega, qué día y a qué hora, para que bodega lo reciba.',
+  nogracias:'<b>Si Carla decía "No, gracias":</b> el agente le escribe a Marta por separado para que suba el material. El chat combinado es una ayuda, no una obligación.'
+};
+const X=(label,key,until)=>cur=>cur<until?`<button class="act alt" data-alt="${key}">${label}</button>`:'';
+
+// Caso 2: orden de compra detenida
+const S_DETENIDA=[
+ {src:'ERP: OC-1050 en estado "por aprobar" desde hace 6 días. Plan: la partida empieza en 12 días. Cotización adjunta a la orden: 10 días de despacho.',h:'Martes 7:00',t:'El agente encuentra una orden detenida',v:'ana',
+  x:'En la revisión diaria, el agente cruza cada partida de las próximas dos semanas con su orden de compra. Los guardapolvos del piso 3 empiezan en 12 días, pero su orden (OC-1050) sigue "por aprobar" hace 6 días: la generó abastecimiento y espera la aprobación de la administradora. Le avisa a Ana, la administradora de obra.',
+  y:'Según la cotización adjunta a la orden, el proveedor tarda 10 días en despachar. Si la orden no sale esta semana, la cuadrilla llega al piso 3 sin material. Avisar a la administradora no cambia el plan, así que no necesita aprobación.'},
+ {src:'ERP: el estado de la OC-1050 cambió a "enviada". El agente lo comprueba ahí, no en el mensaje de Ana.',h:'Martes 9:40',t:'Ana aprueba la orden',v:'ana',d:'Decide Ana',
+  x:'Ana, la administradora de obra, aprueba la orden. Con su aprobación, la orden sale al proveedor. El agente no le cree solo por el mensaje: revisa en el ERP que el estado cambió.',
+  y:'El atraso se evita 12 días antes, cuando todavía es barato. Sin el agente, se habría descubierto cuando la cuadrilla llegara al piso 3.'},
+ {src:'Registro de avisos de Reagenda.',h:'Martes 9:45',t:'Carla queda informada',v:'carla',
+  x:'El agente le cuenta a Carla qué pasó y que ya está resuelto. El plan no cambia.',
+  y:'Carla no tuvo que perseguir la orden. Solo se entera de que hubo un riesgo y de que la administradora ya lo resolvió.',
+  tip:'Revisa las Notificaciones de Ana y de Carla: cada uno recibe el aviso que le toca.'}
+];
+const M_DETENIDA=[
+ {s:1,v:'ana',k:'agent',f:cur=>`Buenos días, Ana. Soy el asistente de la obra Edificio Los Aromos. Revisé las partidas de las próximas dos semanas y una orden no avanza:
+   <div class="card"><div class="h">Orden detenida</div><table>
+   <tr><td>Partida</td><td>Guardapolvos piso 3 · 180 m</td></tr>
+   <tr><td>Empieza</td><td>En 12 días</td></tr>
+   <tr><td>Orden</td><td>OC-1050 · generada por abastecimiento · <span class="bad">por aprobar hace 6 días</span></td></tr>
+   <tr><td>Plazo del proveedor</td><td>10 días desde que recibe la orden (según su cotización)</td></tr></table>
+   <div class="orig">Si no se envía esta semana, los guardapolvos llegan después de que empiece la partida.</div></div>
+   ¿Puedes revisarla y aprobarla?
+   <div class="acts">${B('La apruebo',2)(cur)}${X('Ya está aprobada','yaesta',2)(cur)}${X('No respondo','sinrespuesta',2)(cur)}</div>`},
+ {s:2,v:'ana',k:'them',w:'Ana',f:()=>'Se me había pasado. Ya la aprobé y salió al proveedor.'},
+ {s:2,v:'ana',k:'agent',f:()=>`Gracias, Ana. Lo revisé en el ERP:
+   <div class="card"><table><tr><td>OC-1050 · guardapolvos</td><td><span class="ok">Enviada al proveedor</span></td></tr></table></div>
+   El jueves le pregunto al proveedor la fecha de entrega.`},
+ {s:3,v:'carla',k:'agent',f:()=>`Para tu información: la orden de guardapolvos del piso 3 (OC-1050) llevaba 6 días por aprobar y la partida empieza en 12 días. Ana, la administradora, ya la aprobó y salió al proveedor. <b>El plan no cambia.</b>`}
+];
+const N_DETENIDA=[
+ {s:1,a:'Administración',o:'Reagenda',t:'OC-1050 (guardapolvos piso 3) lleva 6 días por aprobar. La partida empieza en 12 días.'},
+ {s:2,a:'ana',o:'Reagenda',t:'Quedó registrado: OC-1050 enviada al proveedor.'},
+ {s:3,a:'carla',o:'Reagenda',t:'Resuelto por la administradora: la orden de guardapolvos del piso 3 ya fue aprobada y enviada. El plan no cambia.'}
+];
+
+// Caso 3: partida sin orden de compra
+const S_SINORDEN=[
+ {src:'Cubicación de terminaciones (oficina técnica): cerámica de los baños, pisos 2 y 3, 220 m². Plan: la partida empieza en 14 días y el material lo compra la constructora. ERP (SAP Business One): ninguna orden de compra para esa partida.',h:'Martes 7:00',t:'Una partida no tiene orden de compra',v:'paula',
+  x:'La oficina técnica entregó la cubicación de la etapa de terminaciones: la cerámica de los baños de los pisos 2 y 3 lleva 220 m² y la partida empieza en 14 días. El agente busca en el ERP una orden de compra para esa partida y no encuentra ninguna. Según el plan, ese material lo compra la constructora, no un subcontratista. Le avisa a Paula, la jefa de compras.',
+  y:'Revisar que las órdenes se generen con anticipación, a partir de la cubicación, fue un pedido explícito del mentor. Que falte la orden es peor que una orden detenida: nadie ha pedido el material.'},
+ {src:'ERP: aparece la OC-1058 con el código de la partida, en estado "por aprobar".',h:'Martes 10:15',t:'Compras genera la orden',v:'paula',d:'Decide Paula',
+  x:'Paula confirma que faltaba y genera la orden OC-1058. El agente la encuentra en el ERP y la une a la partida. La orden queda "por aprobar": le falta la firma de la administradora.',
+  y:'Generar la orden no basta. Hasta que la administradora la apruebe, el proveedor no la recibe.'},
+ {src:'ERP: la OC-1058 cambió a "aprobada" y salió al proveedor.',h:'Martes 11:00',t:'La administradora la aprueba',v:'ana',d:'Decide Ana',
+  x:'El agente le avisa a Ana, la administradora de obra, que la OC-1058 espera su aprobación y por qué es urgente. Ana la aprueba. El agente revisa en el ERP que salió al proveedor y le cuenta a Carla.',
+  y:'Cada uno hace su parte: abastecimiento genera, la administradora aprueba y el agente se asegura de que el paso siguiente ocurra a tiempo.',
+  tip:'Revisa el chat de Carla: recibió el resumen. El plan no cambia.'}
+];
+const M_SINORDEN=[
+ {s:1,v:'paula',k:'agent',f:cur=>`Buenos días, Paula. Soy el asistente de la obra Edificio Los Aromos. Una partida de las próximas dos semanas no tiene orden de compra:
+   <div class="card"><div class="h">Partida sin orden</div><table>
+   <tr><td>Partida</td><td>Cerámica de los baños, pisos 2 y 3</td></tr>
+   <tr><td>Cubicación</td><td>220 m² (etapa terminaciones)</td></tr>
+   <tr><td>Empieza</td><td>En 14 días</td></tr>
+   <tr><td>Quién compra</td><td>La constructora (según el plan)</td></tr>
+   <tr><td>Orden</td><td><span class="bad">No encontré ninguna para esta partida</span></td></tr></table></div>
+   ¿Hay que generarla, o existe sin la partida asignada?
+   <div class="acts">${B('La genero',2)(cur)}${X('Ya existe','yaexiste',2)(cur)}${X('Lo compra el subcontratista','locompra',2)(cur)}${X('¿Y si la orden existe pero no alcanza?','noalcanza',2)(cur)}</div>`},
+ {s:2,v:'paula',k:'them',w:'Paula',f:()=>'Faltaba, se nos pasó la solicitud. Ya la generé: OC-1058.'},
+ {s:2,v:'paula',k:'agent',f:()=>`Gracias, Paula. La encontré en el ERP y la uní a la partida:
+   <div class="card"><table><tr><td>OC-1058 · cerámica de los baños</td><td><span class="bad">Por aprobar</span></td></tr></table></div>
+   Le aviso a Ana para que la apruebe.`},
+ {s:3,v:'ana',k:'agent',f:()=>`Ana, la OC-1058 espera tu aprobación:
+   <div class="card"><table>
+   <tr><td>Orden</td><td>OC-1058 · cerámica de los baños · 220 m²</td></tr>
+   <tr><td>Generada por</td><td>Paula (abastecimiento), hoy</td></tr>
+   <tr><td>Partida empieza</td><td>En 14 días</td></tr></table></div>`},
+ {s:3,v:'ana',k:'them',w:'Ana',f:()=>'Aprobada.'},
+ {s:3,v:'ana',k:'agent',f:()=>'Gracias, Ana. Lo vi en el ERP: la OC-1058 salió al proveedor.'},
+ {s:3,v:'carla',k:'agent',f:()=>`Para tu información: la cerámica de los baños no tenía orden de compra y la partida empieza en 14 días. Paula la generó y Ana la aprobó: OC-1058. <b>El plan no cambia.</b>`}
+];
+const N_SINORDEN=[
+ {s:1,a:'Abastecimiento',o:'Reagenda',t:'La cerámica de los baños (pisos 2 y 3) no tiene orden de compra. Empieza en 14 días.'},
+ {s:1,a:'Bodega',o:'Reagenda',t:'La cerámica de los baños no tiene orden de compra. Ya avisé a abastecimiento. Si la pediste por otra vía, avísame.'},
+ {s:3,a:'Administración',o:'Reagenda',t:'OC-1058 (cerámica de los baños) espera tu aprobación.'},
+ {s:3,a:'carla',o:'Reagenda',t:'La orden que faltaba para la cerámica de los baños ya está aprobada (OC-1058).'}
+];
+
+// Caso 4: el proveedor no responde
+const S_NORESP=[
+ {src:'ERP: orden de 60 planchas para el piso 7, enviada al proveedor y sin fecha confirmada.',h:'Lunes 7:00',t:'El agente pregunta por un pedido',v:'rosa',
+  x:'Un pedido de 60 planchas para los muros del piso 7 debe llegar el miércoles y se usa el jueves. No está confirmado. El agente le pregunta a Rosa, la proveedora.',
+  y:'Preguntar con tres días de margen da tiempo para reaccionar si la respuesta es mala.'},
+ {src:'Registro de mensajes de Reagenda: una pregunta sin respuesta desde hace 24 horas.',h:'Martes 7:00',t:'Rosa no responde: insiste una vez',v:'rosa',
+  x:'Pasaron 24 horas sin respuesta. El agente le escribe de nuevo a Rosa, más corto.',
+  y:'Un mensaje sin respuesta puede ser un descuido. Insistir una vez es barato y no molesta.'},
+ {src:'Plan (las planchas se usan el jueves) + registro de mensajes (2 sin respuesta).',h:'Martes 8:00',t:'A 48 horas, avisa a Carla',v:'carla',d:'Decide Carla',
+  x:'Faltan 48 horas para usar el material y Rosa sigue sin responder. El agente marca la actividad en riesgo: cuenta como si no llegara nada. Le avisa a Carla y le ofrece dos caminos.',
+  y:'El silencio del proveedor ya es información. El agente no da el pedido por bueno solo porque la orden existe.'},
+ {src:'Confirmación de Carla por teléfono, registrada con su nombre y la hora. Después, la confirmación escrita de Rosa.',h:'Martes 10:00',t:'Carla llama a Rosa y confirma',v:'carla',
+  x:'Carla llama por teléfono a Rosa, que confirma las 60 planchas para el miércoles. El agente lo anota como "confirmado por Carla, por teléfono" y le pide a Rosa que lo deje por escrito.',
+  y:'El agente no puede llamar, pero sí registra quién confirmó y cómo. Si la entrega falla, se sabe de dónde vino el dato.',
+  tip:'Revisa el chat de Rosa: el agente le pidió la confirmación por escrito.'}
+];
+const M_NORESP=[
+ {s:1,v:'rosa',k:'agent',f:()=>'Hola, Rosa. Le escribe el asistente de la obra Edificio Los Aromos, de parte de Carla, la jefa de terreno. ¿Nos confirma las 60 planchas para este miércoles?'},
+ {s:2,v:'rosa',k:'agent',f:()=>'Hola de nuevo, Rosa. ¿Nos confirma las 60 planchas del miércoles? Las necesitamos el jueves. Basta con un sí o un no.'},
+ {s:3,v:'carla',k:'agent',f:cur=>`Carla, un pedido está en riesgo:
+   <div class="card"><table>
+   <tr><td>Pedido</td><td>60 planchas · muros piso 7</td></tr>
+   <tr><td>Se usan</td><td>Jueves (faltan 48 horas)</td></tr>
+   <tr><td>Proveedor</td><td class="bad">Rosa no responde hace 24 horas (2 mensajes)</td></tr></table>
+   <div class="orig">Mientras no confirme, cuento como si no llegara nada.</div></div>
+   ¿Qué hacemos?
+   <div class="acts">${B('La llamo yo',4)(cur)}${X('Buscar otro frente','otrofrente',4)(cur)}</div>`},
+ {s:4,v:'carla',k:'me',w:'Carla',f:()=>'Hablé con Rosa por teléfono. Llegan las 60 el miércoles.'},
+ {s:4,v:'carla',k:'agent',f:()=>`Gracias. Anotado:
+   <div class="card"><table><tr><td>60 planchas · miércoles</td><td><span class="ok">Confirmado por Carla, por teléfono</span></td></tr></table></div>
+   Le pedí a Rosa que lo confirme por escrito. El jueves sigue como estaba.`},
+ {s:4,v:'rosa',k:'agent',f:()=>'Rosa, Carla me contó que conversaron. ¿Nos deja por escrito que llegan las 60 planchas el miércoles? Así queda registrado.'},
+ {s:4,v:'rosa',k:'them',w:'Rosa',f:()=>'Sí, confirmado. Disculpen, no había visto los mensajes.'}
+];
+const N_NORESP=[
+ {s:3,a:'carla',o:'Reagenda',t:'Pedido en riesgo: 60 planchas para el jueves, sin respuesta del proveedor.'},
+ {s:4,a:'Bodega',o:'Reagenda',t:'Confirmado: el miércoles llegan 60 planchas para el piso 7.'}
+];
+
+// Caso 5: la entrega se atrasa
+const S_ATRASO=[
+ {src:'Mensaje de Rosa, escrito por su cuenta. La IA lo convierte en datos: 120 planchas el viernes.',h:'Martes 16:00',t:'Rosa avisa que la entrega se atrasa',v:'rosa',
+  x:'Rosa había confirmado 120 planchas para el miércoles. El martes en la tarde escribe por su cuenta: el camión se atrasó y llegan el viernes. El agente entiende el mensaje y cambia la fecha.',
+  y:'Una entrega confirmada no es definitiva. El agente vuelve a calcular cada vez que el proveedor escribe, aunque nadie le pregunte, y usa el mismo cálculo que en una entrega parcial.'},
+ {src:'Cálculo con código: plan de la semana + nueva fecha + stock de bodega leído del ERP.',h:'Martes 16:02',t:'Avisa a Carla con el cálculo y una propuesta',v:'carla',d:'Decide Carla',
+  x:'Hasta el viernes, esas planchas no cuentan. El jueves la cuadrilla de Luis no tendría material en el piso 5 norte. En bodega sí hay planchas para el piso 6, así que el agente propone adelantarlo al jueves.',
+  y:'Carla recibe el impacto en días y una salida concreta, con un día y medio de margen.'},
+ {src:'Plan de la semana: la cuadrilla de muros es de la empresa de Luis.',h:'Martes 16:10',t:'Le pide confirmación a Luis',v:'luis',d:'Decide Luis',
+  x:'Carla aprobó. El agente le pregunta a Luis si su cuadrilla puede ir al piso 6 el jueves. Luis confirma.',
+  y:'La cuadrilla es de la empresa de Luis: él confirma el cambio.'},
+ {src:'Nueva versión del plan, guardada en Reagenda. El ERP no se modifica.',h:'Martes 16:15',t:'Avisa a todos y registra',v:'carla',
+  x:'El agente le cuenta a Carla que Luis confirmó, le avisa a Marta que suba las planchas al piso 6 y guarda la nueva versión del plan.',
+  y:'Nadie se entera el jueves en la mañana. Cada persona sabe qué le toca.',
+  tip:'Revisa las Notificaciones de Marta y de Luis.'}
+];
+const M_ATRASO=[
+ {s:1,v:'rosa',k:'them',w:'Rosa',f:()=>'Hola, les aviso que se nos atrasó el camión. Las 120 planchas llegan el viernes, no el miércoles. Disculpen.'},
+ {s:1,v:'rosa',k:'agent',f:()=>'Gracias por avisar, Rosa. Anotado: las 120 planchas llegan el viernes.'},
+ {s:2,v:'carla',k:'agent',f:cur=>`Rosa avisó que las 120 planchas llegan <b>el viernes</b>, no el miércoles.
+   <div class="orig">Mensaje de Rosa: "Se nos atrasó el camión. Las 120 planchas llegan el viernes, no el miércoles."</div>
+   <div class="card"><div class="h">La cuenta</div><table>
+   <tr><td>Jueves · piso 5 norte necesita</td><td>65 → <span class="bad">no hay material</span></td></tr>
+   <tr><td>Viernes · llegan</td><td>120</td></tr></table>
+   <div class="orig">Sin cambios, el jueves la cuadrilla de Luis se queda sin trabajo.</div></div>
+   <div class="card"><div class="h">Propuesta</div>El jueves, adelantar los muros del <b>piso 6</b>. El piso 5 norte pasa al viernes, cuando llegue el material.
+   <ul class="checks"><li>Hay planchas en bodega para el piso 6</li><li>El piso 6 está listo</li><li>Es el mismo trabajo que hace la cuadrilla</li></ul>
+   <div class="acts">${B('Aprobar',3)(cur)}${X('Ver otras opciones','otras2',3)(cur)}</div></div>`},
+ {s:3,v:'luis',k:'agent',f:cur=>`Hola, Luis. Le escribe el asistente de la obra, de parte de Carla. Las planchas del piso 5 norte se atrasaron hasta el viernes. ¿Pueden ir al <b>piso 6</b> el jueves? El material está en bodega.
+   <div class="acts">${B('Confirmo',4)(cur)}${X('No puedo','nopuedo',4)(cur)}</div>`},
+ {s:4,v:'luis',k:'agent',f:()=>'Gracias, Luis. Queda confirmado: jueves en el piso 6 y viernes en el piso 5 norte.'},
+ {s:4,v:'carla',k:'agent',f:()=>`Luis confirmó. Plan nuevo:
+   <div class="card"><table>
+   <tr><td>Jueves</td><td>Piso 6, cuadrilla de Luis</td></tr>
+   <tr><td>Viernes</td><td>Piso 5 norte, con las planchas que llegan ese día</td></tr></table></div>
+   Le avisé a Marta para que suba las planchas al piso 6 el miércoles.`}
+];
+const N_ATRASO=[
+ {s:1,a:'Bodega',o:'Reagenda',t:'El despacho de 120 planchas se atrasa del miércoles al viernes.'},
+ {s:2,a:'carla',o:'Reagenda',t:'Tienes una propuesta por revisar: el jueves de la cuadrilla de Luis.'},
+ {s:3,a:'luis',o:'Reagenda',t:'Carla aprobó un cambio para tu cuadrilla. Necesita tu confirmación.'},
+ {s:4,a:'todos',o:'Reagenda',t:'El plan cambió: el jueves, la cuadrilla de muros trabaja en el piso 6.'},
+ {s:4,a:'marta',o:'Reagenda',t:'Tarea: subir las planchas al piso 6 el miércoles, antes de las 17:00.'}
+];
+
+// Caso 2b: la guía de despacho no coincide con la orden
+const S_GUIA=[
+ {src:'ERP (SAP Business One): guía de despacho 4521 de la OC-1062, registrada por Marta a las 8:10. La orden pide 30 planchas RH. La guía trae 20 planchas estándar. EETT: los muros de baños llevan plancha RH, resistente a la humedad.',h:'Jueves 8:15',t:'La guía no coincide con la orden',v:'paula',
+  x:'Marta, la jefa de bodega, recibió el despacho de la OC-1062, registró la guía de despacho en el ERP y rechazó las planchas porque no son RH. El agente compara la guía con la orden: no coincide el tipo ni la cantidad. Avisa a Paula, la jefa de compras, le escribe al proveedor, le pide a Tomás, de oficina técnica, que valide la calidad, y le adelanta el problema a Carla. Pedro, el prevencionista, recibe el aviso de la recepción.',
+  y:'Revisar que cada guía corresponda a su orden fue un pedido explícito del mentor. Si nadie las compara, el error se descubre cuando la cuadrilla ya está instalando.'},
+ {src:'Mensaje de Rosa, interpretado por la IA: reposición de 30 planchas RH el lunes y retiro de las estándar.',h:'Jueves 8:40',t:'El proveedor responde',v:'rosa',
+  x:'Rosa reconoce el error de despacho: las 30 planchas RH llegan el lunes y ese día retiran las estándar. El agente lo anota y se lo cuenta a Paula.',
+  y:'Con la fecha de reposición, el agente puede calcular el impacto real en el plan.'},
+ {src:'Cálculo con código: plan de la semana + stock de bodega en el ERP (40 planchas estándar, suficientes para los muros comunes del piso 7).',h:'Jueves 9:00',t:'Propone otro trabajo mientras llega',v:'carla',d:'Decide Carla',
+  x:'Los baños del piso 7 estaban para el viernes y sin planchas RH no se pueden hacer. En bodega hay planchas estándar para los muros comunes del mismo piso, que según las EETT no necesitan RH. El agente propone adelantarlos al viernes y dejar los baños para el lunes.',
+  y:'El rechazo no tiene por qué dejar a la cuadrilla parada. El agente busca un trabajo de la misma especialidad con el material que sí hay.'},
+ {src:'Registro de decisiones: aprobó Carla y confirmó Luis. El rechazo queda en el ERP, unido a la guía 4521.',h:'Jueves 9:15',t:'Luis confirma y la administradora queda informada',v:'luis',d:'Decide Luis',
+  x:'El agente le pregunta a Luis si su cuadrilla hace los muros comunes el viernes. Luis confirma. El agente avisa a Ana, la administradora, que la OC-1062 tiene una guía rechazada, para que no se pague hasta la reposición.',
+  y:'Cada uno sabe qué le toca: bodega rechazó, compras gestiona la reposición, la cuadrilla no para y la administradora no paga de más.',
+  tip:'Revisa los chats de Paula, Tomás, Carla y Ana, y las notificaciones de Pedro.'}
+];
+const M_GUIA=[
+ {s:1,v:'paula',k:'agent',f:()=>`Paula, la guía de despacho de la OC-1062 no coincide con la orden:
+   <div class="card"><table>
+   <tr><td></td><td><b>Orden OC-1062</b></td><td><b>Guía 4521</b></td></tr>
+   <tr><td>Material</td><td>Plancha RH 12,5 mm</td><td class="bad">Plancha estándar 12,5 mm</td></tr>
+   <tr><td>Cantidad</td><td>30</td><td class="bad">20</td></tr></table>
+   <div class="orig">Las EETT piden plancha RH en los muros de baños. Marta rechazó el despacho a las 8:10.</div></div>
+   Ya le escribí a Rosa para que reponga. Te aviso su respuesta.`},
+ {s:1,v:'rosa',k:'agent',f:()=>'Hola, Rosa. La guía 4521 de la OC-1062 trae 20 planchas estándar, pero la orden pide 30 planchas RH. Bodega rechazó el despacho. ¿Cuándo pueden reponer las 30 RH y retirar las otras?'},
+ {s:1,v:'carla',k:'agent',f:()=>'Carla, el despacho de planchas RH para los baños del piso 7 llegó equivocado y bodega lo rechazó. Le pregunté al proveedor cuándo repone. Te traigo el impacto apenas responda.'},
+ {s:1,v:'tomas',k:'agent',f:()=>'Tomás, llegaron planchas estándar 12,5 mm para los baños del piso 7 (guía 4521). La orden y las EETT piden plancha RH. ¿Confirmas que las estándar no sirven para baños?'},
+ {s:1,v:'tomas',k:'them',w:'Tomás',f:()=>'Confirmo. En zonas húmedas va RH, sin excepción. En muros comunes la estándar sí sirve.'},
+ {s:1,v:'tomas',k:'agent',f:()=>'Gracias, Tomás. Lo dejo registrado en la orden.'},
+ {s:2,v:'rosa',k:'them',w:'Rosa',f:()=>'Uf, fue un error de despacho. Las 30 RH llegan el lunes y ese día retiramos las estándar.'},
+ {s:2,v:'rosa',k:'agent',f:()=>'Gracias, Rosa. Anotado: 30 planchas RH el lunes y retiro de las estándar.'},
+ {s:2,v:'paula',k:'agent',f:()=>'Rosa respondió: las 30 planchas RH llegan el lunes y ese día retiran las estándar. Quedó anotado en la OC-1062.'},
+ {s:3,v:'carla',k:'agent',f:cur=>`Rosa repone las planchas RH <b>el lunes</b>.
+   <div class="card"><div class="h">La cuenta</div><table>
+   <tr><td>Viernes · baños piso 7</td><td><span class="bad">sin planchas RH</span></td></tr>
+   <tr><td>Bodega · planchas estándar</td><td>40 → alcanzan para los muros comunes del piso 7</td></tr></table></div>
+   <div class="card"><div class="h">Propuesta</div>El viernes, adelantar los <b>muros comunes del piso 7</b>. Los baños pasan al lunes, cuando lleguen las RH.
+   <ul class="checks"><li>Hay planchas estándar en bodega</li><li>Es el mismo piso y el mismo trabajo</li><li>Las EETT permiten plancha estándar en muros comunes</li></ul>
+   <div class="acts">${B('Aprobar',4)(cur)}${X('Ver otras opciones','otras3',4)(cur)}</div></div>`},
+ {s:4,v:'luis',k:'agent',f:()=>'Hola, Luis. Le escribe el asistente de la obra, de parte de Carla. Las planchas de los baños del piso 7 llegaron equivocadas y se reponen el lunes. ¿Pueden hacer el viernes los muros comunes del piso 7? El material está en bodega.'},
+ {s:4,v:'luis',k:'them',w:'Luis',f:()=>'Confirmo. El viernes hacemos los comunes.'},
+ {s:4,v:'luis',k:'agent',f:()=>'Gracias, Luis. Queda confirmado: viernes muros comunes del piso 7 y lunes los baños.'},
+ {s:4,v:'ana',k:'agent',f:()=>`Ana, la OC-1062 tiene una guía rechazada en bodega:
+   <div class="card"><table>
+   <tr><td>Guía 4521</td><td>20 planchas estándar (la orden pide 30 RH)</td></tr>
+   <tr><td>Reposición</td><td>Lunes, según Rosa</td></tr></table></div>
+   Te lo informo para que no se pague hasta que llegue lo correcto. Lo decides tú.`},
+ {s:4,v:'carla',k:'agent',f:()=>'Luis confirmó: el viernes hace los muros comunes del piso 7 y el lunes los baños. Le avisé a Ana por la guía rechazada y a Pedro, el prevencionista, por el cambio de frente. Falta que le indiques el cambio al capataz de Luis.'}
+];
+const N_GUIA=[
+ {s:1,a:'Abastecimiento',o:'Reagenda',t:'OC-1062: la guía 4521 no coincide con la orden (material y cantidad).'},
+ {s:1,a:'Bodega',o:'Reagenda',t:'Quedó registrado tu rechazo de la guía 4521. Ya avisé a compras y al proveedor.'},
+ {s:1,a:'Prevención',o:'Reagenda',t:'Recepción en bodega 8:10: 20 planchas (rechazadas, quedan en acopio hasta que el proveedor las retire el lunes).'},
+ {s:4,a:'Prevención',o:'Reagenda',t:'Cambio de frente: el viernes la cuadrilla de Luis trabaja en los muros comunes del piso 7, no en los baños.'},
+ {s:2,a:'Bodega',o:'Reagenda',t:'El lunes llegan 30 planchas RH y el proveedor retira las estándar.'},
+ {s:3,a:'carla',o:'Reagenda',t:'Tienes una propuesta por revisar: el viernes de la cuadrilla de Luis.'},
+ {s:4,a:'Administración',o:'Reagenda',t:'OC-1062 con guía rechazada: no corresponde pagar hasta la reposición.'},
+ {s:4,a:'todos',o:'Reagenda',t:'El plan cambió: el viernes se hacen los muros comunes del piso 7 y el lunes los baños.'}
+];
+
+
+// Caso 0: cuadratura de disponibilidad de materiales por partida
+const CQ=(t,r)=>`<div class="card cq"><div class="h">${t}</div><table>
+ <tr><td>1. Orden de compra alcanza</td><td>${r[0]}</td></tr>
+ <tr><td>2. Proveedor comprometió despacho</td><td>${r[1]}</td></tr>
+ <tr><td>3. Bodega sabe qué recibe y cuándo</td><td>${r[2]}</td></tr>
+ <tr><td>4. Stock disponible para la cuadrilla</td><td>${r[3]}</td></tr>
+ <tr><td>5. Fecha y hora de ejecución confirmadas</td><td>${r[4]}</td></tr></table></div>`;
+const S_CUAD=[
+ {src:'Documentos de obra: Tomás aprobó la cubicación de terminaciones (baños piso 4: 220 m² de cerámica y 22 sacos de adhesivo). ERP (SAP Business One): OC-1071 por 180 m², sin adhesivo; stock de bodega 15 sacos. Plan: la partida empieza el lunes 15, en 14 días.',h:'Lunes 1, 9:00',t:'Se aprueba la cubicación y el agente cuadra la partida',v:'carla',
+  x:'Tomás, de oficina técnica, aprueba la cubicación de terminaciones. Eso dispara la cuadratura: para cada partida de la etapa, el agente revisa 5 cosas, de la orden de compra hasta la cuadrilla. En los baños del piso 4 encuentra dos problemas: la orden es por 180 m² y la cubicación dice 220 m², y en bodega hay 15 sacos de adhesivo cuando se necesitan 22. Le muestra el resumen a Carla y le avisa a Paula.',
+  y:'Este es el control que pidió el mentor: que las órdenes correspondan a la cubicación de la etapa y que cada cuadrilla tenga lo necesario. Se revisa apenas la cubicación queda aprobada, no cuando la cuadrilla llega.'},
+ {src:'ERP: la OC-1071 cambió a 220 m² e incluye 7 sacos de adhesivo. Estado: aprobada y enviada al proveedor.',h:'Lunes 1, 11:30',t:'Compras corrige la orden y la administradora la aprueba',v:'paula',d:'Decide Paula; aprueba Ana',
+  x:'Paula amplía la OC-1071 a 220 m² y le suma los 7 sacos de adhesivo que faltan. Ana la aprueba. El agente lo ve en el ERP y marca el primer chequeo en verde.',
+  y:'El agente no compra: muestra la diferencia con los números y quién tiene que actuar.',tip:'Revisa el chat de Ana: recibió la orden para aprobar.'},
+ {src:'Mensaje de Rosa, interpretado por la IA: despacho completo el jueves 11 a las 10:00. Respuesta de Marta: recibe y hay espacio en el acopio.',h:'Martes 2, 9:00',t:'El proveedor se compromete y bodega se prepara',v:'marta',
+  x:'El agente le pide a Rosa una fecha de despacho y ella se compromete: jueves 11 a las 10:00. El agente le pasa ese aviso de despacho a Marta, la jefa de bodega, con lo que tiene que recibir: 220 m² de cerámica y 7 sacos de adhesivo, contra la OC-1071.',
+  y:'Bodega no puede controlar una recepción que no conoce. Con el aviso, Marta sabe qué revisar cuando llegue el camión.'},
+ {src:'ERP: Marta registró la guía 4630 contra la OC-1071 (220 m² + 7 sacos). Stock de adhesivo: 22 sacos. Mensaje de Carla: el capataz confirmó la cuadrilla.',h:'Jueves 11, 10:40',t:'Llega el despacho y la partida queda cuadrada',v:'carla',d:'Decide Carla',
+  x:'Llega el camión. Marta registra la guía y coincide con la orden. Ahora hay 220 m² de cerámica y 22 sacos de adhesivo en bodega. El agente le pide a Carla que confirme la fecha con el capataz: lunes 15 a las 8:00. Los 5 chequeos quedan en verde. Pedro, el prevencionista, recibe el aviso de la recepción.',
+  y:'Cuadrada quiere decir que la orden, el proveedor, la bodega, el stock y la cuadrilla calzan para el mismo día.',tip:'Revisa el chat de Marta y las notificaciones de Pedro.'},
+ {src:'ERP: salida de bodega del lunes 15 a las 7:40, 220 m² de cerámica y 22 sacos de adhesivo para la cuadrilla de cerámica, baños piso 4.',h:'Lunes 15, 7:45',t:'El material sale de bodega a la cuadrilla',v:'ana',
+  x:'Marta registra la salida de bodega hacia la cuadrilla. El agente cierra la trazabilidad de la partida: cubicación, orden, guía, bodega y cuadrilla. Le manda el resumen a Ana.',
+  y:'Con la cadena completa se puede responder, para cualquier partida, qué se cubicó, qué se compró, qué llegó y quién lo usó.'}
+];
+const M_CUAD=[
+ {s:1,v:'carla',k:'agent',f:cur=>`Carla, Tomás aprobó la cubicación de terminaciones. Revisé las 42 partidas: 40 están cuadradas y 2 no. La más cercana:
+   <b>Cerámica baños piso 4</b>, empieza el lunes 15.
+   ${CQ('Cuadratura de la partida',['<span class="bad">No: 180 de 220 m²</span>','<span class="warn">Pendiente</span>','<span class="warn">Pendiente</span>','<span class="bad">Adhesivo: 15 de 22 sacos</span>','<span class="warn">Por confirmar</span>'])}
+   Ya le avisé a Paula. Te mantengo al tanto.`},
+ {s:1,v:'paula',k:'agent',f:cur=>`Buenos días, Paula. Tomás aprobó la cubicación de terminaciones y hay una partida que no cuadra:
+   <div class="card"><div class="h">Cerámica baños piso 4 · empieza el lunes 15</div><table>
+   <tr><td>Cubicación</td><td>220 m² de cerámica · 22 sacos de adhesivo</td></tr>
+   <tr><td>OC-1071</td><td>180 m² · sin adhesivo</td></tr>
+   <tr><td>Bodega</td><td>15 sacos de adhesivo</td></tr>
+   <tr><td>Falta</td><td><span class="bad">40 m² de cerámica y 7 sacos de adhesivo</span></td></tr></table></div>
+   <div class="acts">${B('Amplío la OC-1071',2)(cur)}${X('El resto viene en otra orden','otraorden',2)(cur)}</div>`},
+ {s:2,v:'paula',k:'them',w:'Paula',f:()=>'Listo, la OC-1071 queda en 220 m² más 7 sacos de adhesivo.'},
+ {s:2,v:'ana',k:'agent',f:()=>'Ana, la OC-1071 (cerámica baños piso 4) cambió: ahora es por 220 m² más 7 sacos de adhesivo, para cuadrar con la cubicación aprobada. Espera tu aprobación.'},
+ {s:2,v:'ana',k:'them',w:'Ana',f:()=>'Aprobada.'},
+ {s:2,v:'paula',k:'agent',f:()=>'Gracias. Ana la aprobó y salió al proveedor. Orden de compra: <span class="ok">cuadrada</span>.'},
+ {s:3,v:'rosa',k:'agent',f:()=>'Hola, Rosa. Le escribe el asistente de la obra Edificio Los Aromos. ¿Qué día y a qué hora despacha la OC-1071 (220 m² de cerámica y 7 sacos de adhesivo)?'},
+ {s:3,v:'rosa',k:'them',w:'Rosa',f:()=>'Va completa el jueves 11 a las 10:00.'},
+ {s:3,v:'rosa',k:'agent',f:()=>'Gracias, Rosa. Anotado: jueves 11, 10:00. Le aviso a bodega.'},
+ {s:3,v:'marta',k:'agent',f:()=>`Marta, aviso de despacho:
+   <div class="card"><table>
+   <tr><td>Cuándo</td><td>Jueves 11 a las 10:00</td></tr>
+   <tr><td>Proveedor</td><td>Rosa · OC-1071</td></tr>
+   <tr><td>Qué revisar</td><td>220 m² de cerámica y 7 sacos de adhesivo</td></tr>
+   <tr><td>Para</td><td>Baños piso 4, empieza el lunes 15</td></tr></table></div>
+   ¿Puedes recibirlo?`},
+ {s:3,v:'marta',k:'them',w:'Marta',f:()=>'Sí, lo dejo en el acopio del primer piso.'},
+ {s:4,v:'marta',k:'agent',f:()=>'Vi la guía 4630: coincide con la OC-1071. Quedan 22 sacos de adhesivo en bodega. El lunes 15 a las 7:30 hay que llevar el material a la cuadrilla de cerámica.'},
+ {s:4,v:'carla',k:'agent',f:cur=>`Llegó la cerámica de los baños del piso 4 y coincide con la orden. ¿Confirmas con el capataz que la cuadrilla empieza el lunes 15 a las 8:00?
+   <div class="acts">${B('Confirmado',4)(cur)}</div>`},
+ {s:4,v:'carla',k:'me',w:'Carla',f:()=>'Confirmado con el capataz: lunes 15, 8:00.'},
+ {s:4,v:'carla',k:'agent',f:()=>CQ('Cuadratura de la partida',['<span class="ok">Sí: OC-1071, 220 m²</span>','<span class="ok">Rosa despachó el jueves 11</span>','<span class="ok">Marta recibió la guía 4630</span>','<span class="ok">220 m² y 22 sacos</span>','<span class="ok">Lunes 15, 8:00</span>'])+'Partida cuadrada.'},
+ {s:5,v:'ana',k:'agent',f:()=>`Ana, la partida cerámica de los baños del piso 4 empezó a tiempo. Su trazabilidad completa:
+   <div class="chain"><span>Cubicación 220 m²</span><i>→</i><span>OC-1071</span><i>→</i><span>Guía 4630</span><i>→</i><span>Bodega</span><i>→</i><span>Cuadrilla de cerámica</span></div>`}
+];
+const N_CUAD=[
+ {s:1,a:'Abastecimiento',o:'Reagenda',t:'Cubicación de terminaciones aprobada: 2 partidas no cuadran. Cerámica baños piso 4: faltan 40 m² y 7 sacos de adhesivo.'},
+ {s:1,a:'Oficina técnica',o:'Reagenda',t:'Recibí tu cubicación de terminaciones aprobada. La crucé con las órdenes: 40 de 42 partidas cuadran.'},
+ {s:2,a:'Administración',o:'Reagenda',t:'OC-1071 modificada (220 m² + 7 sacos) espera tu aprobación.'},
+ {s:3,a:'Bodega',o:'Reagenda',t:'Aviso de despacho: OC-1071 llega el jueves 11 a las 10:00.'},
+ {s:4,a:'Prevención',o:'Reagenda',t:'Recepción en bodega jueves 11 a las 10:30: 220 m² de cerámica y 7 sacos de adhesivo (guía 4630), acopio del primer piso.'},
+ {s:5,a:'Bodega',o:'Reagenda',t:'Salida registrada: cerámica y adhesivo a la cuadrilla de baños del piso 4.'}
+];
+// Caso: material que trae el subcontratista, sin aviso a bodega
+const S_RECEP=[
+ {src:'Plan: Pintura muros empieza el miércoles 16. Materiales: la pintura la suministra el subcontratista. Avisos de llegada registrados para esa partida: ninguno.',h:'Lunes 8:02',t:'El agente nota que bodega no sabe cuándo llega la pintura',v:'diego',
+  x:'La pintura de los muros empieza el miércoles. La compra y la trae la empresa de Diego, el subcontratista. El agente no revisa esa compra: no es de la constructora. Pero bodega tiene que saber cuándo llega para recibirla, y nadie avisó. El agente le pregunta a Diego.',
+  y:'Si llega un camión que bodega no espera, nadie lo recibe y la pintura no entra a la obra. Preguntar no cambia nada, así que no necesita aprobación.'},
+ {src:'Mensaje de Diego, guardado tal cual. El agente lo convierte en cantidad, día y hora.',h:'Lunes 9:10',t:'Diego contesta con sus palabras',v:'diego',d:'Responde Diego',
+  x:'Diego contesta: llegan 40 tinetas el martes 15 a las 10. El agente lo anota como una llegada prevista. No lo cuenta como material en bodega: eso pasa recién cuando Marta lo reciba.',
+  y:'El agente no reclama ninguna orden de compra. Solo deja claro qué llega, qué día y a qué hora.'},
+ {src:'Registro de avisos de Reagenda.',h:'Lunes 9:11',t:'Marta recibe el aviso de llegada',v:'marta',
+  x:'El agente le pasa el aviso a Marta, la jefa de bodega, con el mensaje original de Diego. También le cuenta a Carla que el problema quedó resuelto.',
+  y:'Marta sabe el día antes qué llega y para qué partida. Nadie tuvo que llamar a nadie.',
+  tip:'Revisa las Notificaciones de Marta y de Carla.'}
+];
+const M_RECEP=[
+ {s:1,v:'diego',k:'agent',f:cur=>`Hola, Diego. Le escribe el asistente de la obra Edificio Los Aromos. La pintura de los muros empieza el <b>miércoles 16</b> y la trae su empresa. Bodega necesita saber cuándo llega para recibirla. ¿Qué cantidad llega, qué día y a qué hora?
+   <div class="acts">${B('Llegan 40 tinetas el martes 15 a las 10',2)(cur)}${X('Respuesta dudosa','dudadiego',2)(cur)}${X('¿Y su orden de compra?','ocdiego',2)(cur)}</div>`},
+ {s:2,v:'diego',k:'them',w:'Diego',f:()=>'Llegan 40 tinetas el martes 15 a las 10.'},
+ {s:2,v:'diego',k:'agent',f:()=>`Gracias, Diego. Anotado:
+   <div class="card"><table><tr><td>Qué llega</td><td>40 tinetas de pintura</td></tr><tr><td>Cuándo</td><td>Martes 15 a las 10:00</td></tr></table></div>
+   Le aviso a bodega para que las reciba.`},
+ {s:3,v:'marta',k:'agent',f:()=>`Marta, mañana llega material que trae un subcontratista:
+   <div class="card"><div class="h">Aviso de llegada</div><table>
+   <tr><td>Qué llega</td><td>40 tinetas de pintura</td></tr>
+   <tr><td>Cuándo</td><td>Martes 15 a las 10:00</td></tr>
+   <tr><td>Quién la trae</td><td>La empresa de Diego (subcontratista de pintura)</td></tr>
+   <tr><td>Para</td><td>Pintura muros, que empieza el miércoles 16</td></tr></table>
+   <div class="orig">Mensaje de Diego: «Llegan 40 tinetas el martes 15 a las 10.» No la cuento como material en bodega hasta que la recibas.</div></div>`},
+ {s:3,v:'carla',k:'agent',f:()=>`Para tu información: la pintura de los muros la trae la empresa de Diego y bodega no sabía cuándo llegaba. Diego ya avisó: 40 tinetas el martes 15 a las 10:00. Marta está avisada. <b>El plan no cambia.</b>`}
+];
+const N_RECEP=[
+ {s:1,a:'diego',o:'Reagenda',t:'La obra necesita saber cuándo llega la pintura de los muros (empieza el miércoles 16).'},
+ {s:3,a:'Bodega',o:'Reagenda',t:'Llegada prevista: 40 tinetas de pintura, martes 15 a las 10:00. Las trae la empresa de Diego.'},
+ {s:3,a:'carla',o:'Reagenda',t:'Resuelto: Diego avisó la llegada de la pintura y bodega ya lo sabe. El plan no cambia.'}
+];
+
+const CASES={
+ sinorden:{tipo:0,quien:'Paula, jefa de compras, genera la orden y Ana, la administradora de obra, la aprueba. El agente solo avisa y revisa en el ERP que cada paso ocurra: no compra.',nm:'Partida sin orden de compra',sb:'Nadie pidió la cerámica de los baños',steps:S_SINORDEN,msgs:M_SINORDEN,notifs:N_SINORDEN,groups:{},
+  prob:'Una partida está en el programa, pero nadie creó su orden de compra. El material no se pidió.',
+  res:[['Paula (jefa de compras)','Se entera cuando terreno reclama el material.','Genera la orden 14 días antes.'],
+   ['Ana (administradora)','Aprueba de urgencia, con flete caro.','Aprueba a tiempo, con el motivo a la vista.'],
+   ['Carla','Descubre el problema el día de la partida.','Sabe con tiempo y puede buscar otra opción si la orden se atrasa.'],
+   ['La obra','Partida detenida mientras se compra de urgencia.','El plan no cambia.']]},
+ recepcion:{tipo:0,quien:'Diego, el subcontratista, avisa qué llega y cuándo. Marta, jefa de bodega, lo recibe. El agente pide el aviso y lo pasa: no revisa la compra del subcontratista.',nm:'El subcontratista trae su material',sb:'Bodega no sabe cuándo llega la pintura',steps:S_RECEP,msgs:M_RECEP,notifs:N_RECEP,groups:{},
+  prob:'Un subcontratista compra y trae su propio material. Esa compra no pasa por la constructora, así que nadie le avisa a bodega cuándo llega.',
+  res:[['Marta (jefa de bodega)','Llega un camión que no esperaba y no sabe para qué partida es.','Sabe el día antes qué llega, cuánto y a qué hora.'],
+   ['Diego (subcontratista)','Su camión espera en la puerta o se devuelve.','Avisa una vez, por chat, y su material entra.'],
+   ['Carla','Se entera el miércoles, con los pintores sin pintura.','Sabe el lunes que quedó resuelto.'],
+   ['La obra','La pintura empieza tarde.','El plan no cambia.']]},
+ atraso:{tipo:0,quien:'La jefa de terreno aprueba el cambio de plan y el subcontratista confirma por su cuadrilla. El agente propone, no da órdenes.',nm:'Entrega atrasada',sb:'Las planchas llegan el viernes y no el miércoles',steps:S_ATRASO,msgs:M_ATRASO,notifs:N_ATRASO,groups:{},
+  prob:'El proveedor confirma la entrega, pero después la atrasa. La cuadrilla llega el día previsto y no hay material.',
+  res:[['Carla','Se entera el jueves en la mañana, con la cuadrilla esperando.','Se entera el martes, con el cálculo y una propuesta.'],
+   ['Luis y su cuadrilla','Pierden el jueves.','Trabajan el jueves en el piso 6.'],
+   ['Marta','Recibe un camión que no esperaba el viernes.','Sabe qué subir el miércoles y qué llega el viernes.'],
+   ['La obra','Un día de cuadrilla perdido.','El piso 5 norte se hace el viernes y nadie queda parado.']]},
+ guia:{tipo:1,quien:'Marta, jefa de bodega, rechaza lo que no corresponde. Tomás, de oficina técnica, valida la calidad. Paula, jefa de compras, gestiona la reposición. Carla aprueba el cambio de plan, se lo indica al capataz y Luis confirma. Ana decide si se paga. El agente compara la guía con la orden y las EETT, y avisa.',nm:'Guía distinta a la orden',sb:'Llegaron 20 planchas estándar; la orden pide 30 RH',steps:S_GUIA,msgs:M_GUIA,notifs:N_GUIA,groups:{},
+  prob:'El proveedor despacha algo distinto a la orden de compra: otro material, otra cantidad o algo dañado. Si nadie compara la guía de despacho con la orden, el error se descubre cuando la cuadrilla ya está instalando.',
+  res:[['Marta (jefa de bodega)','Rechaza el despacho, pero nadie más se entera a tiempo.','Su registro en el ERP activa el aviso a todos.'],
+   ['Paula (jefa de compras)','Se entera días después, cuando terreno reclama.','Sabe a los 5 minutos y la reposición queda pedida.'],
+   ['Carla','Se entera el viernes, con la cuadrilla frente a material que no sirve.','Se entera el jueves con una propuesta lista.'],
+   ['Ana (administradora)','Puede pagar material rechazado.','Sabe del rechazo antes de pagar.']]},
+ detenida:{tipo:1,quien:'Ana, la administradora de obra, aprueba la orden: tiene la decisión final sobre las compras. El agente solo avisa: no crea, no aprueba ni envía órdenes.',nm:'Orden de compra detenida',sb:'La orden de guardapolvos lleva 6 días por aprobar',steps:S_DETENIDA,msgs:M_DETENIDA,notifs:N_DETENIDA,groups:{},
+  prob:'La orden de compra de un material existe, pero quedó detenida en un paso (sin aprobar, sin enviar). Nadie lo nota hasta que el material no llega.',
+  res:[['Ana (administradora)','Descubre la orden detenida cuando la cuadrilla llega al piso 3 sin guardapolvos.','Recibe el aviso 12 días antes y la aprueba a tiempo.'],
+   ['Carla','Se entera con la cuadrilla parada.','Sabe que hubo un riesgo y que ya está resuelto.'],
+   ['La obra','Días de cuadrilla perdidos esperando los guardapolvos.','El plan no cambia.']]},
+ noresp:{tipo:1,quien:'La jefa de terreno decide si llama al proveedor o busca otro frente. El agente no da el pedido por bueno sin una confirmación.',nm:'Proveedor no responde',sb:'Rosa no contesta y faltan 48 horas',steps:S_NORESP,msgs:M_NORESP,notifs:N_NORESP,groups:{},
+  prob:'Se le pregunta al proveedor por una entrega y no contesta. Como la orden existe, todos suponen que va a llegar.',
+  res:[['Carla','Se entera el jueves, cuando el material no llega.','Sabe el martes que el pedido está en riesgo y llama a tiempo.'],
+   ['Marta','No sabe si esperar el despacho.','Recibe la confirmación el martes.'],
+   ['La obra','Riesgo de un día de cuadrilla perdido.','La entrega queda confirmada y registrada.']]},
+ cuadratura:{tipo:2,quien:'Tomás aprueba la cubicación. Paula, jefa de compras, corrige la orden y Ana la aprueba. Rosa se compromete con el despacho, Marta lo recibe y Carla confirma con el capataz la fecha y la hora. El agente cuadra todo y avisa: no compra ni da instrucciones a la cuadrilla.',nm:'Cuadratura por partida',sb:'Se aprueba la cubicación y se revisa toda la cadena',steps:S_CUAD,msgs:M_CUAD,notifs:N_CUAD,groups:{},
+  prob:'Cuando la oficina técnica aprueba una etapa de cubicación, nadie revisa partida por partida que la orden alcance, que el proveedor se comprometa, que bodega sepa qué recibe, que haya stock y que la cuadrilla tenga fecha. Cada falla se descubre por separado, tarde.',
+  res:[['Paula (jefa de compras)','Descubre que la orden no alcanza cuando la cuadrilla se queda sin cerámica.','Corrige la orden el mismo día que se aprueba la cubicación.'],
+   ['Marta (jefa de bodega)','Recibe un camión sin saber contra qué orden revisarlo.','Sabe qué llega, cuándo y para qué partida.'],
+   ['Carla','Se entera de lo que falta con la cuadrilla en el piso.','Confirma la fecha con todo el material en bodega.'],
+   ['Ana (administradora)','No puede saber qué se compró para cada partida.','Ve la cadena completa, de la cubicación a la cuadrilla.']]}
+};
+const TIPOS=['En la demo','Después','Idea futura'];
+let caso='sinorden',STEPS,MSGS,NOTIFS,GROUPS,seen;
+function setCase(id){
+  caso=CASES[id]?id:Object.keys(CASES)[0]; const c=CASES[caso];
+  STEPS=c.steps; MSGS=c.msgs; NOTIFS=c.notifs; GROUPS=c.groups;
+  seen=Object.fromEntries(Object.keys(PEOPLE).map(k=>[k,0]));
+  $('cases').innerHTML='<a class="case" href="reagenda-demo.html" style="text-decoration:none"><em class="t0">En la demo</em><b>Faltan planchas para el viernes</b><span>La proveedora manda 70 de 120. Se ve en La demo →</span></a>'+Object.entries(CASES).map(([k,v])=>`<button class="case${k===caso?' on':''}" data-case="${k}"><em class="t${v.tipo}">${TIPOS[v.tipo]}</em><b>${v.nm}</b><span>${v.sb}</span></button>`).join('');
+  $('quien').textContent=c.quien;
+  $('prob').innerHTML=c.prob;
+  $('res').innerHTML='<tr><th></th><th>Sin el agente</th><th>Con el agente</th></tr>'+c.res.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+}
+const notifsFor=(id,cur)=>NOTIFS.filter(n=>n.s<=cur&&(n.a==='todos'||n.a===PEOPLE[id].rol||n.a===id)).reverse();
+const kind=n=>n.a==='todos'?['gen','General']:PEOPLE[n.a]?['per','Personal']:['rol',n.a];
+
+let cur=1, view='carla', tab='chat';
+const $=id=>document.getElementById(id);
+function render(){
+  const st=STEPS[cur-1];
+  $('count').textContent=`Paso ${cur} de ${STEPS.length} · ${st.h}`;
+  $('title').textContent=st.t;
+  $('text').textContent=st.x;
+  $('why').innerHTML='<b>Por qué:</b> '+st.y;
+  $('src').hidden=!st.src; $('src').innerHTML=st.src?'<b>De dónde sale el dato</b>'+st.src:'';
+  $('decide').hidden=!st.d; $('decide').textContent=st.d||'';
+  $('tip').hidden=!st.tip; $('tip').textContent=st.tip||'';
+  $('prev').disabled=cur===1; $('next').disabled=cur===STEPS.length;
+  $('dots').innerHTML=STEPS.map((_,i)=>`<span class="${i<cur?'on':''}"></span>`).join('');
+
+  const isG=view.startsWith('g:');
+  if(!isG&&tab==='inbox') seen[view]=cur;
+
+  let h='<div class="sec">Personas</div>'+Object.entries(PEOPLE).map(([id,p])=>{
+    const c=notifsFor(id,cur).filter(n=>n.s>seen[id]).length;
+    return `<button class="ci${id===view?' on':''}" data-view="${id}"><span class="av" style="background:${p.col}">${p.nm[0]}</span><span><div class="nm">${p.nm}</div><div class="sb">${p.sb}</div></span>${c?`<span class="cnt" title="Notificaciones sin leer">${c}</span>`:''}</button>`;
+  }).join('');
+  const gs=Object.entries(GROUPS).filter(([,g])=>cur>=g.desde);
+  h+='<div class="sec">Chats combinados</div>'+(gs.length?gs.map(([id,g])=>`<button class="ci${'g:'+id===view?' on':''}" data-view="g:${id}"><span class="av grp">G</span><span><div class="nm">${g.nm}</div><div class="sb">${g.sb}</div></span></button>`).join(''):'<div class="sec n">Todavía no hay. El agente los crea cuando varias personas tienen que acordar algo.</div>');
+  $('list').innerHTML=h;
+
+  if(isG){
+    const g=GROUPS[view.slice(2)];
+    $('chead').innerHTML=`<div class="t">${g.nm}</div>`;
+    $('members').innerHTML=`<div class="members">Integrantes: ${g.sb}. Creado por el agente con aprobación de Carla.</div>`;
+    tab='chat';
+  }else{
+    const p=PEOPLE[view],c=notifsFor(view,cur).filter(n=>n.s>seen[view]).length;
+    $('chead').innerHTML=`<div class="t">${p.nm}<span>${p.sb}</span></div><div class="tabs"><button class="tab${tab==='chat'?' on':''}" data-tab="chat">Chat con Reagenda</button><button class="tab${tab==='inbox'?' on':''}" data-tab="inbox">Notificaciones${c?` (${c})`:''}</button></div>`;
+    $('members').innerHTML='';
+  }
+
+  if(!isG&&tab==='inbox'){
+    const ns=notifsFor(view,cur);
+    $('msgs').innerHTML=`<div class="legend"><span><span class="k gen">General</span> para toda la obra</span><span><span class="k rol">Cargo</span> para todos los de su cargo</span><span><span class="k per">Personal</span> solo para ${PEOPLE[view].nm}</span></div>`+
+      (ns.length?ns.map(n=>{const [c,l]=kind(n);return `<div class="n${n.s===cur?' new':''}"><span class="k ${c}">${l}</span><div><div class="tx">${n.t}</div><div class="hr">${STEPS[n.s-1].h} · Envía: ${n.o}</div></div></div>`}).join(''):'<div class="empty">Sin notificaciones.</div>');
+    $('msgs').scrollTop=0;
+  }else{
+    const ms=MSGS.filter(m=>m.v===view&&m.s<=cur);
+    const first=ms.findIndex(m=>m.s===cur);
+    $('msgs').innerHTML=ms.length?ms.map((m,i)=>`<div class="m ${m.k}${i===first?' new':''}"><div class="who">${m.k==='agent'?'Reagenda':m.w}</div>${m.f(cur)}</div>`).join(''):'<div class="empty">Todavía no hay mensajes con '+PEOPLE[view].nm+'.</div>';
+    const box=$('msgs'),n=box.querySelector('.new'); box.scrollTop=n?Math.max(0,n.offsetTop-12):box.scrollHeight;
+  }
+}
+function link(){ const u=new URL(location.href); u.search=`?caso=${caso}&paso=${cur}`; history.replaceState(null,'',u); $('url').textContent=u.pathname.split('/').pop()+u.search; return u.href; }
+function toast(html){ $('toastx').innerHTML=html; $('toast').hidden=false; }
+function go(n){ if(n<1||n>STEPS.length) return; cur=n; view=STEPS[n-1].v; tab='chat'; $('toast').hidden=true; render(); link(); }
+$('prev').onclick=()=>go(cur-1); $('next').onclick=()=>go(cur+1);
+$('copy').onclick=()=>{ const h=link(); (navigator.clipboard?navigator.clipboard.writeText(h):Promise.reject()).then(()=>{$('copy').textContent='Copiado';setTimeout(()=>$('copy').textContent='Copiar enlace',1500)},()=>prompt('Copia este enlace:',h)); };
+$('toastc').onclick=()=>{$('toast').hidden=true;};
+document.addEventListener('click',e=>{
+  const k=e.target.closest('[data-case]'); if(k){ setCase(k.dataset.case); return go(1); }
+  const a=e.target.closest('[data-alt]'); if(a) return toast(ALT[a.dataset.alt]);
+  const g=e.target.closest('[data-go]'); if(g) return go(+g.dataset.go);
+  const v=e.target.closest('[data-view]'); if(v){ view=v.dataset.view; tab='chat'; return render(); }
+  const t=e.target.closest('[data-tab]'); if(t){ tab=t.dataset.tab; render(); }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight') go(cur+1); if(e.key==='ArrowLeft') go(cur-1); if(e.key==='Escape') $('toast').hidden=true; });
+const q=new URLSearchParams(location.search), p=+q.get('paso');
+setCase(q.get('caso'));
+go(p>=1&&p<=STEPS.length?p:1);
+if(q.get('ver')){ view=q.get('ver'); tab=q.get('tab')||'chat'; render(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reagenda: arquitectura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ececea);--mute:light-dark(#555,#a8a8a4);--con:light-dark(#d8d8d4,#2c2c2a);--line:light-dark(#bdbdb8,#454542);--acc:#ffe600;--red:light-dark(#c42b1c,#ff7a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.con{background:var(--con)}
+.dark{background:#111;color:#f2f2ef}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:500;margin:0 0 14px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:500;margin:0 0 16px}
+h3{font-size:18px;margin:0 0 8px;line-height:1.25}
+p{max-width:70ch;margin:0 0 12px}
+.lead{font-size:18px;max-width:62ch}
+.note{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+/* top menu */
+.top{position:sticky;top:0;z-index:5;background:#111;color:#f2f2ef;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.top .in{display:flex;align-items:center;gap:8px;overflow-x:auto}
+.top .brand{font-weight:700;margin-right:12px;white-space:nowrap;font-size:14px;color:#b5b5b0}
+.top a{color:#f2f2ef;text-decoration:none;padding:14px 14px;white-space:nowrap;border-bottom:4px solid transparent;font-weight:500;min-height:48px;display:flex;align-items:center;gap:6px}
+.top a[aria-current=page]{border-bottom-color:var(--acc);font-weight:700}
+.top a small{font-size:12px;background:var(--acc);color:#111;padding:1px 6px}
+.sub{display:flex;gap:18px;font-size:14px;padding-top:18px;white-space:nowrap}
+.sub a{color:var(--ink)}
+mark{background:var(--acc);color:#111;padding:0 4px}
+figure{margin:24px 0 0}
+iframe.dia{width:100%;height:min(80vh,860px);border:1px solid var(--line);background:#fff;display:block}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:80ch}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:14px}
+.persona{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media(max-width:760px){.persona{grid-template-columns:1fr}}
+.card{background:var(--con);padding:22px}
+.card .role{font-size:14px;color:var(--mute)}
+.card .name{font-size:28px;font-weight:700;line-height:1.1;margin:2px 0 12px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+.vs div{padding:12px;background:var(--bg);font-size:15px}
+.vs b{display:block;font-size:13px;margin-bottom:4px}
+.vs .bad b{color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--line);padding:6px 12px;font-size:14px;background:var(--bg)}
+.chip.on{background:var(--acc);color:#111;border-color:#111;font-weight:700}
+.loop{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:8px}
+@media(max-width:760px){.loop{grid-template-columns:1fr}}
+.loop div{padding:16px 18px 16px 0;border-top:3px solid #f2f2ef}
+.loop div.h{border-top-color:var(--acc)}
+.loop b{display:block;font-size:20px;margin-bottom:4px}
+.loop span{font-size:15px;color:#cfcfca}
+.step{display:grid;grid-template-columns:40px 100px minmax(0,1fr) 160px;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.badge{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#111;border:1.5px solid #111;display:grid;place-items:center;font-weight:700;font-size:14px}
+.step .t{font-weight:700}
+.step .p{font-size:14px;color:var(--mute)}
+.step.stop{background:light-dark(#fff8b8,#3a3612);padding-inline:8px}
+@media(max-width:640px){.step{grid-template-columns:40px minmax(0,1fr)}.step .t,.step .p{grid-column:2}}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+html{scroll-padding-top:72px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.grid .card{background:var(--bg)}.grid .name{font-size:22px}
+.risk{font-size:15px;border-left:4px solid var(--red);padding-left:10px;max-width:62ch}
+ol.read{font-size:17px;max-width:70ch;padding-left:22px}ol.read li{margin-bottom:6px}
+code{font-size:14px;background:var(--con);padding:1px 5px}
+.band.con code{background:var(--bg)}
+.intro{font-size:17px;max-width:80ch}
+.walk{margin-top:8px}
+.dia-wrap{background:#020617;border:1px solid var(--line);overflow:auto;color-scheme:dark}
+.panel{background:var(--bg);padding:16px 18px;border:1px solid var(--line);border-bottom:0;position:sticky;top:0;z-index:2}
+.ptop{display:flex;gap:20px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.pmain{flex:1 1 460px}
+.pnum{display:flex;gap:12px;align-items:center;font-size:15px;color:var(--mute)}.pnum b{color:var(--ink)}
+.badge.big{width:44px;height:44px;font-size:20px;flex:none}
+.ptitle{font-size:22px;line-height:1.2}
+.ptext{font-size:18px;line-height:1.45;margin:10px 0 4px;max-width:75ch}
+.pz{border-bottom:1px dotted var(--mute);cursor:help}
+.pwho{font-size:15px;margin:0 0 8px;color:var(--mute)}.pwho b{color:var(--ink)}
+.pstop{background:#ffe600;color:#111;padding:8px 12px;font-weight:700;font-size:15px;display:inline-block;margin:0}
+.pbtn{display:flex;gap:8px;flex:0 0 auto}
+.pbtn button,.plist button{font:inherit;cursor:pointer;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);min-height:44px}
+.pbtn button{font-weight:700;padding:8px 16px}
+.pbtn .pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pbtn button:disabled{opacity:.35;cursor:default}
+.plist{list-style:none;padding:12px 0 0;margin:12px 0 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px}
+.plist button{border:1px solid var(--line);display:flex;gap:6px;align-items:center;padding:4px 10px 4px 4px;font-size:13px;min-height:36px}
+.plist .n{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.plist .stop .n{background:#ffe600;color:#111;border-color:#111}
+.plist .cur{background:var(--acc);color:#111;border-color:#111;font-weight:700}.plist .cur .n{border-color:#111}
+.pbtn button:focus-visible,.plist button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
+details summary h2{display:inline;margin-right:12px}details summary::before{content:"▸ ";font-size:24px}details[open] summary::before{content:"▾ "}
+details[open] summary{margin-bottom:16px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+
+<nav class="pnav" aria-label="Menú de Reagenda">
+<a class="brand" href="index.html">Reagenda</a>
+<div class="ptabs">
+<a href="index.html">El pitch</a>
+<a href="reagenda-caso-cero.html"><b>0</b>Caso cero <em>pitch</em></a>
+<a href="reagenda-demo.html"><b>1</b>La demo</a>
+<a href="reagenda-chat.html"><b>2</b>Más casos</a>
+<a href="reagenda-inicio.html"><b>3</b>Cómo se instala</a>
+<a class="here" aria-current="page" href="arquitectura.html"><b>4</b>Arquitectura</a>
+</div>
+</nav>
+
+<main id="v"><p class="band">Cargando…</p></main>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* Cada idea es un objeto. Para agregar una arquitectura nueva, copia uno y cambia el contenido. */
+const IDEAS=[
+{
+id:'reagenda',
+rank:1,score:'3,85',owner:'Administradora de obra (dueña); la jefa de terreno decide',que:'Avisa antes de que falte material y propone a qué frente mover la cuadrilla.',riesgo:'Unir cada partida con su cubicación y su orden de compra en el ERP.',
+tab:'Reagenda',fav:true,track:'Track 2 · Agentes para la obra',
+title:'Reagenda revisa cada día si las partidas próximas tendrán lo necesario en su fecha',
+lead:'Cruza por partida el plan, la cubicación, las órdenes de compra, las guías y el stock. Si falta una orden, avisa a abastecimiento. Si un despacho no está confirmado, le pregunta al proveedor y entiende su respuesta. Si el material no llega a tiempo, propone otra actividad para la cuadrilla y espera dos conformidades. Pensado para constructoras de vivienda en obra urbana.',
+mark:'Las personas deciden; el agente pregunta, calcula y avisa.',
+persona:{role:'La persona a la que le resolvemos el día',name:'Carla, jefa de terreno',desc:'Decide cada semana qué hace cada cuadrilla. No tiene tiempo de perseguir cada orden de compra. Si el material no llega, la cuadrilla queda parada y el plazo se corre.',hoy:'Viernes 8:00: la cuadrilla llega al piso 5 y faltan 50 planchas. El proveedor mandó 70 de 120 y nadie lo cruzó con el plan. Se pierde el día.',con:'Lunes 15:00: el agente entiende la respuesta del proveedor, ve el faltante del viernes y propone otro frente. Carla corrige, aprueba y Luis confirma.',chips:['Administrador de obra · configura y es dueño','Jefa de terreno · usa el agente a diario','Subcontratista · confirma el cambio','Jefe de bodega · recibe, firma y controla stock','Oficina técnica · EETT y cubicación','Equipo de planificación · el plan','Jefe de compras · genera las órdenes','Prevencionista · informado de recepciones','Capataz · recibe de la jefa de terreno']},
+loop:[['Se carga','La administradora de obra carga los datos de la obra. El agente valida que sean de la misma obra, que las unidades calcen y que un vacío no cuente como cero, y guarda una versión.'],['Revisa','Cada mañana y ante cada dato nuevo, calcula bloque por bloque si cada cuadrilla tendrá material. Marca cada partida en verde, amarillo, rojo o por verificar, con su avance.'],['Avisa a quien corresponde','Partida sin orden: avisa a compras. Orden sin entrega confirmada: le pregunta al proveedor. Material que trae un subcontratista: le pide la fecha de llegada y se la pasa a bodega.'],['Calcula','Entiende la respuesta, recalcula qué cuadrilla queda sin material y desde qué hora, y busca otro frente para ella.'],['Se detiene','Muestra a la jefa de terreno el faltante, el mensaje original y la propuesta, y espera.',1],['Coordina y registra','Solo con dos conformidades cambia el plan: aprueba la jefa de terreno y confirma el subcontratista. Al cierre del día, la jefa de terreno carga el parte diario y el avance se actualiza. Todo queda guardado y la administradora puede pausarlo.']],
+qs:[
+['¿Quién es responsable del agente?','La administradora de obra: configura la obra, pausa al agente y recibe lo que escala. La jefa de terreno decide los cambios de cuadrilla y carga el parte diario.'],
+['¿Cuándo actúa y con qué información?','Cada mañana y ante cada dato nuevo. Usa el plan por bloque horario, la cubicación, las órdenes de compra, las recepciones, el stock, las respuestas y los partes diarios.'],
+['¿Qué ejecuta solo?','Valida, calcula, avisa, pregunta, interpreta, recuerda y propone. Pedir la conformidad al subcontratista requiere la aprobación de la jefa de terreno; cambiar el plan requiere las dos. Nunca emite ni aprueba órdenes, no revisa la orden de un subcontratista, no cambia materiales, no completa el parte diario y no da instrucciones a trabajadores de otra empresa.'],
+['¿Cómo se corrige o detiene?','Una corrección invalida la propuesta y el agente recalcula. Se puede rechazar, el subcontratista puede declinar y la administradora puede pausarlo: en pausa no envía, no propone y no aplica nada. Todo queda en el registro de la partida.'],
+['¿Qué necesita en una empresa real?','Lectura del ERP (órdenes y recepciones), plan semanal por cuadrilla y bloque, cubicación por partida, parte diario, responsables con contacto y consentimiento, y una obra autorizada para medir. En la demo: archivos de ejemplo y un chat propio dentro de la aplicación.']],
+casos:[
+['Partida sin orden de compra','Una partida con cubicación lista empieza pronto y no tiene orden en el ERP.','Avisa al jefe de compras para que la genere y, cuando existe, pide la aprobación al administrador.','Jefe de compras y administrador de obra',0,''],
+['Orden que no alcanza','La orden existe, pero por menos cantidad que la cubicación.','Avisa al jefe de compras con la diferencia.','Jefe de compras',1,''],
+['Guía distinta a la orden','La guía de despacho que registra bodega no coincide con la orden: material, cantidad o especificación.','Avisa al jefe de compras y al proveedor, pide a oficina técnica validar la calidad, calcula el impacto y propone otro trabajo. Informa al prevencionista de la recepción y al administrador para no pagar lo rechazado.','Jefe de compras, proveedor, oficina técnica, jefa de terreno y prevencionista',0,''],
+['Entrega parcial','El proveedor confirma menos material del pedido.','Calcula qué partida queda sin material y propone mover la cuadrilla.','Jefa de terreno',1,''],
+['Entrega atrasada','El proveedor cambia la fecha de entrega.','Usa el mismo cálculo: hasta la nueva fecha, ese material no cuenta.','Jefa de terreno',1,''],
+['Proveedor no responde','Faltan 48 h para usar el material y no hay confirmación.','Marca la actividad en riesgo y avisa, como si faltara todo.','Jefa de terreno',1,''],
+['Orden de compra detenida','Una orden lleva días sin aprobar y su partida empieza pronto.','Avisa al administrador para que la apruebe. No cambia el plan.','Administrador de obra',1,''],
+['Material del subcontratista','El subcontratista compra el material y lo trae a la obra. Su orden de compra no se revisa.','Le pide cantidad, día y hora de llegada, y se lo avisa al jefe de bodega para que lo reciba.','Subcontratista y jefe de bodega',0,''],
+['Cambio de planos','Un cambio en los planos actualiza las EETT y la cubicación, pero la orden de compra sigue igual.','Compara la nueva cubicación con la orden y avisa al jefe de compras. Leer planos queda fuera.','Oficina técnica y jefe de compras',3,''],
+['Merma y residuos (Ley REP)','Material perdido o sobrante, y residuos de lo comprado.','Suma la merma al cálculo y avisa a los responsables de reciclar o desechar.','Jefa de terreno y responsables de residuos',3,''],
+['Salidas de bodega a cuadrillas','Qué material sale de bodega y a qué cuadrilla va.','Completa la trazabilidad cubicación → orden → despacho → bodega → cuadrilla.','Jefe de bodega y jefa de terreno',3,''],
+['Cuadrillas disponibles','El subcontratista no tiene gente para la partida.','Avisa y busca otra opción. Nadie queda obligado.','Subcontratista',3,''],
+['Asistente del administrador','Contratos, estados de pago de subcontratos, avance y costo de la obra.','Misma forma de trabajo: revisa cada día, avisa a quien corresponde y una persona decide.','Administrador de obra',3,'']],
+caseTitle:'El caso de la demo: a la partida P-TAB le faltan 50 planchas el viernes',
+steps:[
+[1,'Lun 8:00','«Revisar ahora» (en una empresa, la revisión diaria). El motor revisa cada partida de los próximos 14 días, bloque por bloque: molduras bien y al 50 %, cerámica sin orden de compra, pintura del subcontratista sin aviso a bodega, y tabiques con orden aprobada pero sin entrega confirmada.','Agente (revisión)',0,'Revisión diaria'],
+[2,'Lun 8:01','Claude redacta un aviso a compras por la cerámica, le pide al subcontratista de pintura su fecha de llegada (y se la pasa a bodega) y hace una sola consulta a la proveedora por la OC-1043. Todo va por el chat propio. Avisar y preguntar no necesita aprobación.','Proveedora, compras, subcontratista y bodega',0,'Avisa y pregunta'],
+[3,'Lun 15:00','La proveedora responde con sus palabras, en vivo: "para el miércoles tenemos 70, las otras 50 llegan el lunes".','Proveedora → agente',0,'La proveedora responde'],
+[4,'Lun 15:00','Claude convierte el texto en tramos: 70 el miércoles 16 y 50 el lunes 21, y guarda el original. Si es ambiguo, pide aclaración y no cambia nada.','Agente',0,'Entiende la respuesta'],
+[5,'Lun 15:01','El motor recalcula bloque por bloque, sin contar la promesa como stock: el jueves alcanza; el viernes en la mañana hay 5 de 30 y en la tarde 0 de 25. La cuadrilla de Luis queda sin planchas el viernes desde las 08:00. Busca frentes del mismo tipo, con material y listos: propone el piso 4.','Agente',0,'Calcula y propone'],
+[6,'Lun 15:02','El agente se detiene. La bandeja de la jefa de terreno muestra el faltante, el mensaje original y la propuesta con sus controles.','Jefa de terreno',1,'Espera a la jefa de terreno'],
+[7,'Lun 15:20','Carla corrige: "el piso 4 no se puede, faltan los eléctricos". La propuesta anterior deja de valer, el motor recalcula y propone el piso 6. Ella aprueba; el plan aún no cambia.','Jefa de terreno',1,'La jefa corrige y aprueba'],
+[8,'Lun 15:30','Luis, el subcontratista, confirma por su empresa. Se crea el plan versión 2, se reservan los perfiles y se avisa a los involucrados. Al cierre del día, la jefa de terreno carga el parte diario y el avance se actualiza. Todo queda guardado en el registro, y la administradora puede pausar al agente.','Subcontratista, bodega, jefa de terreno, administradora',1,'Doble conformidad y registro']],
+iaRow:['Claude lee mensajes de texto del proveedor','Pocas llamadas por caso: entender la respuesta y redactar avisos. La comparación de guía y orden la hace el motor, sin IA.'],
+canalRow:['Chat propio, dentro de nuestro código','Una conversación por persona y una bandeja por rol. Ningún mensaje sale de la aplicación. En una empresa: WhatsApp Business o correo.']
+
+}];
+
+/* Explicación de cada caja del diagrama: [qué es, para qué sirve]. "comun" vale para todas las ideas; cada idea puede reemplazar o agregar. */
+const PIEZAS={
+comun:{
+bandeja:['Las pantallas web de Reagenda: el tablero y una bandeja por rol.','Ahí se ven las partidas con su avance y su estado, las alertas y las propuestas con su porqué. La jefa de terreno aprueba, corrige y carga el parte diario. La administradora configura y pausa.'],
+orq:['El director del proceso: el código que sigue los pasos en orden.','Decide qué pieza trabaja en cada momento y se detiene cuando hace falta una persona. Si el agente está en pausa, no hace nada.'],
+motor:['Las reglas y los cálculos, escritos como código con pruebas automáticas.','Hace todas las cuentas. No usa IA, así que con los mismos datos siempre da el mismo resultado y se puede revisar.'],
+interp:['La pieza que entiende textos y documentos.','Convierte mensajes, fotos o PDF en datos ordenados, usando Claude. Si algo es ambiguo, pregunta en vez de adivinar.'],
+canal:['El cartero del agente.','Decide a quién le llega cada mensaje según su rol, lo entrega en el chat propio y recibe las respuestas. Ningún mensaje sale de la aplicación.'],
+chat:['El chat propio de Reagenda: una conversación por persona.','Por aquí el agente avisa, pregunta y pide conformidad, y cada persona contesta con sus palabras. Está hecho dentro de nuestro código.'],
+db:['La base de datos: un archivo donde queda todo guardado.','Guarda los datos, cada versión del plan y el registro de quién aprobó qué y cuándo. Nada se borra.'],
+reloj:['El despertador del agente.','Lo pone en marcha a una hora fija. En la demo también hay un botón para hacerlo a mano.'],
+claude:['El modelo de IA de Anthropic, usado como servicio por internet.','Solo lee y redacta textos. No hace cálculos ni toma decisiones.'],
+csv:['Datos inventados para la demo.','Simulan la obra sin usar información real de ninguna empresa.']},
+reagenda:{
+jefa:['La jefa de terreno: decide qué hace cada cuadrilla.','Recibe la propuesta, corrige si falta un dato y aprueba. Sin su aprobación y la conformidad del subcontratista, el plan no cambia. Al cierre del día carga el parte diario.'],
+prov:['Quien vende el material.','Responde si la entrega va a llegar completa y cuándo.'],
+sub:['El subcontratista: su empresa pone la cuadrilla y, a veces, el material.','Confirma el cambio de trabajo que propone el agente, porque el agente no da órdenes a personal de otra empresa. Si trae su propio material, avisa qué llega, qué día y a qué hora. Su orden de compra no se revisa.'],
+bodega:['El jefe de bodega: recibe el material que llega a la obra.','Recibe el aviso de cada llegada prevista, incluida la del material que trae un subcontratista.'],
+compras:['Abastecimiento: genera las órdenes de compra.','Recibe un aviso cuando una partida próxima no tiene orden. El agente no compra.'],
+admin:['La administradora de obra: la dueña del agente.','Carga y configura la obra, recibe lo que escala y puede pausar al agente en cualquier momento.'],
+csv:['Datos inventados de una obra de ejemplo. En la demo hacen de ERP.','Plan de 2 semanas, y órdenes, estados, recepciones y stock con el mismo formato que exportaría el ERP (por ejemplo, SAP Business One). En una empresa, un conector de solo lectura reemplaza estos archivos.']}};
+const pieza=(idea,id)=>PIEZAS[idea]?.[id]||PIEZAS.comun[id];
+
+const STACK=i=>[
+['Repo','Monorepo pnpm + Turborepo: apps/web y packages engine, agent, channel, db','El motor queda aislado: no puede importar la IA ni la base de datos.','Microservicios'],
+['App','Next.js (App Router) + Tailwind + shadcn/ui','UI y API en un proceso; los route handlers son el backend.','Backend separado'],
+['Motor','TypeScript puro + Vitest','Las pruebas de aceptación se vuelven tests y se muestran al jurado.','IA calculando'],
+['IA',i.iaRow[0]+', claude-opus-5-5, salida con esquema Zod',i.iaRow[1],'Frameworks de agentes, agentes múltiples'],
+['ERP','Conector de solo lectura por empresa (SAP Business One, iConstruye u otro). En la demo, CSV con el mismo formato','El ERP ya centraliza órdenes, estados y recepciones. Reagenda no duplica esos datos: los lee y traduce a un formato común. Si cambia el ERP, solo cambia el conector.','Base de compras propia, escribir en el ERP'],
+['Datos','Prisma + SQLite','SQLite es un archivo: cero configuración. El esquema queda listo para pasar a Postgres después de la demo.','Supabase (depende del wifi del evento)'],
+['Canal',i.canalRow[0],i.canalRow[1],'WhatsApp Business (exige aprobación de Meta)'],
+['Demo','En el laptop, con grabación de respaldo','Solo necesita internet para Claude.','Deploy obligatorio']];
+
+const view=i=>`
+<header class="band"><div class="in"><div class="persona">
+<div><h1>${esc(i.title)}</h1><p class="lead">${esc(i.lead)} <mark>${esc(i.mark)}</mark></p>
+<p class="chips" style="margin:0 0 10px"><span class="chip on">${esc(i.track)}</span></p><p class="risk"><b>Principal riesgo:</b> ${esc(i.riesgo)}</p><p class="note">${esc(i.tab)} es un nombre propuesto por el equipo. Personas, obras y cantidades son datos sintéticos.</p></div>
+<div class="card"><div class="role">${esc(i.persona.role)}</div><div class="name">${esc(i.persona.name)}</div><p style="margin:0">${esc(i.persona.desc)}</p>
+<div class="vs"><div class="bad"><b>Hoy</b>${esc(i.persona.hoy)}</div><div><b>Con el agente</b>${esc(i.persona.con)}</div></div>
+<div class="chips">${i.persona.chips.map((c,k)=>`<span class="chip${k?'':' on'}">${esc(c)}</span>`).join('')}</div></div>
+</div>
+<div class="sub scroll"><a href="#${i.id}" data-go="ciclo">Cómo funciona</a><a href="#${i.id}" data-go="preguntas">5 preguntas</a><a href="#${i.id}" data-go="casos">Otros casos</a><a href="#${i.id}" data-go="arquitectura">Paso a paso</a><a href="#${i.id}" data-go="stack">Stack propuesto</a></div>
+</div></header>
+<section class="band dark" id="ciclo"><div class="in"><h2>Cómo funciona, en seis pasos</h2>
+<div class="loop">${i.loop.map(l=>`<div class="${l[2]?'h':''}"><b>${esc(l[0])}</b><span>${esc(l[1])}</span></div>`).join('')}</div>
+<p class="note" style="margin-top:10px;color:#cfcfca">El primer paso se ve completo en <a href="reagenda-inicio.html" style="color:inherit">Cómo se instala</a>.</p></div></section>
+<section class="band" id="preguntas"><div class="in"><h2>Las cinco preguntas del estándar agéntico</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Pregunta</th><th>Respuesta</th></tr></thead><tbody>
+${i.qs.map(q=>`<tr><td><b>${esc(q[0])}</b></td><td>${esc(q[1])}</td></tr>`).join('')}</tbody></table></div></div></section>
+<section class="band dark" id="casos"><div class="in"><h2>Casos que cubre la misma idea</h2>
+<p>La misma revisión sirve para varios problemas de obra. Para el jurado construimos <b>partida sin orden de compra</b>, <b>entrega parcial o atrasada</b> y <b>material que compra el subcontratista</b>. <b>Guía distinta a la orden</b>, orden detenida y proveedor que no responde vienen después. Los últimos de la tabla son ideas para más adelante.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Caso</th><th>Qué detecta</th><th>Qué hace el agente</th><th>A quién avisa</th></tr></thead><tbody>
+${i.casos.map(c=>`<tr><td><b>${esc(c[0])}</b></td><td>${esc(c[1])}</td><td>${esc(c[2])}</td><td>${esc(c[3])}</td></tr>`).join('')}</tbody></table></div>
+<p class="note" style="margin-top:12px"><b>Límites que se mantienen en todos los casos:</b> el agente no compra, no negocia con proveedores y no da órdenes a personal de otra empresa. Cambiar el plan siempre lo decide una persona.</p></div></section>
+<section class="band con" id="arquitectura"><div class="in"><h2>El caso, paso a paso</h2>
+<p class="intro">${esc(i.caseTitle.replace(/^El caso[^:]*:\s*/,''))}. Avanza con <b>Siguiente</b>: en el diagrama se iluminan solo las cajas y flechas de ese paso. <b>Pasa el mouse sobre una caja</b> (o tócala) para ver qué es y para qué sirve.</p>
+<div class="walk">
+<aside class="panel" id="panel" aria-live="polite"></aside>
+<div class="dia-wrap" id="diawrap"><p class="note" style="padding:20px">Cargando diagrama…</p></div>
+</div>
+<p class="note" style="margin-top:12px">¿Quieres explorar las cajas una por una? <a href="arquitecturas/${i.id}.html" target="_blank" rel="noopener">Abre el diagrama interactivo</a>. Lo punteado queda fuera de la demo.</p>
+</div></section>
+<section class="band" id="stack"><div class="in"><details id="stackd"><summary><h2>Stack propuesto</h2><span class="note">Clic para ver el detalle</span></summary>
+<p><b>Es una propuesta: el equipo todavía no decide el stack.</b> La IA no hace cuentas ni decide. Claude se llama en pocos puntos, con salida validada. Todo lo demás es código con tests. El flujo es fijo, así que no proponemos un framework de agentes.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Pieza</th><th>Proponemos</th><th>Por qué</th><th>Descartamos por ahora</th></tr></thead><tbody>
+${STACK(i).map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div></details></div></section>`;
+
+const show=()=>{
+const i=IDEAS[0];
+document.getElementById('v').innerHTML=view(i);
+document.title=i.tab+': arquitectura';
+loadDia(i);
+};
+const SHADOW=`:host{display:block;position:relative}
+[data-node-id]{cursor:help}
+.tip{position:absolute;z-index:5;max-width:300px;background:#fff;color:#111;border:2px solid #111;padding:10px 12px;font:14px/1.4 'Hanken Grotesk',system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:none}
+.tip b{display:block;font-size:16px;margin-bottom:4px}.tip i{font-style:normal;font-weight:700}.tip p{margin:4px 0 0}
+svg{display:block;width:100%!important;height:auto!important;max-width:none!important}
+[data-legend],svg>text{display:none}
+[data-edge-label],[data-node-id]{transition:opacity .25s}
+:host(.paso) [data-edge-label]:not(.on){opacity:.12}
+:host(.paso) [data-node-id]:not(.on){opacity:.25}
+:host(.paso) path.on[data-edge-label]{stroke:#ffe600!important;stroke-width:3.4px!important;stroke-dasharray:none!important}
+:host(.paso) g.on[data-edge-label]>rect{fill:#ffe600!important;stroke:#111!important;stroke-width:1.2px}
+:host(.paso) g.on[data-edge-label] text{fill:#111!important;font-weight:700}
+:host(.paso) g.on[data-node-id]>rect:not(.c-mask){stroke:#ffe600!important;stroke-width:2.6px!important}`;
+const nums=l=>((l||'').match(/^[\d·]+/)||[''])[0].split('·').filter(Boolean).map(Number);
+let W={i:null,cur:0};
+const paint=()=>{
+const {i,cur}=W,wrap=document.getElementById('diawrap'),panel=document.getElementById('panel');if(!i||!panel)return;
+const total=i.steps.length,st=cur?i.steps[cur-1]:null;W.on=[];
+const svg=wrap.shadowRoot?.querySelector('svg');
+if(svg){wrap.classList.toggle('paso',!!st);for(const e of svg.querySelectorAll('.on'))e.classList.remove('on');
+if(st){const keys=new Set(),nodes=new Set();for(const e of svg.querySelectorAll('path[data-edge-label]'))if(nums(e.dataset.edgeLabel).includes(st[0])){keys.add(e.dataset.edgeKey);nodes.add(e.dataset.edgeFrom);nodes.add(e.dataset.edgeTo);}
+for(const e of svg.querySelectorAll('[data-edge-key]'))if(keys.has(e.dataset.edgeKey))e.classList.add('on');
+W.on=[];for(const n of svg.querySelectorAll('[data-node-id]'))if(nodes.has(n.dataset.nodeId)){n.classList.add('on');W.on.push([n.dataset.nodeId,n.dataset.nodeLabel]);}}}
+panel.innerHTML=`<div class="ptop"><div class="pmain">`+(st?`<div class="pnum"><span class="badge big">${st[0]}</span><span>Paso ${st[0]} de ${total} · ${esc(st[1])}<br><b class="ptitle">${esc(st[5]||'')}</b></span></div>
+<p class="ptext">${esc(st[2])}</p><p class="pwho">Quién actúa: <b>${esc(st[3])}</b>${W.on?.length?` · Piezas: ${W.on.map(x=>`<span class="pz" title="${esc((pieza(i.id,x[0])||[''])[0])}">${esc(x[1])}</span>`).join(', ')}`:''}</p>${st[4]?'<p class="pstop">Aquí el agente se detiene. Sigue solo cuando una persona decide.</p>':''}`
+:`<div class="pnum"><span class="badge big">▶</span><span>Antes de empezar<br><b>Todo el sistema a la vez</b></span></div><p class="ptext">Presiona <b>Empezar</b> para seguir el caso desde el comienzo. En cada paso se iluminan solo las cajas y flechas que participan.</p>`)+
+`</div><div class="pbtn"><button type="button" data-w="-1" ${cur?'':'disabled'}>← Anterior</button><button type="button" data-w="1" class="pri" ${cur<total?'':'disabled'}>${cur?'Siguiente →':'Empezar →'}</button></div></div>
+<ol class="plist" aria-label="Ir a un paso">${i.steps.map((x,k)=>`<li><button type="button" data-k="${k+1}" class="${k+1===cur?'cur':''}${x[4]?' stop':''}" title="${esc(x[1])} · ${esc(x[3])}" aria-label="Paso ${x[0]}: ${esc(x[5]||x[3])}${x[4]?', decide una persona':''}"><span class="n">${x[0]}</span><span class="t">${esc(x[5]||x[3])}</span></button></li>`).join('')}</ol>
+<p class="note" style="margin:6px 0 0">Amarillo: decide una persona. También puedes avanzar con las flechas ← → del teclado.</p>`;};
+const go=k=>{if(!W.i)return;W.cur=Math.max(0,Math.min(W.i.steps.length,k));paint();};
+const loadDia=i=>{W={i,cur:Math.max(0,Math.min(i.steps.length,+new URLSearchParams(location.search).get('paso')||0))};const put=()=>{const w=document.getElementById('diawrap');if(w&&window.DIAGRAMA?.[i.id]){const r=w.shadowRoot||w.attachShadow({mode:'open'});r.innerHTML=`<style>${SHADOW}</style>`+window.DIAGRAMA[i.id];const sv=r.querySelector('svg');sv.removeAttribute('width');sv.removeAttribute('height');
+const tip=document.createElement('div');tip.className='tip';tip.hidden=true;r.append(tip);
+const showTip=(n,x,y)=>{const d=pieza(i.id,n.dataset.nodeId);tip.innerHTML=`<b>${esc(n.dataset.nodeLabel||'')}</b>`+(d?`<p><i>Qué es:</i> ${esc(d[0])}</p><p><i>Para qué sirve:</i> ${esc(d[1])}</p>`:`<p>${esc(n.dataset.nodeSublabel||'')}</p>`);tip.hidden=false;
+const W=w.clientWidth,tw=Math.min(300,W-20);let L=x+w.scrollLeft+14;if(L+tw>w.scrollLeft+W-8)L=x+w.scrollLeft-tw-14;tip.style.left=Math.max(w.scrollLeft+6,L)+'px';tip.style.top=(y+w.scrollTop+14)+'px';};
+const at=(e,n)=>{const b=w.getBoundingClientRect();showTip(n,e.clientX-b.left,e.clientY-b.top);};
+sv.addEventListener('pointermove',e=>{const n=e.target.closest('[data-node-id]');n?at(e,n):tip.hidden=true;});
+sv.addEventListener('pointerleave',()=>tip.hidden=true);
+sv.addEventListener('pointerdown',e=>{const n=e.target.closest('[data-node-id]');n?at(e,n):tip.hidden=true;});
+sv.addEventListener('focusin',e=>{const n=e.target.closest('[data-node-id]');if(!n)return;const b=w.getBoundingClientRect(),c=n.getBoundingClientRect();showTip(n,c.left-b.left,c.bottom-b.top-10);});
+sv.addEventListener('focusout',()=>tip.hidden=true);
+requestAnimationFrame(()=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const e of sv.querySelectorAll('[data-node-id],path[data-edge-label],g[data-edge-label],.c-region')){try{const b=e.getBBox();if(!b.width&&!b.height)continue;x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height);}catch(_){}}
+if(x1>x0)sv.setAttribute('viewBox',`${x0-16} ${y0-16} ${x1-x0+32} ${y1-y0+32}`);});}paint();};
+if(window.DIAGRAMA?.[i.id])return put();const sc=document.createElement('script');sc.src=`arquitecturas/${i.id}.svg.js`;sc.onload=put;sc.onerror=()=>{const w=document.getElementById('diawrap');if(w)w.innerHTML='<p class="note" style="padding:20px">Falta el diagrama. Ver arquitectura/README.md</p>';paint();};document.head.append(sc);};
+addEventListener('keydown',e=>{if(!W.i||e.target.closest?.('input,textarea'))return;if(e.key==='ArrowRight')go(W.cur+1);if(e.key==='ArrowLeft')go(W.cur-1);});
+document.getElementById('v').addEventListener('click',e=>{const wb=e.target.closest('[data-w],[data-k]');if(wb){wb.dataset.k?go(+wb.dataset.k):go(W.cur+ +wb.dataset.w);return;}const g=e.target.closest('[data-go]');if(!g)return;e.preventDefault();if(g.dataset.go==='stack')document.getElementById('stackd').open=true;document.getElementById(g.dataset.go)?.scrollIntoView({behavior:'smooth'})});
+show();
+}
+</script>
+</body>
+</html>

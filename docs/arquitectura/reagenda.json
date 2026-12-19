@@ -1,0 +1,282 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Reagenda (nombre propuesto): partidas en tiempo y forma",
+    "locale": "es",
+    "output": "prototypes/arquitecturas/reagenda.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Nuestro código · monorepo Next.js",
+      "wraps": [
+        "bandeja",
+        "chat",
+        "orq",
+        "motor",
+        "interp",
+        "canal",
+        "db"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "bandeja",
+      "type": "frontend",
+      "label": "Tablero y bandejas",
+      "sublabel": "Partidas, avance, alertas por rol"
+    },
+    {
+      "id": "chat",
+      "type": "frontend",
+      "label": "Chat propio",
+      "sublabel": "Una conversación por rol"
+    },
+    {
+      "id": "orq",
+      "type": "backend",
+      "label": "Orquestador",
+      "sublabel": "Flujo fijo; revisa pausa",
+      "icon": "gateway",
+      "detail": "Route handlers de Next.js. Sigue el flujo paso a paso, llama a cada pieza y no ejecuta nada si el agente está en pausa."
+    },
+    {
+      "id": "motor",
+      "type": "backend",
+      "label": "Motor de reglas",
+      "sublabel": "Cobertura por bloque, avance y frentes",
+      "icon": "filter",
+      "emphasis": true,
+      "detail": "packages/engine: TypeScript puro con tests (Vitest). No importa la IA ni la base de datos."
+    },
+    {
+      "id": "interp",
+      "type": "backend",
+      "label": "Intérprete",
+      "sublabel": "Entiende respuestas",
+      "icon": "ai",
+      "detail": "packages/agent: SDK de Anthropic con salida estructurada validada por Zod. Si el texto es ambiguo, pide aclaración en vez de adivinar."
+    },
+    {
+      "id": "canal",
+      "type": "backend",
+      "label": "Canal",
+      "sublabel": "Mensajería interna por rol",
+      "icon": "messagebus"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQLite",
+      "sublabel": "Partidas, asignaciones, OC, stock, registro",
+      "detail": "Prisma + SQLite. Nada se sobrescribe: cada aprobación crea una versión nueva y todo queda en el registro de auditoría. El esquema queda listo para migrar a Postgres; la migración no entra en la demo."
+    },
+    {
+      "id": "reloj",
+      "type": "backend",
+      "label": "Reloj diario 7:00",
+      "sublabel": "O botón revisar",
+      "icon": "clock"
+    },
+    {
+      "id": "claude",
+      "type": "external",
+      "icon": "ai",
+      "label": "Claude API",
+      "sublabel": "Servicio externo"
+    },
+    {
+      "id": "admin",
+      "type": "external",
+      "icon": "person",
+      "label": "Administrador de obra",
+      "sublabel": "Dueño; configura y pausa"
+    },
+    {
+      "id": "jefa",
+      "type": "external",
+      "icon": "person",
+      "label": "Jefe de terreno",
+      "sublabel": "Aprueba o corrige; carga el parte diario"
+    },
+    {
+      "id": "compras",
+      "type": "external",
+      "icon": "person",
+      "label": "Abastecimiento",
+      "sublabel": "Recibe aviso de OC faltante"
+    },
+    {
+      "id": "prov",
+      "type": "external",
+      "icon": "person",
+      "label": "Proveedor",
+      "sublabel": "Responde en vivo"
+    },
+    {
+      "id": "sub",
+      "type": "external",
+      "icon": "person",
+      "label": "Subcontratista",
+      "sublabel": "Confirma su cuadrilla; avisa recepciones"
+    },
+    {
+      "id": "bodega",
+      "type": "external",
+      "icon": "person",
+      "label": "Jefe de bodega",
+      "sublabel": "Recibe el aviso de cada recepción"
+    },
+    {
+      "id": "csv",
+      "type": "external",
+      "icon": "doc",
+      "label": "CSV sintéticos",
+      "sublabel": "Obra de ejemplo, formato ERP"
+    }
+  ],
+  "connections": [
+    {
+      "from": "reloj",
+      "to": "orq",
+      "label": "1 revisar",
+      "variant": "emphasis"
+    },
+    {
+      "from": "orq",
+      "to": "motor",
+      "label": "1·5 calcular",
+      "variant": "emphasis"
+    },
+    {
+      "from": "orq",
+      "to": "canal",
+      "label": "2 preguntar"
+    },
+    {
+      "from": "canal",
+      "to": "chat",
+      "label": "2 enviar"
+    },
+    {
+      "from": "chat",
+      "to": "prov",
+      "label": "2 consulta OC"
+    },
+    {
+      "from": "chat",
+      "to": "compras",
+      "label": "2 aviso sin OC"
+    },
+    {
+      "from": "chat",
+      "to": "sub",
+      "label": "2·8 pide aviso o propone cambio"
+    },
+    {
+      "from": "prov",
+      "to": "chat",
+      "label": "3 70 de 120",
+      "variant": "emphasis"
+    },
+    {
+      "from": "sub",
+      "to": "chat",
+      "label": "3·8 avisa recepción o confirma"
+    },
+    {
+      "from": "chat",
+      "to": "canal",
+      "label": "3·8 mensaje recibido"
+    },
+    {
+      "from": "chat",
+      "to": "bodega",
+      "label": "3 llegada prevista"
+    },
+    {
+      "from": "orq",
+      "to": "interp",
+      "label": "4 entender",
+      "variant": "emphasis"
+    },
+    {
+      "from": "interp",
+      "to": "claude",
+      "label": "4 texto a datos"
+    },
+    {
+      "from": "orq",
+      "to": "bandeja",
+      "label": "6 opciones",
+      "variant": "emphasis"
+    },
+    {
+      "from": "bandeja",
+      "to": "jefa",
+      "label": "6 alerta"
+    },
+    {
+      "from": "jefa",
+      "to": "bandeja",
+      "label": "7 aprueba o corrige",
+      "variant": "security"
+    },
+    {
+      "from": "bandeja",
+      "to": "orq",
+      "label": "7 decisión"
+    },
+    {
+      "from": "orq",
+      "to": "db",
+      "label": "8 versión y registro"
+    },
+    {
+      "from": "jefa",
+      "to": "bandeja",
+      "label": "parte diario"
+    },
+    {
+      "from": "admin",
+      "to": "bandeja",
+      "label": "configura o pausa",
+      "variant": "security"
+    },
+    {
+      "from": "csv",
+      "to": "db",
+      "label": "seed",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Dónde se detiene",
+      "items": [
+        "En el paso 6 el agente espera al jefe de terreno.",
+        "Solo propone frentes de la misma especialidad, con material libre y frente liberado.",
+        "Avisar una OC faltante, preguntar por un despacho, pedir un aviso de recepción y recordar el parte diario es autónomo.",
+        "Emitir o aprobar una OC, nunca. La OC del subcontratista no se controla: solo su aviso a bodega.",
+        "Cambiar el plan necesita aprobación del jefe de terreno y conformidad del subcontratista.",
+        "En pausa no envía, no propone y no aplica."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "IA y código",
+      "items": [
+        "Claude solo redacta mensajes y convierte texto en datos.",
+        "Las cuentas (cobertura por bloque horario y avance) las hace el motor, con tests."
+      ]
+    }
+  ]
+}

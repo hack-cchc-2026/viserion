@@ -1,0 +1,77 @@
+%% Reagenda · división del trabajo y modelo de dominio.
+%% Explicación: ASIGNACIONES-DE-TRABAJO.md y DEFINICION-FUNCIONAL.md (sección «Modelo de dominio»).
+%% Tres cadenas parten de la partida: ejecución, materiales y decisiones.
+erDiagram
+    %% Ejecución: qué se hace, dónde, quién y cuándo
+    OBRA ||--o{ ETAPA : organiza
+    ETAPA ||--o{ PARTIDA : agrupa
+    OBRA ||--o{ FRENTE : ubica
+    OBRA ||--o{ JORNADA : calendariza
+    PARTIDA ||--o{ ACTIVIDAD : programa
+    ACTIVIDAD }o--|| FRENTE : ejecuta
+    ACTIVIDAD ||--|{ ASIGNACION_TRABAJO : divide
+    ASIGNACION_TRABAJO }o--|| CUADRILLA : asigna
+    ASIGNACION_TRABAJO }o--|| JORNADA : ocupa
+    JORNADA ||--o| PARTE_DIARIO : cierra
+    PARTE_DIARIO ||--|{ REGISTRO_AVANCE : detalla
+    ASIGNACION_TRABAJO ||--o| REGISTRO_AVANCE : reporta
+
+    %% Materiales: qué se necesita, quién lo trae y qué hay
+    PARTIDA ||--o{ REQUERIMIENTO : necesita
+    MATERIAL ||--o{ REQUERIMIENTO : identifica
+    ORDEN_COMPRA ||--|{ LINEA_OC : contiene
+    REQUERIMIENTO ||--o{ ASIGNACION_OC : cubre
+    LINEA_OC ||--o{ ASIGNACION_OC : distribuye
+    LINEA_OC ||--o{ COMPROMISO : promete
+    %% XOR obligatorio en P0. Cada recepción tiene una línea de OC o un aviso, nunca ambos.
+    LINEA_OC o|--o{ RECEPCION : origina
+    REQUERIMIENTO ||--o{ AVISO_RECEPCION : anuncia
+    AVISO_RECEPCION o|--o{ RECEPCION : origina
+    MATERIAL ||--o{ STOCK : dispone
+    STOCK ||--o{ RESERVA : compromete
+    ASIGNACION_TRABAJO ||--o{ RESERVA : utiliza
+
+    %% Decisiones: qué impide ejecutar y cómo se resuelve
+    PARTIDA ||--o{ RESTRICCION : presenta
+    RESTRICCION ||--o{ PROPUESTA : genera
+    PROPUESTA ||--o{ DECISION : requiere
+
+    PARTIDA {
+        string categoria
+        decimal cantidadTotal
+        string unidad
+        decimal avanceFisico
+    }
+    ASIGNACION_TRABAJO {
+        date fecha
+        string horaInicio
+        string horaFin
+        decimal cantidadProgramada
+    }
+    REGISTRO_AVANCE {
+        decimal cantidadEjecutada
+        decimal horasHombre
+        string observacion
+    }
+    PARTE_DIARIO {
+        string cargadoPor
+        string estado
+    }
+    REQUERIMIENTO {
+        decimal consumoPorUnidad
+        string suministra
+    }
+    COMPROMISO {
+        decimal cantidad
+        date fecha
+        string hora
+    }
+    RECEPCION {
+        string origen "Solo línea de OC o aviso de recepción"
+    }
+    AVISO_RECEPCION {
+        decimal cantidad
+        date fecha
+        string hora
+        string avisadoPor
+    }
