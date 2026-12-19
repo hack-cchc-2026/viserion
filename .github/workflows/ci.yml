@@ -1,11 +1,11 @@
-# Integración continua de Leadway. Producción se publica con tags vX.Y.Z: el vigilante
-# de la VPS (infra/coolify) despliega un tag solo si todos estos checks pasan en su commit.
+# Integración continua de Leadway. Producción se publica con tags vX.Y.Z sobre commits de main:
+# el vigilante de la VPS (infra/coolify) despliega un tag solo si estos checks pasaron en su commit.
+# Los tags no vuelven a correr CI: reutilizan el resultado de main.
 name: ci
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
 
 concurrency:
