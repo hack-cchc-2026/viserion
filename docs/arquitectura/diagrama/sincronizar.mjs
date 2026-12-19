@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mantiene sincronizada la arquitectura de Reagenda.
+// Mantiene sincronizada la arquitectura de Leadway.
 // Fuente única: docs/arquitectura/reagenda.json (formato archify).
 // Genera:   docs/arquitectura/reagenda.md  (Mermaid + tablas, para leer y conversar con la IA)
 //           prototypes/arquitecturas/reagenda.html y .svg.js (solo si ARCHIFY apunta al CLI de archify)
@@ -61,7 +61,7 @@ function markdown() {
   return `<!-- Generado por docs/arquitectura/sincronizar.mjs desde ${id}.json: no editar a mano. -->
 # ${j.meta.title}
 
-Arquitectura propuesta de Reagenda. Fuente: [${id}.json](${id}.json). Vista interactiva: [${rel(html)}](../../${rel(html)}).
+Arquitectura propuesta de Leadway. Fuente: [${id}.json](${id}.json). Vista interactiva: [${rel(html)}](../../${rel(html)}).
 
 \`\`\`mermaid
 ${mermaid()}
@@ -125,7 +125,7 @@ if (check) {
   const errores = desfasesHtml();
   if (!fs.existsSync(md) || fs.readFileSync(md, 'utf8') !== nuevo) errores.push(`${rel(md)} desfasado: corre node docs/arquitectura/sincronizar.mjs`);
   if (errores.length) { console.error(errores.map(e => `✗ ${e}`).join('\n')); process.exit(1); }
-  console.log('✓ JSON, Mermaid y HTML de Reagenda están sincronizados');
+  console.log('✓ JSON, Mermaid y HTML de Leadway están sincronizados');
 } else {
   if (process.env.ARCHIFY) { regenerarHtml(path.resolve(process.env.ARCHIFY)); console.log(`listo: ${rel(html)}`); }
   fs.writeFileSync(md, nuevo);

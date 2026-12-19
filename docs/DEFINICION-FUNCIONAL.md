@@ -1,4 +1,4 @@
-# Reagenda · Definición funcional consolidada
+# Leadway · Definición funcional consolidada
 
 **Estado:** decisiones D1–D8 ratificadas por el equipo el 19 de diciembre de 2026. **Track:** 2 · Agentes para la obra. **Archivo único:** todo cambio de alcance se registra aquí (ver [registro de cambios](#registro-de-cambios)).
 
@@ -80,7 +80,7 @@ Un slice es una parte del producto que se puede mostrar funcionando de punta a p
 
 ## 3. Problema y propuesta de valor
 
-| | Hoy | Con Reagenda |
+| | Hoy | Con Leadway |
 |---|---|---|
 | **Problema principal** | El equipo de obra no sabe con certeza si una partida podrá ejecutarse el día programado. Se entera cuando el material no llegó y la cuadrilla ya está parada [V]. | Lo sabe con días de anticipación, por partida, cuadrilla y bloque horario. |
 | **Por qué pasa** | La información está repartida: plan semanal, cubicación, OC, guías de despacho, bodega y avance. Nadie la cruza a diario [V]. | El agente la cruza cada mañana y ante cada dato nuevo. |
@@ -93,7 +93,7 @@ Un slice es una parte del producto que se puede mostrar funcionando de punta a p
 
 **Referencia.** Ficha de [bases v4](investigacion/01-bases-y-estrategia.md) del 17 de diciembre. El PDF oficial no está en el repositorio. El texto del track se toma de la revisión del [encaje](investigacion/12-encaje-track-reagenda.md), que cita las pp. 15–16: el Track 2 cubre planificación, avance, cuadrillas, calidad, seguridad y bodega, y nombra como ejemplos el seguimiento de restricciones y la anticipación de faltantes.
 
-| Ámbito del Track 2 | Qué hace Reagenda | Slice |
+| Ámbito del Track 2 | Qué hace Leadway | Slice |
 |---|---|---|
 | **Anticipar faltantes** (ejemplo de las bases) | Calcula por bloque horario qué cuadrilla queda sin material y desde cuándo | S1, S3 |
 | **Seguir restricciones hasta liberarlas** (ejemplo de las bases) | Abre cada restricción, la lleva a su responsable y la sigue hasta cerrarla | S2, S3, S6 |
@@ -113,9 +113,9 @@ Un slice es una parte del producto que se puede mostrar funcionando de punta a p
 | Abastecimiento | Proceso de compras | Responsable de una restricción que frena a terreno |
 | Subcontratista | Contrato y pago | Cuadrilla que ejecuta y aviso de recepción a bodega |
 
-Reagenda no toca contratos, pagos, estados de pago ni financiamiento.
+Leadway no toca contratos, pagos, estados de pago ni financiamiento.
 
-**Frase para el pitch.** «Reagenda es un agente para la obra: anticipa qué cuadrilla quedará sin material, sigue cada restricción hasta liberarla y propone otra actividad, que el jefe de terreno aprueba».
+**Frase para el pitch.** «Leadway es un agente para la obra: anticipa qué cuadrilla quedará sin material, sigue cada restricción hasta liberarla y propone otra actividad, que el jefe de terreno aprueba».
 
 **Revisión frente a la rúbrica** (pesos de la ficha v4; hoy no hay producto construido en este repositorio).
 
@@ -128,11 +128,11 @@ Reagenda no toca contratos, pagos, estados de pago ni financiamiento.
 
 ## 4. Matriz de usuarios y responsabilidades
 
-### Responsabilidades en obra y participación en Reagenda
+### Responsabilidades en obra y participación en Leadway
 
-Las necesidades y observaciones de mentoría describen el trabajo en obra. La última columna conserva el alcance propuesto para Reagenda. **Usa** indica operación directa y **recibe** indica avisos o preguntas. Las responsabilidades pueden variar según la obra y el contrato.
+Las necesidades y observaciones de mentoría describen el trabajo en obra. La última columna conserva el alcance propuesto para Leadway. **Usa** indica operación directa y **recibe** indica avisos o preguntas. Las responsabilidades pueden variar según la obra y el contrato.
 
-| Usuario | Necesidad principal | Observaciones del mentor | Participación en Reagenda |
+| Usuario | Necesidad principal | Observaciones del mentor | Participación en Leadway |
 |---|---|---|---|
 | **Administrador de obra** | Tener certeza de que las partidas podrán ejecutarse. | Aprueba y valida documentos. | Usa (P0). Es dueño del agente, configura la obra, pausa el agente y recibe los casos escalados. |
 | **Jefe de terreno** | Saber qué actividades puede ejecutar y cuáles están bloqueadas. | Analiza y evalúa los avances. | Usa (P0). Corrige, aprueba o rechaza cambios de frente. Carga el parte diario al cierre de cada jornada. |
@@ -618,7 +618,7 @@ Guía para arquitectura y desarrollo: cada acción cae en una sola columna.
 | Guía de despacho | Documento que acompaña cada entrega: qué llegó, cuánto y cuándo. Solo la guía suma stock en bodega. | La emite el proveedor; el jefe de bodega la recibe y la registra en el ERP |
 | Nómina de cuadrillas | Lista de cuadrillas con su empresa, cuántas personas tiene y qué sabe hacer. | Jefe de terreno, con los datos de cada subcontrato |
 | Mensaje del chat | Respuesta en texto libre de un cargo: el compromiso del proveedor, la corrección del jefe de terreno o la conformidad del subcontratista. | Cada cargo, dentro de la aplicación |
-| Registro de la partida | Historial que guarda el agente: quién dijo o decidió qué y a qué hora. | Reagenda |
+| Registro de la partida | Historial que guarda el agente: quién dijo o decidió qué y a qué hora. | Leadway |
 
 Los datos de estas tablas son sintéticos y propuestos [R]; Nico fija los valores finales. Los bloques usan los horarios provisionales de P1: mañana de 08:00 a 12:00 y tarde de 13:00 a 17:00.
 

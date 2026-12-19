@@ -1,4 +1,4 @@
-# Reagenda · Diccionario de reglas y arquitectura
+# Leadway · Diccionario de reglas y arquitectura
 
 Para revisar un cambio, busca su regla o componente, sigue el intercambio entre slices y comprueba el caso indicado. Los ejemplos son criterios de revisión con datos sintéticos. No acreditan una prueba ejecutada.
 

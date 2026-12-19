@@ -1,9 +1,9 @@
 ---
 name: revisar-hack-cchc
-description: "Evaluar Reagenda frente a las bases y rúbricas de Hack CChC 2026. Usar al iniciar y cerrar cambios, revisar evidencia, preparar control de avance, demo, pitch o entrega."
+description: "Evaluar Leadway frente a las bases y rúbricas de Hack CChC 2026. Usar al iniciar y cerrar cambios, revisar evidencia, preparar control de avance, demo, pitch o entrega."
 ---
 
-# Revisar Reagenda como jurado
+# Revisar Leadway como jurado
 
 Trabaja desde la raíz del repositorio. Consulta la [ficha de bases](../../../docs/investigacion/01-bases-y-estrategia.md) y la [matriz del jurado](../../../docs/equipo-hackathon/JURADO.md). Las referencias son relativas al directorio canónico de la skill en .agents/skills. Si llegas por un alias, usa las rutas desde docs/ en la raíz.
 

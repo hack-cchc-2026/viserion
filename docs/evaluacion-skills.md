@@ -1,4 +1,4 @@
-# Evaluación de las skills de Reagenda
+# Evaluación de las skills de Leadway
 
 Las diez carpetas de [.agents/skills](../.agents/skills/) son la fuente compartida. Cada una contiene un `SKILL.md` y dos casos en `evals/evals.json`. Los archivos de entrada se resuelven desde la raíz de la copia de ensayo. Los casos son pruebas pendientes de ejecución hasta que se guarde la evidencia.
 

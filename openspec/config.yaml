@@ -4,7 +4,7 @@ context: |
   Language: Spanish
   All artifacts must be written in Spanish.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
-  Viserion desarrolla exclusivamente Reagenda para la Hack CChC 2026.
+  Viserion desarrolla exclusivamente Leadway para la Hack CChC 2026.
   Track 2. Chat propio con bandejas internas y persistencia SQLite con Prisma. Los prototipos son referencias.
   Priorizar una demostración de obra con datos sintéticos y decisión humana.
   Aplicar la skill revisar-hack-cchc indicada en AGENTS.md y justificar con evidencia el criterio afectado.

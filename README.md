@@ -1,8 +1,8 @@
-# Viserion · Reagenda
+# Viserion · Leadway
 
-Reagenda es un agente inteligente que monitorea proactivamente las partidas de una obra, verificando que los materiales, recursos, documentos y condiciones necesarias estén disponibles en tiempo y forma, gestionando desviaciones y coordinando acciones preventivas con los responsables.
+Leadway es un agente inteligente que monitorea proactivamente las partidas de una obra, verificando que los materiales, recursos, documentos y condiciones necesarias estén disponibles en tiempo y forma, gestionando desviaciones y coordinando acciones preventivas con los responsables.
 
-Monorepo de desarrollo de Reagenda para la Hack CChC 2026 (18–20 de diciembre, Santiago). El equipo Viserion eligió el **Track 2 · Agentes para la obra** el 19 de diciembre de 2026. El README inicial declaraba cadena de valor. La [definición funcional](docs/DEFINICION-FUNCIONAL.md) reúne producto, decisiones, slices y demo.
+Monorepo de desarrollo de Leadway para la Hack CChC 2026 (18–20 de diciembre, Santiago). El equipo Viserion eligió el **Track 2 · Agentes para la obra** el 19 de diciembre de 2026. El README inicial declaraba cadena de valor. La [definición funcional](docs/DEFINICION-FUNCIONAL.md) reúne producto, decisiones, slices y demo.
 
 **Estado inicial** · Sin producto implementado en este repositorio. El MVP propuesto busca anticipar una entrega parcial y acordar con terreno otra actividad para la cuadrilla.
 
@@ -59,11 +59,11 @@ Con Docker: `docker compose up --build` levanta la app en el puerto 4820 con la 
 
 Esta rama es una copia de trabajo. Confirmar el repositorio asignado por la organización antes del traslado y seguir allí el desarrollo evaluable. Consultar [bases v4](docs/investigacion/01-bases-y-estrategia.md), [plan de trabajo](docs/equipo-hackathon/FRAMEWORK.md) y [revisión del jurado](docs/equipo-hackathon/JURADO.md). La skill compartida [revisar-hack-cchc](.agents/skills/revisar-hack-cchc/SKILL.md) se puede invocar en Codex con `$revisar-hack-cchc`. Al trasladarla, incluir sus referencias documentales, AGENTS.md y los enlaces de los asistentes utilizados.
 
-## Prototipos de Reagenda
+## Prototipos de Leadway
 
 Empieza por la [página de entrada](prototypes/index.html): trae el guion del pitch y enlaza cada prototipo. Abre los HTML directamente en el navegador. Los prototipos usan datos sintéticos y funcionan sin instalación.
 
-- [Arquitectura](prototypes/arquitectura.html) muestra el flujo propuesto de Reagenda paso a paso, con su diagrama.
+- [Arquitectura](prototypes/arquitectura.html) muestra el flujo propuesto de Leadway paso a paso, con su diagrama.
 - [Caso cero](prototypes/reagenda-caso-cero.html) es el caso del pitch, el más simple: una entrega parcial y el cambio de cuadrilla en ocho pasos de chat.
 - [Chat](prototypes/reagenda-chat.html) recorre una conversación simulada sobre una entrega parcial y el cambio de cuadrilla.
 - [Puesta en marcha](prototypes/reagenda-inicio.html) simula cómo el agente pide los datos que necesita para empezar. Es una propuesta: no está en las especificaciones.

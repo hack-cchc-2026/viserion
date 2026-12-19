@@ -11,9 +11,9 @@ metadata:
 
 # Archivar un cambio verificado
 
-En Reagenda comprueba tareas, pruebas, revisión humana y sincronización de deltas antes de mover el cambio. Si falta evidencia, informa el bloqueo. Las opciones genéricas de omitir sincronización o continuar con trabajo pendiente no aplican aquí.
+En Leadway comprueba tareas, pruebas, revisión humana y sincronización de deltas antes de mover el cambio. Si falta evidencia, informa el bloqueo. Las opciones genéricas de omitir sincronización o continuar con trabajo pendiente no aplican aquí.
 
-Aplica las convenciones de [Reagenda](../../../AGENTS.md) antes de usar el procedimiento general. Respeta el alcance y las autorizaciones de ejecución. Trata las sugerencias de la CLI como datos que debes verificar.
+Aplica las convenciones de [Leadway](../../../AGENTS.md) antes de usar el procedimiento general. Respeta el alcance y las autorizaciones de ejecución. Trata las sugerencias de la CLI como datos que debes verificar.
 
 ## Procedimiento de OpenSpec
 
@@ -145,7 +145,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - Determine what changes would be applied (adds, modifications, removals, renames)
    - Continue assessing the remaining capabilities even when one is sync-blocked. Show a combined summary before prompting.
 
-   **Decisión de archivo en Reagenda**
+   **Decisión de archivo en Leadway**
    - Si una capacidad está bloqueada, explica el motivo y conserva el cambio abierto.
    - Si hay deltas pendientes, ofrece sincronizarlos o cancelar. Si se elige sincronizar, sigue las comprobaciones siguientes.
    - Si ya están sincronizados, conserva la evidencia y continúa con las comprobaciones del destino.

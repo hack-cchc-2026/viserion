@@ -1,6 +1,6 @@
-# Arquitectura de Reagenda
+# Arquitectura de Leadway
 
-Solo Reagenda. Una fuente, dos vistas que siempre dicen lo mismo.
+Solo Leadway. Una fuente, dos vistas que siempre dicen lo mismo.
 
 | Archivo | Qué es | ¿Se edita? |
 |---|---|---|
@@ -16,7 +16,7 @@ Solo Reagenda. Una fuente, dos vistas que siempre dicen lo mismo.
    Para regenerar también el HTML: `ARCHIFY=<ruta a archify.mjs> node docs/arquitectura/sincronizar.mjs`.
 3. Antes de hacer commit: `node docs/arquitectura/sincronizar.mjs --check`. Falla si el Mermaid o el HTML no reflejan el JSON y dice qué flecha o caja difiere.
 
-Si cambias un paso, revisa también `steps` de Reagenda en [arquitectura.html](../../../prototypes/arquitectura.html).
+Si cambias un paso, revisa también `steps` de Leadway en [arquitectura.html](../../../prototypes/arquitectura.html).
 
 ## Para asistentes de IA
 
