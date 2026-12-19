@@ -5,7 +5,7 @@ import nextTs from "eslint-config-next/typescript";
 
 // Tokens de diseño: prohíbe valores escritos a mano en clases y estilos.
 // Usa los tokens de src/styles/tokens.css (skill usar-tokens-diseno).
-const VALOR_A_MANO = "-\\[(#|\\d|\\.|rgb|hsl|oklch|calc|var|min|max|clamp|$)";
+const VALOR_A_MANO = "-\\[(#|\\d(?![\\d.]*fr)|\\.|(rgb|hsl|oklch|calc|var|min|max|clamp)\\(|$)";
 const MENSAJE_TOKENS =
   "Valor escrito a mano. Usa un token de src/styles/tokens.css o pide el token a diseño (skill usar-tokens-diseno).";
 

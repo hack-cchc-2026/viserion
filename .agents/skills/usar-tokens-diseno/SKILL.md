@@ -27,6 +27,15 @@ La diseñadora es dueña de los valores visuales. [tokens.css](../../../packages
 7. **Si falta un token**: usa el más cercano y deja `// TODO(tokens): falta <qué>, pedir a diseño` junto a la clase. Díselo al usuario en tu respuesta. No agregues el valor a `tokens.css`.
 8. **Antes de cerrar**: corre `bash .agents/skills/usar-tokens-diseno/scripts/verificar-tokens.sh` desde la raíz del repo. Revisa el lint, los tokens `lw-*` inexistentes y la lista de `TODO(tokens)`. Corrige hasta que salga con código 0.
 
+## Componentes shadcn/ui
+
+Los componentes de `src/components/ui` vienen de shadcn/ui (estilo `radix-nova`) y ya usan los tokens: `tema.css` conecta sus roles (`primary`, `muted`, `border`, `ring`…) con los tokens `lw-*`. Úsalos antes de construir un botón, diálogo, menú o selector a mano.
+
+- **Agregar uno**: desde `packages/app-web`, corre `pnpm dlx shadcn@latest add <componente>`. Nunca corras `shadcn init`: reescribe `globals.css` con colores propios y cambia la fuente.
+- **Después de agregarlo**: corre el script de verificación. Cambia cada valor a mano por el paso de la escala (`ring-[3px]` → `ring-3`, `min-w-[96px]` → `min-w-24`) y cada color de Tailwind por un rol (`bg-black/10` → `bg-lw-slate/20`).
+- **Si un componente pide un rol que no existe** (por ejemplo `sidebar` o `chart-1`), agrégalo en `tema.css` y apúntalo a un token `lw-*` o a otro rol. No le pongas valores propios.
+- `primary` es slate, no teal: el teal conserva su significado de "frente listo" y es el anillo de foco.
+
 ## En vez de esto, escribe esto
 
 | En vez de | Escribe |

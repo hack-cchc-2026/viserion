@@ -5,6 +5,11 @@
  * tokens.css. No lleva valores propios.
  *   bg-fondo, bg-superficie, text-texto  (y border-texto/10, text-texto/75…)
  *
+ * Roles de shadcn/ui (components/ui): mismos tokens con los nombres que
+ * esperan sus componentes. "accent" de shadcn es el fondo al pasar el
+ * cursor, no el acento de marca: el acento de marca es lw-teal y aquí
+ * es el anillo de foco (ring).
+ *
  * PROVISIONAL (modo oscuro): diseño entregó solo la paleta clara. El oscuro
  * intercambia slate y surface, como el isotipo dark. Reemplazar cuando
  * diseño entregue los tokens oscuros.
@@ -16,6 +21,27 @@
   --color-fondo: var(--tema-fondo);
   --color-superficie: var(--tema-superficie);
   --color-texto: var(--tema-texto);
+
+  --color-background: var(--tema-fondo);
+  --color-foreground: var(--tema-texto);
+  --color-card: var(--tema-superficie);
+  --color-card-foreground: var(--tema-texto);
+  --color-popover: var(--tema-fondo);
+  --color-popover-foreground: var(--tema-texto);
+  --color-primary: var(--tema-texto);
+  --color-primary-foreground: var(--tema-fondo);
+  --color-secondary: var(--tema-superficie);
+  --color-secondary-foreground: var(--tema-texto);
+  --color-muted: var(--tema-superficie);
+  --color-muted-foreground: var(--tema-texto-suave);
+  --color-accent: var(--tema-superficie);
+  --color-accent-foreground: var(--tema-texto);
+  --color-destructive: var(--color-lw-red);
+  --color-border: var(--tema-borde);
+  --color-input: var(--tema-borde);
+  --color-ring: var(--color-lw-teal);
+
+  --font-heading: var(--font-display);
 }
 
 :root {
@@ -30,4 +56,10 @@
   --tema-fondo: var(--color-lw-slate);
   --tema-superficie: color-mix(in oklab, var(--color-lw-surface) 6%, var(--color-lw-slate));
   --tema-texto: var(--color-lw-surface);
+}
+
+:root,
+.dark {
+  --tema-texto-suave: color-mix(in oklab, var(--tema-texto) 75%, var(--tema-fondo));
+  --tema-borde: color-mix(in oklab, var(--tema-texto) 15%, transparent);
 }
