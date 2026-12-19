@@ -22,7 +22,7 @@ REPO_URL="${REPO_URL:-https://github.com/$REPO.git}"
 GITHUB_API="${GITHUB_API:-https://api.github.com}"
 COOLIFY_URL="${COOLIFY_URL:-http://localhost:8000}"
 STATE_DIR="${STATE_DIR:-/var/lib/leadway-deploy}"
-TAG_PATTERN='^v[0-9]+\.[0-9]+\.[0-9]+$'
+TAG_PATTERN='^v[0-9]+[.][0-9]+[.][0-9]+$'
 
 mkdir -p "$STATE_DIR"
 PIN_FILE="$STATE_DIR/pin"           # tag fijado a mano
@@ -86,7 +86,7 @@ deploy() { # deploy TAG SHA
   else
     log "$tag (${sha:0:7}): compilo y despliego"
     coolify PATCH "/applications/$COOLIFY_APP_UUID" "{\"git_commit_sha\":\"$sha\"}" >/dev/null
-    dep="$(coolify GET "/deploy?uuid=$COOLIFY_APP_UUID&force=false" | jq -r '.deployments[0].deployment_uuid')"
+    dep="$(coolify POST "/deploy?uuid=$COOLIFY_APP_UUID&force=false" | jq -r '.deployments[0].deployment_uuid')"
   fi
   echo "$tag $sha $dep $(date -u +%FT%TZ)" >"$DEPLOYED_FILE"
   log "despliegue en cola: $dep"
