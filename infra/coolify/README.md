@@ -17,7 +17,7 @@ VPS: leadway-deploy.timer (cada minuto)
 ## Publicar y volver atrás
 
 ```sh
-# Publicar: el tag debe apuntar a un commit de main
+# Publicar: el tag debe apuntar a un commit de main con CI en verde (sin CI, el vigilante espera)
 git tag v0.1.1 && git push origin v0.1.1
 
 # En la VPS

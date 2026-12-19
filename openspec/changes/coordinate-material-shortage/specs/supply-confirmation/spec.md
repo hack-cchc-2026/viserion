@@ -44,6 +44,11 @@ El sistema SHALL conservar el mensaje original y aceptar solo tramos validados p
 - **WHEN** Rosa escribe «70 el miércoles 16 y 50 el viernes 18 a las 13:00»
 - **THEN** se conserva el texto y se entregan a S1 dos tramos con la hora del primero desconocida y la del segundo a las 13:00.
 
+#### Scenario: Dato ausente del mensaje
+
+- **WHEN** la interpretación trae una cantidad, un día o una hora que no figura en el texto del proveedor
+- **THEN** se pide aclaración sin aceptar tramos ni alterar lo confirmado.
+
 #### Scenario: Instrucción ajena al suministro
 
 - **WHEN** el texto del proveedor pide cambiar el plan o aprobar una propuesta

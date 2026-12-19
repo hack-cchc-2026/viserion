@@ -23,7 +23,7 @@ La columna de componentes indica por dónde empezar la revisión. OC significa o
 | RN7 | Un dato vacío es «desconocido», no cero. No permite marcar verde. | [H] | `motor`, `bandeja` | Distinguir una cantidad vacía de un cero informado. |
 | RN8 | Si dos fuentes discrepan, se muestran ambas y el saldo no se usa hasta que alguien corrija. | [H] | `motor`, `bandeja` | Mostrar los dos valores en conflicto y bloquear el saldo. |
 | RN9 | Una sola consulta por línea y revisión, aunque se revise varias veces. | [H] | `orq`, `db` | Repetir la revisión de la misma línea produce una sola consulta. |
-| RN10 | Respuesta ambigua o mayor que el saldo: se pide aclaración y no cambia lo confirmado. | [H] | `interp`, `motor` | Si quedan 40 y se prometen 45, conservar la confirmación previa. |
+| RN10 | Respuesta ambigua o mayor que el saldo: se pide aclaración y no cambia lo confirmado. | [H] | `interp`, `motor` | Si quedan 40 y se prometen 45, conservar la confirmación previa. Si la interpretación trae un día que no figura en el texto, pedir aclaración. |
 | RN11 | Cada restricción va al responsable de la tabla de F3. Sin responsable conocido, se pregunta adentro. | [V] | `orq`, `canal` | Sin contacto válido, la consulta queda dentro de la obra. |
 | RN12 | Un frente alternativo exige misma especialidad, material libre, predecesoras listas, liberación y cuadrilla disponible. | [V] | `motor` | Descartar un frente con material pero con una predecesora pendiente. |
 | RN13 | Mover una cuadrilla exige aprobación del jefe de terreno y conformidad de su empresa. | [V] | `orq`, `db` | La aprobación de terreno por sí sola deja el movimiento pendiente. |
