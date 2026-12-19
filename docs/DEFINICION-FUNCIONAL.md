@@ -703,6 +703,8 @@ En la demo, las EETT, la cubicación, el programa semanal, las OC, las guías de
 
 **Doble conformidad (plan 3.3).** Con el mismo ejemplo, la lógica prepara la solicitud para el subcontratista de la cuadrilla TB tras la aprobación de terreno. Su confirmación vigente genera la versión 2 con TB3 y TB4 en la estructura del piso 6. Cada bloque conserva su horario y queda con 100 perfiles reservados. Una confirmación repetida sobre el estado aplicado deja la versión 2. Si el subcontratista declina, terreno recibe el aviso para la bandeja y el plan se conserva. Las pruebas cubren la lógica. La entrega del aviso y el guardado en SQLite dependen de la integración con el registro y la bandeja.
 
+**Aceptación de S4.** Si hay empate, terreno elige un frente viable antes de aprobar. Una pausa bloquea incluso el reintento de una confirmación ya aplicada. El guardado en SQLite de la conformidad se probó con dos confirmaciones de la misma propuesta en espera: solo una actualiza la versión, las reservas y el registro, y una pausa antes de guardar conserva la versión anterior. Queda por conectar ese guardado al flujo desde la bandeja y el cálculo real.
+
 **Variaciones que ensaya el equipo** (paso 3): las mismas de §10. Si el proveedor escribe «quizá el lunes», el agente pide aclaración y no cambia nada.
 
 **Resultado medible del caso** (son números del ejemplo, no ahorros de una obra):

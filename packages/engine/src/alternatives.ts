@@ -137,7 +137,6 @@ export function evaluateAlternatives(
   if (preferred.length === 1 && eligible.every((candidate) => candidate.requirementId === first.requirementId)) {
     result.recommendedFrontId = first.frontId;
   } else {
-    // OBS-OSCAR-2: sin recomendado, «aprobar» no permite elegir frente. Ver src/aceptacion-s4.test.ts.
     result.reasons.push("Terreno debe elegir entre las alternativas viables.");
   }
   return result;
