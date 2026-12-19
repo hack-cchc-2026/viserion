@@ -66,19 +66,38 @@ La guía del isotipo está en [../marca/README.md](../marca/README.md). Los toke
 
 ## Componentes
 
-Componentes v1, agrupados por uso. Los marcados "existe en el código" están en `packages/app-web/src/components`; el resto son propuestas de diseño escritas a partir de OpenSpec, el caso cero y los prototipos, sin implementar todavía.
+Componentes v1, agrupados por uso. Cada grupo tiene su carpeta en `packages/app-web/src/components`, y cada guía su componente con nombre en inglés. Las filas sin componente son propuestas de diseño escritas a partir de OpenSpec, el caso cero y los prototipos, sin implementar todavía.
 
-- **Acciones**: Boton, ChipSugerencia, ThemeToggle (existe en el código).
-- **Estado**: EstadoPartida, Aviso, EstadoVacio.
-- **Partidas y propuestas**: FilaPartida, TarjetaCuenta, ListaControles, Propuesta, ParteDiario.
-- **Conversación**: MensajeChat, ItemConversacion, Pestanas.
-- **Administración**: EstadoAgente, EventoHistorial, AppVersion (existe en el código).
-- **Acceso**: FormularioLogin, CampoTexto, SesionActiva, AccesoDenegado.
+| Grupo | Carpeta | Guía de diseño | Componente en el código |
+|---|---|---|---|
+| Acciones | `actions/` | Boton | `ui/button` (shadcn) |
+| | | ChipSugerencia | `actions/SuggestionChip` |
+| | | ThemeToggle | `actions/ThemeToggle` |
+| Estado | `status/` | EstadoPartida | `status/BlockStatusBadge` |
+| | | Aviso | `status/Notice` |
+| | | EstadoVacio | `status/EmptyState` |
+| Partidas y propuestas | `work-items/` | FilaPartida | `work-items/WorkItemTable` |
+| | | TarjetaCuenta | `work-items/ShortageCard` |
+| | | ListaControles | `work-items/ControlList` |
+| | | Propuesta | `work-items/ProposalCard` y `work-items/RejectProposalDialog` |
+| | | ParteDiario | `work-items/DailyReportCard` |
+| Conversación | `conversation/` | MensajeChat | `conversation/ChatMessage` |
+| | | ItemConversacion | `conversation/ConversationItem` |
+| | | Pestanas | `ui/tabs` (shadcn) |
+| | | — | `conversation/ChatLog`, `conversation/MessageComposer` |
+| Administración | `admin/` | EstadoAgente | `admin/AgentStatus` |
+| | | EventoHistorial | `admin/HistoryTimeline` |
+| | | AppVersion | `admin/AppVersion` |
+| Acceso | `access/` | FormularioLogin, CampoTexto | — (en desarrollo, login) |
+| | | AccesoDenegado | `access/AccessDenied` |
+| | | SesionActiva | `access/SessionHeader` |
+
+`ui/` es solo de shadcn. Las pantallas (por ejemplo, el chat de Carla) viven junto a su ruta en `src/app`, no en `components`.
 
 Todos parten de **shadcn/ui** (estilo new-york, Tailwind 4): cada guía dice qué componente de shadcn usa, y [../shadcn/](../shadcn/) explica cómo sus variables apuntan a los tokens de Leadway. Las guías están en [componentes/](componentes/); las vistas previas, en el design system navegable.
 
 **Pendiente de diseño, detectado al armar los componentes**
-- Modo oscuro: la propuesta v2 (arriba) necesita la aprobación de diseño y luego el cambio en `tema.css`.
+- Modo oscuro: la propuesta v2 (arriba) necesita la aprobación de diseño y luego el cambio en `theme.css`.
 - `lw-teal` no sirve de fondo de botón con texto de 14px (3,6:1). El `primary` de shadcn apunta al rol `texto`.
 - Radios: se usa el `--radius` por defecto de shadcn (0.625rem) hasta que diseño defina los suyos.
 - Los prototipos usaban amarillo `#ffe600` como acento; no es un token y no se trajo.
