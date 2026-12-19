@@ -1,4 +1,4 @@
-# Reagenda · Asignaciones de trabajo por bloque horario
+# Leadway · Asignaciones de trabajo por bloque horario
 
 **Decidido por el equipo el 19 de diciembre de 2026.** La unidad mínima de planificación y de cálculo es la **asignación de trabajo por bloque horario**. El jefe de terreno carga el **parte diario**. El ejemplo usa datos sintéticos e ilustra cómo relacionar el suministro con los [consumos fechados](../openspec/changes/coordinate-material-shortage/proposal.md). Este documento no modifica por sí solo el contrato de OpenSpec: los campos nuevos están propuestos en la [definición funcional](DEFINICION-FUNCIONAL.md#14-propuesta-de-capacidades-y-cambios-para-openspec).
 
@@ -118,8 +118,8 @@ Al cierre de cada jornada, el jefe de terreno carga el parte diario: una línea 
 
 - **Avance físico de la partida** = suma de lo ejecutado ÷ cantidad total de la partida.
 - **Desviación** = ejecutado acumulado − programado acumulado. Si es negativa, la partida va atrasada.
-- Lo no ejecutado queda como saldo pendiente. Reagenda lo muestra y recalcula el consumo previsto; no cambia el plan por su cuenta.
-- Si el parte diario no se cargó, el avance de esa jornada es **desconocido**, no cero. Reagenda se lo recuerda al jefe de terreno.
+- Lo no ejecutado queda como saldo pendiente. Leadway lo muestra y recalcula el consumo previsto; no cambia el plan por su cuenta.
+- Si el parte diario no se cargó, el avance de esa jornada es **desconocido**, no cero. Leadway se lo recuerda al jefe de terreno.
 
 En el ejemplo, si el lunes se ejecutan 80 m² en vez de 100 m², el avance es 16 % contra 20 % programado, la desviación es −20 m² y quedan 20 m² de material sin consumir en bodega.
 
@@ -139,4 +139,4 @@ El stock inicial cubre hasta el cierre del miércoles. **La primera asignación 
 
 Si se repiten los horarios del lunes y la entrega se posterga hasta el jueves a las 13:00, el saldo al cierre del día podría ocultar un faltante de **50 m² durante la mañana**. Cada cuadrilla tendría 25 m² programados y la bodega estaría vacía.
 
-Ante un cambio en la entrega o en el avance registrado, Reagenda recalcula el saldo antes de cada bloque, distingue las recepciones previstas de las confirmadas y avisa al jefe de terreno qué cuadrillas quedarían sin material y desde cuándo. El jefe de terreno decide si acepta otra actividad antes de cambiar el plan.
+Ante un cambio en la entrega o en el avance registrado, Leadway recalcula el saldo antes de cada bloque, distingue las recepciones previstas de las confirmadas y avisa al jefe de terreno qué cuadrillas quedarían sin material y desde cuándo. El jefe de terreno decide si acepta otra actividad antes de cambiar el plan.

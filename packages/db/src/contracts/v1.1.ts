@@ -1,5 +1,5 @@
 /**
- * Contrato compartido v1.1 (S0–S7) de Reagenda.
+ * Contrato compartido v1.1 (S0–S7) de Leadway.
  * Fuente normativa propuesta: openspec/changes/coordinate-material-shortage/design.md
  *
  * Convenciones:

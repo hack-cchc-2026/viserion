@@ -1,6 +1,6 @@
 ---
 name: sincronizar-definicion-funcional
-description: "Actualizar docs/DEFINICION-FUNCIONAL.md al proponer, modificar, aplicar, sincronizar, retirar o archivar cambios OpenSpec de Reagenda. Usar también para contrastar alcance y registro de cambios."
+description: "Actualizar docs/DEFINICION-FUNCIONAL.md al proponer, modificar, aplicar, sincronizar, retirar o archivar cambios OpenSpec de Leadway. Usar también para contrastar alcance y registro de cambios."
 ---
 
 # Sincronizar la definición funcional

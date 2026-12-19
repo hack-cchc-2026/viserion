@@ -1,9 +1,9 @@
 ---
 name: check-coding-and-arch-rules
-description: "Revisar reglas de negocio, arquitectura, contratos y dependencias antes y después de cada cambio de Reagenda, incluso fuera de OpenSpec. Usar también para auditar discrepancias sin editar."
+description: "Revisar reglas de negocio, arquitectura, contratos y dependencias antes y después de cada cambio de Leadway, incluso fuera de OpenSpec. Usar también para auditar discrepancias sin editar."
 ---
 
-# Revisar reglas y arquitectura de Reagenda
+# Revisar reglas y arquitectura de Leadway
 
 1. **Antes de editar**, lee el [diccionario](../../../docs/coding-and-architecture-rules.md) desde la raíz del proyecto en `docs/coding-and-architecture-rules.md`. Por cada cambio identifica las RN, componentes, actores y slices afectados. Incluye consumidores indirectos. Si es una revisión de solo lectura, informa los hallazgos sin editar.
 2. **Contrasta las fuentes** enlazadas en el diccionario. Comprueba la definición funcional, el JSON de arquitectura y los contratos pertinentes. Distingue decisiones, hipótesis, propuestas OpenSpec y comportamiento vigente. Si hay una contradicción sin resolver, señala los dos textos y el efecto. Detén solo la parte que requiere una decisión.

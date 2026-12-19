@@ -1,4 +1,4 @@
-# Reagenda · Revisión para el jurado
+# Leadway · Revisión para el jurado
 
 Evaluación documental del 19 de diciembre de 2026 sobre develop, base 163828b. Referencia en la [ficha de bases v4](../investigacion/01-bases-y-estrategia.md). Esta copia sirve para preparar la entrega. La revisión no acredita recepción, permisos ni una prueba en vivo.
 

@@ -1,4 +1,4 @@
-// Esquema de Reagenda. Los modelos los define S0 (tarea 1.2 de coordinate-material-shortage).
+// Esquema de Leadway. Los modelos los define S0 (tarea 1.2 de coordinate-material-shortage).
 // La URL de la base vive en prisma.config.ts (Prisma 7).
 
 generator client {

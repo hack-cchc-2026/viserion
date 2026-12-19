@@ -1,4 +1,4 @@
-# Reagenda · Plan del MVP del caso cero en 4 horas
+# Leadway · Plan del MVP del caso cero en 4 horas
 
 **Estado:** propuesta del 19 de diciembre de 2026, pendiente de acuerdo del equipo. **Alcance:** construir el [caso cero](DEFINICION-FUNCIONAL.md#101-caso-cero-el-caso-del-pitch) de punta a punta en 4 horas de reloj, con los cinco integrantes en paralelo, y dejarlo funcionando en producción para una demostración en vivo. Mike dedica las primeras 2 horas (`H0:00–H2:00`) a infraestructura y despliegue en producción, mientras el resto construye y prueba el núcleo por contrato/API para conectar la interfaz desde `H2:00`.
 
