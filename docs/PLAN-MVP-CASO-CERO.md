@@ -16,6 +16,25 @@ Este plan no es un cambio OpenSpec nuevo. Ordena en el tiempo las tareas de los 
 | Cargos | El caso cero habla de cargos. En los cambios OpenSpec son personas: proveedor es Rosa, jefe de terreno es Carla, subcontratista es Luis, administrador es Ana, jefe de bodega es Marta. |
 | Prueba | Quien recibe la entrega la prueba. No la prueba quien la construyó. |
 
+### Hoja de ruta de implementación por especificación
+
+Este resumen reúne las asignaciones existentes; no cambia el alcance ni acredita implementación. Los bloques agrupan trabajo y no son una secuencia estricta: las ventanas, prerrequisitos y orden de las tablas detalladas prevalecen. Los responsables y ventanas son propuestos y están pendientes de acuerdo. Las tareas de las primeras 4 horas cubren solo P-TAB y no completan necesariamente la tarea OpenSpec. Las tareas detalladas y sus pruebas están en [Tasks](#tasks); los números de «Plan» corresponden a esa sección y los de «Posterior» a [trabajo posterior](#trabajo-posterior-a-las-4-horas).
+
+| Bloque | Cuándo | Capacidad y cambio OpenSpec propuesto | Qué implementar | Responsable del equipo | Referencia del plan y tarea OpenSpec |
+|---|---|---|---|---|---|
+| 1 | H0:00–H1:00 | `worksite-inputs` · [coordinación](../openspec/changes/coordinate-material-shortage/tasks.md) | Acordar datos y contratos; cargar y reiniciar P-TAB. | Vichi (valores); Nico con Seba (ejemplos); Nico (carga) | Plan 1.1–1.3 · coordinación 1.1–1.3, parcial |
+| 2 | H0:20–H2:00 | `work-readiness` · [vigilancia](../openspec/changes/monitor-partida-readiness/tasks.md) | Calcular cobertura por bloque y avisar a terreno. | Seba | Plan 2.1–2.2 · vigilancia 1.1, parcial |
+| 3 | H0:20–H2:00 | `supply-confirmation` · [coordinación](../openspec/changes/coordinate-material-shortage/tasks.md) | Consultar al proveedor e interpretar su respuesta libre. | Oscar; Vichi prepara la prueba ciega | Plan 1.6 y 2.3–2.4 · coordinación 2.1, parcial |
+| 4 | H1:00–H3:15 | `work-readiness` y `decision-center` · [coordinación](../openspec/changes/coordinate-material-shortage/tasks.md) | Buscar alternativa, corregirla y obtener doble conformidad antes de versionar el plan. | Nico [R] (búsqueda y lógica); Mike (interfaz) | Plan 3.1–3.3 · coordinación 2.2, parcial; B1 debe resolverse |
+| 5 | H1:45–H3:15 | `decision-center` · [coordinación](../openspec/changes/coordinate-material-shortage/tasks.md) | Registrar hechos y permitir la pausa. | Seba (backend); Mike (interfaz) | Plan 4.1–4.2 · coordinación 2.3, parcial |
+| 6 | H0:00–H4:00 | Base e integración · [coordinación](../openspec/changes/coordinate-material-shortage/tasks.md) | Infraestructura, chat por cargo, integración y ensayo en producción. | Mike (infraestructura e interfaz); Seba (coordinación); Vichi y equipo (aceptación y ensayo) | Plan 1.4–1.5 y 5.1–5.5 · coordinación 1.4 y 3.1–3.2, parcial; infraestructura y publicación sin tarea OpenSpec |
+| 7 | Opcional en las 4 horas | `supply-confirmation` y `decision-center` · coordinación | Avisar a bodega y reprogramar planchas desplazadas. | Oscar (aviso); Nico con Mike (reprogramación); Vichi acuerda las brechas | Plan 2.5 y 3.4 · P1, sin requisito aún: acordar y especificar B2 y B3 antes de construir; si no, recortar |
+| 8 | Después de H4 | `work-readiness`, `worksite-inputs`, `supply-confirmation` y `decision-center` · [vigilancia](../openspec/changes/monitor-partida-readiness/tasks.md) y [coordinación](../openspec/changes/coordinate-material-shortage/tasks.md) | Completar tablero, avisos y bloqueos pendientes de carga, consulta y decisión; extender la pausa. | Seba (tablero y pausa con Vichi); Nico (OC y carga); Oscar (recepción y consulta); Mike (vigencia) | Posterior 3–5 y 7–10 · vigilancia 1.1–1.4; coordinación 1.3 y 2.1–2.3 |
+| 9 | Después de H4 | `progress-tracking` · [avance diario](../openspec/changes/record-daily-progress/tasks.md) | Parte diario, avance y recordatorio. | Nico; Vichi acepta | Posterior 6 · avance 1.1–1.4 |
+| 10 | Después de H4 | Integración y cierre · los tres cambios | Ensayar los 14 pasos, reunir evidencia y solicitar revisión humana antes de sincronizar y archivar. | Vichi y equipo; equipo en el cierre | Posterior 11 y 16 · coordinación 3.1–3.2; sincronización y archivo de los tres cambios |
+
+La tabla de trabajo posterior conserva el orden completo, incluida la definición de B2/B3 y la contingencia del modelo antes de las filas 3–11, y las tareas posteriores de documentación y P1/P2. No hay especificaciones vigentes todavía: `openspec/specs/` solo contiene `.gitkeep`; los cambios enlazados son propuestas.
+
 ---
 
 ## Proposal
