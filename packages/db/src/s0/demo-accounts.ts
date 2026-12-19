@@ -4,7 +4,7 @@ import { prisma } from "../index";
 import { CASO_CERO_WORK_ID } from "./caso-cero-csv";
 
 export interface DemoAccountSeed {
-  username: string;
+  email: string;
   password: string;
   role: CanonicalRole;
   actorId: string;
@@ -17,7 +17,7 @@ export interface DemoAccountSeed {
 
 export interface SafeDemoAccount {
   id: string;
-  username: string;
+  email: string;
   role: CanonicalRole;
   actorId: string;
   workId: string;
@@ -34,7 +34,7 @@ export interface SafeDemoAccount {
  */
 export const DEMO_ACCOUNTS_SEED: readonly DemoAccountSeed[] = [
   {
-    username: "ana",
+    email: "ana@leadway.test",
     password: "demo-ana-2026",
     role: "admin",
     actorId: "ACT-ADMIN",
@@ -45,7 +45,7 @@ export const DEMO_ACCOUNTS_SEED: readonly DemoAccountSeed[] = [
     loginEnabled: true,
   },
   {
-    username: "carla",
+    email: "carla@leadway.test",
     password: "demo-carla-2026",
     role: "site_manager",
     actorId: "ACT-TERRENO",
@@ -56,7 +56,7 @@ export const DEMO_ACCOUNTS_SEED: readonly DemoAccountSeed[] = [
     loginEnabled: true,
   },
   {
-    username: "marta",
+    email: "marta@leadway.test",
     password: "demo-marta-2026",
     role: "warehouse",
     actorId: "ACT-BODEGA",
@@ -67,7 +67,7 @@ export const DEMO_ACCOUNTS_SEED: readonly DemoAccountSeed[] = [
     loginEnabled: false,
   },
   {
-    username: "paula",
+    email: "paula@leadway.test",
     password: "demo-paula-2026",
     role: "procurement",
     actorId: "ACT-COMPRAS",
@@ -78,7 +78,7 @@ export const DEMO_ACCOUNTS_SEED: readonly DemoAccountSeed[] = [
     loginEnabled: false,
   },
   {
-    username: "rosa",
+    email: "rosa@leadway.test",
     password: "demo-rosa-2026",
     role: "supplier",
     actorId: "ACT-PROV",
@@ -89,7 +89,7 @@ export const DEMO_ACCOUNTS_SEED: readonly DemoAccountSeed[] = [
     loginEnabled: false,
   },
   {
-    username: "luis",
+    email: "luis@leadway.test",
     password: "demo-luis-2026",
     role: "subcontractor",
     actorId: "ACT-SUB-TB",
@@ -112,10 +112,17 @@ export async function seedDemoAccounts(
 ): Promise<SafeDemoAccount[]> {
   const results: SafeDemoAccount[] = [];
   for (const seed of DEMO_ACCOUNTS_SEED) {
+    // Los identificadores iniciales de S0 eran la parte local del correo.
+    const legacyUsername = seed.email.split("@")[0];
+    await db.demoAccount.updateMany({
+      where: { role: seed.role, actorId: seed.actorId, workId: seed.workId, email: legacyUsername },
+      data: { email: seed.email },
+    });
+
     const account = await db.demoAccount.upsert({
       where: { role: seed.role },
       create: {
-        username: seed.username,
+        email: seed.email,
         password: seed.password,
         role: seed.role,
         actorId: seed.actorId,
@@ -129,7 +136,7 @@ export async function seedDemoAccounts(
       update: {},
       select: {
         id: true,
-        username: true,
+        email: true,
         role: true,
         actorId: true,
         workId: true,
@@ -154,10 +161,10 @@ export async function listDemoAccounts(
   db: DbExecutor = prisma,
 ): Promise<SafeDemoAccount[]> {
   const rows = await db.demoAccount.findMany({
-    orderBy: { username: "asc" },
+    orderBy: { email: "asc" },
     select: {
       id: true,
-      username: true,
+      email: true,
       role: true,
       actorId: true,
       workId: true,

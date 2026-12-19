@@ -12,7 +12,7 @@ La [primera entrega de cuatro horas](../../../docs/PLAN-MVP-CASO-CERO.md#tasks) 
 
 ## Decisions
 
-**Intercambios según el [contrato v1.1](../coordinate-material-shortage/design.md).**
+**Intercambios según el [contrato v1.1](../coordinate-material-shortage/design.md), relacionado con [schema.prisma](../../../packages/db/prisma/schema.prisma) y [sus validaciones de intercambio](../../../packages/app-web/src/lib/contracts/v1.1.schemas.ts).**
 
 | Productor → consumidor | Insumo o resultado |
 |---|---|
@@ -22,6 +22,8 @@ La [primera entrega de cuatro horas](../../../docs/PLAN-MVP-CASO-CERO.md#tasks) 
 | S6 y S7 → S1 | Avisos del subcontratista para la proyección y parte diario para el avance. Se integran con el P0 completo. |
 
 S1 toma partidas dentro de la ventana configurable (14 días de ejemplo). Por material, asignar el stock libre por hora de inicio y proyectar aparte los tramos pendientes. Una recepción sustituye la parte recibida de su compromiso. Comparar con cantidad programada × consumo por unidad. No duplicar el agregado diario. Para P-TAB el consumo de prueba es una plancha por unidad.
+
+**Primer incremento del cálculo.** El núcleo puro `packages/engine/src/cobertura.ts` recibe un requerimiento, asignaciones, stock libre y tramos con disponibilidad previamente normalizada; devuelve cobertura y faltante por asignación sin modificar los insumos. Las pruebas aisladas usan el ejemplo P-TAB. No sustituye la integración con S0/S3, la normalización de fechas, la deduplicación de recepciones ni la evaluación completa. Ante demanda simultánea detiene el cálculo: en un incremento posterior se ampliará el contrato S1 → S4 para representar déficit conjunto y reparto pendiente, con pruebas y acuerdo de consumidores. El escenario completo permanece vigente en este cambio y la tarea 1.1 no se marca por este incremento parcial.
 
 **P-TAB.** La revisión inicial tiene la OC-1043 aprobada, stock libre de planchas 0 y ningún tramo confirmado. A1 y A2 (TB1 y TB2 en §10.1) corresponden al piso 5 norte y demandan 35 y 30 el jueves 17. B1 y B2 (TB3 y TB4) corresponden al piso 5 sur y demandan 30 y 25 el viernes 18. Al revisar, la restricción de despacho sin confirmar genera un aviso a terreno con partida, material, OC, cantidad y bloques. El orquestador consulta a S5 para respetar la pausa y registra el aviso cuando lo envía. Se usa la deduplicación por tipo, obra, partida, material y revisión. La consulta al proveedor conserva su clave independiente por línea y revisión en S3.
 

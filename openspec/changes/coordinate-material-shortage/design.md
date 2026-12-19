@@ -12,7 +12,20 @@ Probar una respuesta inédita, recálculo por bloque y corrección humana con hi
 
 ### Contrato compartido v1.1 propuesto (S0–S7)
 
-Acordar ejemplos con productores y consumidores antes de implementar. Se conservan las claves v1 de actividad, línea y evidencia. La necesidad diaria se desglosa en asignaciones, sin sumar otra vez el total diario. Fechas ISO, horas locales HH:mm en America/Santiago e instantes con zona. Cada ID pertenece a una obra. Un valor desconocido se distingue del cero observado.
+La referencia acordada para el contrato implementado es [schema.prisma](../../../packages/db/prisma/schema.prisma) para persistencia y [v1.1.schemas.ts](../../../packages/app-web/src/lib/contracts/v1.1.schemas.ts) para los datos y validaciones de intercambio, con [tipos compartidos](../../../packages/db/src/contracts/v1.1.ts). Los ejemplos y las ampliaciones deben contrastarse con productores y consumidores; una tabla de esta propuesta no acredita una implementación. Se conservan las claves v1 de actividad, línea y evidencia. La necesidad diaria se desglosa en asignaciones, sin sumar otra vez el total diario. Fechas ISO, horas locales HH:mm en America/Santiago e instantes con zona. Cada ID pertenece a una obra. Un valor desconocido se distingue del cero observado.
+
+#### Relación con persistencia y validación
+
+| Intercambio v1.1 | Modelo o representación en schema.prisma | Validación en v1.1.schemas.ts |
+|---|---|---|
+| Obra, evidencia y control | `Work`: evidencia y control en columnas; `shiftBlocksJson` serializa los bloques | `worksiteSnapshotSchema`, `evidenceSchema`, `worksiteControlSchema` |
+| Partida, frente y cuadrilla | `WorkItem`, `WorkFront`, `Crew`; especialidades en `specialtiesJson` | `workItemSchema`, `workFrontSchema`, `crewSchema` |
+| Plan y requerimiento | `WorkAssignment`, `MaterialRequirement`; `requirementId` y `specialty` son columnas de la asignación; predecesoras y restricciones se serializan en JSON | `workAssignmentSchema`, `materialRequirementSchema`, `worksiteSnapshotSchema` |
+| Compra, recepción e inventario | `PurchaseOrderLine`, `Receipt`, `InventoryRecord`; asignaciones de OC y reservas se serializan en JSON | `purchaseOrderLineSchema`, `receiptSchema`, `inventoryRecordSchema`, `worksiteSnapshotSchema` |
+| Compromiso, propuesta, decisión y registro | `DeliveryCommitmentRecord`, `AlternativeProposalRecord`, `DecisionEventRecord`, `AuditEventRecord`; colecciones y evidencia se serializan en JSON | `deliveryCommitmentSchema`, `alternativeProposalSchema`, `decisionRecordSchema`, `auditLogResponseSchema` |
+| Evaluación, aviso de recepción y parte diario | Sin modelo dedicado en el esquema actual | `readinessEvaluationSchema` valida la evaluación; el archivo no define esquemas dedicados para aviso ni parte |
+
+La clave de `MaterialRequirement` es `(workId, requirementId)`; `WorkAssignment` contiene ambos identificadores, pero no declara una relación Prisma directa al requerimiento. La validación del snapshot comprueba que el requerimiento exista en la obra; no comprueba que pertenezca a la misma partida de la asignación. Esa coherencia sigue pendiente de verificación y no se presenta como garantía implementada. La existencia de un esquema de intercambio tampoco demuestra persistencia o ejecución del flujo.
 
 | Intercambio | Campos y significado | Flujo |
 |---|---|---|
@@ -32,7 +45,7 @@ Acordar ejemplos con productores y consumidores antes de implementar. Se conserv
 
 Cada recepción exige exactamente un origen de la misma obra y material. Para suministro propio se vincula a la línea de OC y para suministro del subcontratista al aviso. Ambos admiten ingresos parciales distintos. Validar exclusividad y correspondencia antes de persistir. No contar dos veces una guía por repetir la carga.
 
-En `P-TAB`, `requirementId` y `specialty` (propuestos para acordar con Seba, Oscar y Mike en `1.2`) distinguen dentro de la misma partida las asignaciones de planchas de yeso-cartón (`OC-1043`, stock libre 0) de las actividades alternativas de estructura metálica con perfiles (`OC-1038` y guía `GD-5521`, stock libre 380), conservando `RN1`, `RN19` y `RN20`. Para ensayos y demostración en vivo, S0 expone un reinicio atómico a la versión 1 inicial (`2026-12-14 08:00`) restringido al rol administrador de obra; si falla, conserva intacto el estado vigente. Nota de brecha `B1` [R] (pendiente de confirmación entre Vichi y Nico en `1.1`): en la carga inicial del caso cero, el piso 4 figura liberado (`released: true`) en los datos que lee el agente, de modo que la restricción de eléctricos la aporta el jefe de terreno al corregir hacia el piso 6.
+En `P-TAB`, el contrato adopta `requirementId` y `specialty` presentes en las fuentes anteriores para distinguir dentro de la misma partida las asignaciones de planchas de yeso-cartón (`OC-1043`, stock libre 0) de las actividades alternativas de estructura metálica con perfiles (`OC-1038` y guía `GD-5521`, stock libre 380), conservando `RN1`, `RN19` y `RN20`. Para ensayos y demostración en vivo, S0 expone un reinicio atómico a la versión 1 inicial (`2026-12-14 08:00`) restringido al rol administrador de obra; si falla, conserva intacto el estado vigente. Nota de brecha `B1` [R] (pendiente de confirmación entre Vichi y Nico en `1.1`): en la carga inicial del caso cero, el piso 4 figura liberado (`released: true`) en los datos que lee el agente, de modo que la restricción de eléctricos la aporta el jefe de terreno al corregir hacia el piso 6.
 
 ### Coordinación y persistencia
 

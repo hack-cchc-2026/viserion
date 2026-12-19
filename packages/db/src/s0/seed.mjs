@@ -70,7 +70,7 @@ try {
   const accounts = await listDemoAccounts(prisma);
   console.log(
     `Cuentas sintéticas disponibles (${accounts.length}): ${accounts
-      .map((a) => `${a.username}(${a.role}${a.loginEnabled ? ",web" : ""})`)
+      .map((a) => `${a.email}(${a.role}${a.loginEnabled ? ",web" : ""})`)
       .join(", ")}`,
   );
 } finally {

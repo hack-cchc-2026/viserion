@@ -5,8 +5,10 @@ services:
   web:
     build: .
     ports:
-      - "4820:4820"
+      - "127.0.0.1:${LEADWAY_PORT:-4820}:4820"
     environment:
+      DATABASE_URL: file:/data/reagenda.db
+      LEADWAY_SEED_DEMO: "1"
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       - leadway-data:/data

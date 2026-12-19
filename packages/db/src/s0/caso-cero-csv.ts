@@ -25,6 +25,7 @@ export const DEFAULT_CASO_CERO_CSV_DIR = path.resolve(
 );
 
 export const CASO_CERO_WORK_ID = "OBRA-CASO-CERO";
+export const CASO_CERO_WORK_NAME = "Edificio Caso Cero (sintético)";
 export const CASO_CERO_SIMULATED_NOW = "2026-12-14T08:00:00-03:00";
 
 function parseCsvRows(csvContent: string): Array<Record<string, string>> {
@@ -221,7 +222,7 @@ export function loadCasoCeroFromCsvDir(
   return {
     contractVersion: CONTRACT_VERSION,
     workId: CASO_CERO_WORK_ID,
-    workName: "Edificio Caso Cero (sintético)",
+    workName: CASO_CERO_WORK_NAME,
     timezone: "America/Santiago",
     simulatedNow: CASO_CERO_SIMULATED_NOW,
     planVersion: 1,

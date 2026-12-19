@@ -18,7 +18,9 @@
 
 ## Decisions
 
-- Usar una entrada común con cargo, obra y cierre. Construir navegación desde permisos resueltos por servidor y proteger también el acceso directo a rutas.
+- Tras iniciar sesión, mostrar "Selecciona una obra" con el nombre de la obra autorizada y una acción explícita "Abrir obra", incluso si hay una sola opción. El servidor obtiene la obra desde la sesión y valida que la selección corresponda a una obra disponible. Mostrar carga, estado vacío o error según el resultado.
+- Abrir el panel con cargo, obra y cierre. Construir navegación desde permisos resueltos por servidor y proteger también el acceso directo a rutas.
+- La primera versión del selector reutiliza el isotipo y la tipografía de la [guía de diseño](../../../design/README.md), los roles de [`tema.css`](../../../packages/app-web/src/styles/tema.css) y los valores de [`tokens.css`](../../../packages/app-web/src/styles/tokens.css). Mantener visible el foco y comprobar teclado, pantalla pequeña y ambos temas.
 - Terreno consume alertas de S1, conversación propia, propuestas y decisiones de S4. «Revisar ahora» dispara la revisión simulada.
 - Administración consume historial de S5 y estado del agente. Pausa y reanudación usan S5. Reinicio usa S0 y solicita confirmación.
 - Al cambiar de sesión descartar datos visibles de la anterior. Representar carga, vacío, denegación y error. Reutilizar tokens de `packages/app-web/src/styles/tokens.css`.

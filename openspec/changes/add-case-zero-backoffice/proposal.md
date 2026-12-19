@@ -6,7 +6,7 @@ El caso cero ya define una bandeja de terreno y controles de administración, pe
 
 ## What Changes
 
-- Crear portada autenticada con obra, identidad, cargo, navegación permitida y cierre de sesión.
+- Crear un selector autenticado que muestre la obra autorizada de la demo y requiera elegirla para abrir el panel. En el panel, mostrar obra, identidad, cargo, navegación permitida y cierre de sesión.
 - Mostrar a terreno la bandeja P-TAB y sus decisiones.
 - Mostrar a administración historial P-TAB y controles de pausa, reanudación y reinicio.
 - Dejar para después el tablero general completo y el ajuste final de UX/UI.
@@ -22,4 +22,4 @@ El caso cero ya define una bandeja de terreno y controles de administración, pe
 ## Impact
 
 - `packages/app-web` y `bandeja` consumen el acceso definido en `add-demo-role-login` y los servicios de S0, S1, S4 y S5.
-- El plan de cuatro horas requiere conciliar esta entrada con el selector de cargos existente.
+- El recorrido de entrada del plan de cuatro horas pasa por el formulario de acceso y la selección de obra. El rol viene de la sesión.

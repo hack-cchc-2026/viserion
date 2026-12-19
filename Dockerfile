@@ -10,6 +10,7 @@ WORKDIR /repo
 FROM base AS build
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY packages/app-web/package.json packages/app-web/
+COPY packages/agent/package.json packages/agent/
 COPY packages/db/package.json packages/db/
 COPY packages/db/prisma packages/db/prisma
 COPY packages/db/prisma.config.ts packages/db/
@@ -32,7 +33,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl curl &&
  && mkdir -p /data && chown node:node /data
 WORKDIR /app
 COPY --from=build /migrator /migrator
+# El cliente generado está excluido de Git y puede faltar en pnpm deploy.
+COPY --from=build /repo/packages/db/src/generated /migrator/src/generated
 COPY --from=build /repo/packages/app-web/.next/standalone ./
+COPY packages/db/src/contracts/mocks/caso-cero-ptab/csv ./packages/db/src/contracts/mocks/caso-cero-ptab/csv
 COPY --from=build /repo/packages/app-web/.next/static ./packages/app-web/.next/static
 COPY --from=build /repo/packages/app-web/public ./packages/app-web/public
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh

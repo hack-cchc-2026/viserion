@@ -8,6 +8,10 @@ Para revisar un cambio, busca su regla o componente, sigue el intercambio entre 
 - [Arquitectura](arquitectura/diagrama/reagenda.json) · Fuente de los identificadores, conexiones y límites. Consulta la [vista generada](arquitectura/diagrama/reagenda.md) y el [procedimiento de actualización](arquitectura/diagrama/README.md).
 - [OpenSpec](../openspec/) · Los diseños y escenarios en `changes/` son propuestas. Solo `specs/` describe comportamiento vigente. Si las fuentes difieren, registra la discrepancia antes de cambiar una decisión.
 
+## Gestión de paquetes
+
+Usar siempre la CLI de `pnpm` en este repositorio para instalar, agregar, actualizar y quitar dependencias, así como para ejecutar scripts y binarios de los paquetes del workspace. Esta regla se aplica al trabajo local y a las automatizaciones. La versión del gestor se declara en [`package.json`](../package.json) y las dependencias resueltas se registran en [`pnpm-lock.yaml`](../pnpm-lock.yaml).
+
 ## Reglas de negocio
 
 La columna de componentes indica por dónde empezar la revisión. OC significa orden de compra e ITO significa inspección técnica de obra.
@@ -62,15 +66,15 @@ La columna de componentes indica por dónde empezar la revisión. OC significa o
 | `sub` | El subcontratista da conformidad por su cuadrilla y avisa la recepción de su material. |
 | `bodega` | El jefe de bodega recibe el aviso. Solo la recepción efectiva incrementa existencias. |
 
-**Acceso y backoffice del caso cero [R].** `db` persiste cuentas y sesiones sintéticas. El servidor de `app-web` deriva actor y rol de la sesión antes de entregar datos a `bandeja` o enviar acciones al `orq`. Revisar RN13, RN14 y RN18. [Acceso](../openspec/changes/add-demo-role-login/design.md), [backoffice](../openspec/changes/add-case-zero-backoffice/design.md).
+**Acceso y backoffice del caso cero [R].** `db` persiste cuentas y sesiones sintéticas. El servidor de `app-web` deriva actor y rol de la sesión antes de entregar datos a `bandeja` o enviar acciones al `orq`. Revisar RN13, RN14 y RN18. [Acceso](../openspec/changes/archive/2026-12-19-add-demo-role-login/design.md), [backoffice](../openspec/changes/add-case-zero-backoffice/design.md).
 
 ## Contratos entre slices
 
-Los enlaces llevan a los diseños propuestos. Al modificar un campo revisa productor, consumidores y escenarios de bloqueo.
+Los enlaces llevan a los diseños propuestos. La referencia de persistencia es [schema.prisma](../packages/db/prisma/schema.prisma); las formas y validaciones de intercambio están en [v1.1.schemas.ts](../packages/app-web/src/lib/contracts/v1.1.schemas.ts), con [tipos compartidos](../packages/db/src/contracts/v1.1.ts). Al documentar o modificar un contrato, relaciónalo siempre con el esquema de persistencia y registra adaptaciones, campos sin modelo y validaciones pendientes. Revisa productor, consumidores y escenarios de bloqueo; la existencia de una forma de intercambio no demuestra persistencia ni comportamiento ejecutado.
 
 | Slice | Intercambio y límite | Referencia |
 |---|---|---|
-| S0 · Datos | Provee a todos evidencia por obra y revisión, `requirementId` y `specialty` (propuestos en v1.1) para enlazar plan y requerimientos con distinto material dentro de una partida, y reinicio atómico a versión 1 restringido al administrador. Cada recepción tiene exactamente un origen de la misma obra y material, `lineId` para compra propia o `noticeId` para suministro del subcontratista. | [Contrato v1.1](../openspec/changes/coordinate-material-shortage/design.md) |
+| S0 · Datos | Provee a todos evidencia por obra y revisión, `requirementId` y `specialty` del contrato v1.1 para enlazar plan y requerimientos con distinto material dentro de una partida, y reinicio atómico a versión 1 restringido al administrador. La pertenencia del requerimiento a la partida de la asignación sigue pendiente de verificar. Cada recepción tiene exactamente un origen de la misma obra y material, `lineId` para compra propia o `noticeId` para suministro del subcontratista. | [Contrato v1.1 y relación con Prisma](../openspec/changes/coordinate-material-shortage/design.md) |
 | S1 · Cobertura | Recibe plan, stock, compromisos, avisos y avance. Entrega faltantes por asignación al tablero y a S4. Una recepción sustituye la porción recibida del compromiso. | [Vigilancia](../openspec/changes/monitor-partida-readiness/design.md) |
 | S2 · Compra propia | Compara requerimiento y OC asignada. Si falta OC avisa a abastecimiento sin inventar una línea. | [Vigilancia](../openspec/changes/monitor-partida-readiness/design.md) |
 | S3 · Proveedor | Consulta por línea y revisión. Devuelve a S1 los tramos confirmados. Una respuesta ambigua queda por aclarar. | [Coordinación](../openspec/changes/coordinate-material-shortage/design.md) |

@@ -17,7 +17,8 @@ datasource db {
 
 model DemoAccount {
   id           String        @id @default(cuid())
-  username     String        @unique
+  // Conserva la columna física de las bases creadas por S0.
+  email        String        @unique @map("username")
   password     String
   role         String        @unique
   actorId      String        @unique
