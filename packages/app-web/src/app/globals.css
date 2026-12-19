@@ -1,5 +1,16 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/tema.css";
+
+/*
+ * next/font sirve las fuentes con un nombre interno propio, así que los
+ * nombres de tokens.css ("Inter", "Plus Jakarta Sans") no las encuentran.
+ * Aquí se antepone la fuente cargada y se conserva la pila de diseño.
+ */
+@theme {
+  --font-sans: var(--font-inter), "Inter", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-plus-jakarta), "Plus Jakarta Sans", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+}
 
 body {
   background: var(--color-fondo);

@@ -1,0 +1,21 @@
+/* Leadway · Design tokens · v2 (archivo de prueba para evals; no es una entrega real) */
+
+@theme {
+  /* Color */
+  --color-lw-slate: #0F172A;
+  --color-lw-accent: #0D9488;     /* Renombrado: antes lw-teal */
+  --color-lw-amber: #B45309;
+  --color-lw-red: #B91C1C;
+  --color-lw-green: #15803D;
+  --color-lw-surface: #F8FAFC;
+  --color-lw-surface-alt: #EEF2F6;
+  --color-lw-surface-dark: #020617; /* Nuevo: fondo modo oscuro */
+
+  /* Tipografía */
+  --font-display: "Plus Jakarta Sans", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+@utility lw-tabular {
+  font-variant-numeric: tabular-nums;
+}

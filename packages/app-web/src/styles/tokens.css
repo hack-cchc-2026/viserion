@@ -1,51 +1,34 @@
 /*
- * Tokens de diseño de Reagenda.
- *
- * Fuente: la diseñadora entrega este archivo completo. Cuando llegue una
- * versión nueva, se reemplaza entero; no se edita a mano.
- *
- * PROVISIONAL: estos valores salen de los prototipos (paleta :root de
- * prototypes/reagenda-caso-cero.html y prototypes/base.css). Se reemplazan cuando llegue la entrega oficial.
- *
- * Cada variable de @theme crea clases de Tailwind:
- *   --color-acento   → bg-acento, text-acento, border-acento…
- *   --radius-tarjeta → rounded-tarjeta
+ * Tokens de diseño de Reagenda — copia fiel de leadway-tokens-v1.css (entrega de diseño).
+ * Lo entrega la diseñadora: ante una versión nueva se reemplaza entero.
+ * Única línea agregada: `--color-*: initial;`, que apaga la paleta de Tailwind.
  */
 
+/* Leadway · Design tokens · v1
+   Tailwind CSS v4 (configuración en CSS, sin tailwind.config.js)
+   Uso: @import "tailwindcss"; @import "./leadway-tokens-v1.css"; */
+
 @theme {
-  /* Apaga la paleta por defecto de Tailwind: solo existen los colores de aquí. */
   --color-*: initial;
 
-  /* Color: superficies */
-  --color-fondo: #141414;
-  --color-superficie: #1d1d1d;
-  --color-superficie-alta: #2a2a2a;
-
-  /* Color: bordes y texto */
-  --color-borde: #333333;
-  --color-texto: #ececec;
-  --color-texto-secundario: #a3a3a3;
-
-  /* Color: marca */
-  --color-acento: #ffe600;
-  --color-acento-borde: #6b6100;
-  --color-sobre-acento: #111111;
-
-  /* Color: estados */
-  --color-exito: #4ade80;
-  --color-error: #ff6b6b;
-  --color-info: #7cc4ff;
+  /* Color */
+  --color-lw-slate: #0F172A;      /* Primario / autoridad */
+  --color-lw-teal: #0D9488;       /* Acento / frente listo */
+  --color-lw-amber: #B45309;      /* Alerta / restricción */
+  --color-lw-red: #B91C1C;        /* Crítico / bloqueo */
+  --color-lw-green: #15803D;      /* Validado / cierre */
+  --color-lw-surface: #F8FAFC;    /* Superficie base */
+  --color-lw-surface-alt: #EEF2F6;/* Superficie secundaria */
 
   /* Tipografía */
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --leading-titular: 1.05;
-  --tracking-etiqueta: 0.12em;
-
-  /* Radios */
-  --radius-marca: 3px;
-  --radius-tarjeta: 1rem;
-
-  /* Sombras */
-  --shadow-tarjeta: 0 8px 30px rgb(0 0 0 / 0.5);
+  --font-display: "Plus Jakarta Sans", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Métricas y códigos: tabular-nums obligatorio */
+@utility lw-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Regla de accesibilidad en terreno: no depender solo del color.
+   Todo estado combina ícono geométrico + etiqueta corta + responsable/hora. */

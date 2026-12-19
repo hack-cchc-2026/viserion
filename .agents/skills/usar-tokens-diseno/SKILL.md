@@ -1,44 +1,62 @@
 ---
 name: usar-tokens-diseno
-description: "Usar al crear o modificar interfaz, componentes, estilos o clases de Tailwind en packages/app-web, al portar un prototipo a la app y al recibir una entrega nueva de tokens de diseño. Aplica aunque el pedido diga 'igual al prototipo', dé un color hexadecimal o sea urgente."
+description: "Aplica los tokens de diseño de Leadway (Tailwind 4 con tokens.css y tema.css), los íconos de lucide-react y la verificación contra valores escritos a mano en packages/app-web. Usar al crear o modificar interfaz, componentes, estilos, colores, íconos, modo oscuro o clases de Tailwind, al portar un prototipo a la app y al recibir una entrega nueva de tokens de la diseñadora. Aplica aunque el pedido traiga un color hexadecimal, diga 'igual al prototipo' o sea urgente."
 ---
 
 # Usar tokens de diseño
 
-Todo color, tipografía, radio, sombra y medida visual de la app sale de [tokens.css](../../../packages/app-web/src/styles/tokens.css). Ese archivo lo entrega la diseñadora. Si un valor no está ahí, todavía no existe en el diseño.
+La diseñadora es dueña de los valores visuales. [tokens.css](../../../packages/app-web/src/styles/tokens.css) es copia fiel de su entrega (`leadway-tokens-v1.css`): si un valor no está ahí, todavía no existe en el diseño. Escribir valores propios hace que la próxima entrega no cambie la app y que el modo oscuro se rompa.
 
 ## Al escribir interfaz
 
-1. Abre `packages/app-web/src/styles/tokens.css` y busca el token que corresponde. Cada `--color-x` crea `bg-x`, `text-x`, `border-x`. Cada `--radius-x` crea `rounded-x`, y lo mismo pasa con `--font-*`, `--leading-*`, `--tracking-*` y `--shadow-*`.
-2. Escribe las clases con el nombre del token: `bg-superficie text-texto border-borde rounded-tarjeta`.
-3. Las clases de Tailwind que no son de marca sirven tal cual: espaciado (`p-4`, `gap-2`), layout (`flex`, `grid-cols-3`), tamaños de texto (`text-sm`) y estados (`hover:`, `disabled:`). Las de color con paleta por defecto (`bg-zinc-800`, `text-red-500`) no existen: la paleta está apagada.
-4. Si falta un token, no lo inventes. Usa el token más cercano que ya existe y deja `// TODO(tokens): falta <qué>, pedir a diseño` junto a la clase. Avísale al usuario en tu respuesta.
-5. Corre `./node_modules/.bin/eslint src` en `packages/app-web` antes de cerrar. La regla `no-restricted-syntax` rechaza valores escritos a mano.
+1. **Fondo y texto**: usa los roles de [tema.css](../../../packages/app-web/src/styles/tema.css): `bg-fondo`, `bg-superficie`, `text-texto`. Cambian solos entre modo claro y oscuro. Para tonos intermedios usa opacidad: `text-texto/75`, `border-texto/10`.
+2. **Acento y estados**: usa los `lw-*` de `tokens.css` directo. Son iguales en ambos modos y cada uno tiene un significado fijo:
 
-## Prohibido
+   | Token | Significado |
+   |---|---|
+   | `lw-teal` | acento, frente listo |
+   | `lw-amber` | alerta, restricción |
+   | `lw-red` | crítico, bloqueo |
+   | `lw-green` | validado, cierre |
+   | `lw-slate`, `lw-surface`, `lw-surface-alt` | base de los roles; no los uses directo para fondo o texto |
 
-| No escribas | Escribe |
+3. **Tipografía**: `font-display` en títulos, `font-sans` en texto, `lw-tabular` en cifras, códigos y horas.
+4. **Estados**: muestra el estado con un ícono, una etiqueta corta y el responsable o la hora, no solo con color. En terreno hay mala luz y personas con daltonismo.
+5. **Íconos**: impórtalos de `lucide-react` (`import { TriangleAlert } from "lucide-react"`). Dales tamaño y color con clases (`size-4 text-lw-amber`). Si van junto a texto, ponles `aria-hidden`. Si un botón solo tiene un ícono, ponle `aria-label` y `title`.
+6. **Lo demás**: usa la escala de Tailwind tal cual en espaciado, layout, tamaños de texto, radios, sombras, interlineado, tracking y estados (`p-4`, `grid-cols-3`, `text-sm`, `rounded-2xl`, `shadow-md`, `hover:`). Diseño no entregó tokens para eso.
+7. **Si falta un token**: usa el más cercano y deja `// TODO(tokens): falta <qué>, pedir a diseño` junto a la clase. Díselo al usuario en tu respuesta. No agregues el valor a `tokens.css`.
+8. **Antes de cerrar**: corre `bash .agents/skills/usar-tokens-diseno/scripts/verificar-tokens.sh` desde la raíz del repo. Revisa el lint, los tokens `lw-*` inexistentes y la lista de `TODO(tokens)`. Corrige hasta que salga con código 0.
+
+## En vez de esto, escribe esto
+
+| En vez de | Escribe |
 |---|---|
-| `bg-[#ffe600]`, `text-[#a3a3a3]` | `bg-acento`, `text-texto-secundario` |
-| `p-[18px]`, `rounded-[3px]`, `tracking-[0.12em]` | `p-4`, `rounded-marca`, `tracking-etiqueta` |
-| `shadow-[0_8px_30px_rgba(0,0,0,.5)]` | `shadow-<token>`, o TODO si no existe |
+| `bg-[#0D9488]`, `text-[#64748b]` | `bg-lw-teal`, `text-texto/75` |
+| `p-[18px]`, `rounded-[3px]`, `text-[15px]`, `px-[5vw]`, `py-[max(…)]` | el paso más cercano de la escala: `p-4`, `rounded-sm`, `text-base`, `px-6`, `py-2` |
 | `style={{ color: "#fff" }}` | una clase con token |
-| `bg-zinc-800`, `text-red-500` | `bg-superficie-alta`, `text-error` |
-| colores o medidas en un `.css` fuera de `tokens.css` | `var(--color-x)` del token |
+| `bg-white`, `bg-lw-surface`, `text-lw-slate` | `bg-fondo`, `text-texto` |
+| `text-orange-500`, `bg-zinc-800` | `text-lw-amber`, `bg-superficie` |
+| un estado "Bloqueado" pintado solo de rojo | `<Ban aria-hidden />` + "Bloqueado" + responsable u hora, en `text-lw-red` |
+| un `<svg>` dibujado a mano | un ícono de `lucide-react` |
 
-## Excusas que no sirven
+Si el usuario pide un hexadecimal exacto o "igual al prototipo", usa el token de ese rol y dile que el valor viene del diseño. Los prototipos en `prototypes/` usan valores a mano, así que sirven como referencia visual, no como fuente de valores. Al portar uno, traduce cada medida al paso más cercano de la escala de Tailwind. Un píxel de diferencia no importa, y un valor entre corchetes rompe la consistencia.
 
-| Excusa | Realidad |
-|---|---|
-| "El usuario pidió el color exacto #xxxxxx" | Busca el token con ese valor. Si no existe, usa el más cercano y deja el TODO. |
-| "Tiene que verse igual al prototipo" | Los prototipos usan valores a mano; son referencia visual, no fuente de valores. |
-| "Es urgente, después se migra" | Escribir con token toma lo mismo. Migrar después cuesta el doble. |
-| "Es un solo valor" | Un valor suelto rompe el cambio de tema cuando llegue la entrega oficial. |
-| "Agrego el token a tokens.css yo mismo" | Ese archivo es de la diseñadora. Solo se reemplaza con su entrega. |
+## Gotchas
+
+- `tokens.css` apaga la paleta de Tailwind con `--color-*: initial`. Por eso `bg-white`, `text-black` y `bg-zinc-*` no generan CSS. No dan error: el elemento queda sin color.
+- `bg-lw-surface` y `text-lw-slate` se ven bien en modo claro, pero no cambian en modo oscuro. Para fondo y texto usa siempre los roles.
+- El modo oscuro es provisional: el bloque `.dark` de `tema.css` intercambia slate y surface hasta que diseño entregue la paleta oscura. Un rol nuevo se agrega ahí y solo puede apuntar a tokens `lw-*`.
+- `next/font` cambia el nombre interno de las fuentes. Por eso `globals.css` antepone `var(--font-inter)` y `var(--font-plus-jakarta)` a la pila de fuentes de diseño. Si quitas eso, la app cae en la fuente del sistema.
+- Tailwind no genera clases armadas en tiempo de ejecución (`` `mt-[${n}px]` ``, `` `text-${color}` ``). Usa un objeto que mapee cada estado a su clase completa.
+- Si escribes fuera de `packages/app-web/src`, el script no puede revisar tu código. Busca a ojo cualquier `-[` en las clases antes de entregar.
+- El lint solo revisa `src/**/*.{ts,tsx}`. Un color escrito a mano en un `.css` no lo detecta, así que en CSS usa `var(--color-...)`.
 
 ## Al recibir una entrega nueva de tokens
 
-1. Reemplaza `packages/app-web/src/styles/tokens.css` entero con el archivo de la diseñadora. Conserva solo `--color-*: initial;` al inicio del `@theme`, si ella no lo trae.
-2. Busca clases que usen tokens que ya no existen: `grep -rhoE "(bg|text|border|rounded|shadow|font|leading|tracking)-[a-z-]+" packages/app-web/src | sort -u` y compáralas con los nombres nuevos.
-3. Corre lint, `pnpm typecheck` y `pnpm build`. Revisa la app en pantalla.
-4. Informa qué tokens cambiaron de nombre, cuáles desaparecieron y qué `TODO(tokens)` se pueden cerrar.
+- [ ] Reemplaza `packages/app-web/src/styles/tokens.css` entero con el CSS de la diseñadora. Conserva el encabezado y `--color-*: initial;` al inicio del `@theme`. No mezcles a mano el archivo viejo con el nuevo.
+- [ ] Si cambian las fuentes, actualiza `next/font` en `src/app/layout.tsx` y la pila de `@theme` en `src/app/globals.css`.
+- [ ] Copia los SVG nuevos a `public/marca/` y, si cambia el isotipo, actualiza `src/app/icon.svg`.
+- [ ] Si trae tokens de modo oscuro, apunta a ellos el bloque `.dark` de `tema.css` y borra la nota PROVISIONAL.
+- [ ] Corre `scripts/verificar-tokens.sh`. Por cada token `lw-*` inexistente que reporte, cambia la clase al nombre nuevo.
+- [ ] Corre `pnpm typecheck` y `pnpm build`, y revisa la app en pantalla en ambos modos.
+- [ ] Informa qué tokens cambiaron de nombre, cuáles desaparecieron y qué `TODO(tokens)` se pueden cerrar.

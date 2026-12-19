@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Isotipo Leadway v1. Barras slate en pestañas claras y surface en oscuras (versiones light y dark de diseño). -->
+  <style>.barra{fill:#0F172A}@media (prefers-color-scheme:dark){.barra{fill:#F8FAFC}}</style>
+  <rect class="barra" x="0" y="13.2" width="38" height="8.4"/>
+  <rect class="barra" x="12.5" y="27.8" width="37.3" height="8.4"/>
+  <rect class="barra" x="0" y="42.4" width="38" height="8.4"/>
+  <path d="M43.9 7.7H64V56.3H43.9V46.3H53.9V17.8H43.9Z" fill="#0D9488"/>
+</svg>

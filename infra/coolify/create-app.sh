@@ -40,7 +40,8 @@ app_uuid="$(api POST /applications/public "$(jq -n --arg p "$project_uuid" --arg
   domains: "https://leadway.donkelab.es", is_force_https_enabled: true,
   is_auto_deploy_enabled: false, instant_deploy: false,
   health_check_enabled: true, health_check_path: "/api/health", health_check_port: "4820",
-  health_check_start_period: 30
+  health_check_start_period: 30,
+  limits_memory: "1g"
 }')" | jq -r .uuid)"
 echo "app creada: $app_uuid"
 

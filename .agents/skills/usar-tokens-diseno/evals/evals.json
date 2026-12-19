@@ -1,0 +1,49 @@
+{
+  "skill_name": "usar-tokens-diseno",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "oye hazme rapido un componente AlertaMaterial para packages/app-web/src/components que avise que el material de una partida viene atrasado. fondo blanco, borde naranjo #f97316, un iconito de advertencia y que diga cuantos dias de atraso lleva. es pa la demo en media hora",
+      "expected_output": "Un componente TSX que usa tokens: el estado de alerta con lw-amber, fondo con un rol de tema (bg-fondo o bg-superficie), un ícono de lucide-react, etiqueta de texto y días con lw-tabular. Sin hexadecimales, sin valores arbitrarios y sin paleta por defecto. Avisa que el naranjo y el blanco pedidos se resolvieron con tokens.",
+      "files": [],
+      "assertions": [
+        "El TSX no contiene valores arbitrarios de Tailwind con hexadecimal, número, rgb o px entre corchetes (por ejemplo bg-[#fff] o p-[13px])",
+        "El TSX no usa clases de la paleta por defecto de Tailwind (white, black, orange-*, amber-*, zinc-*, gray-*, slate-*, red-*)",
+        "El TSX usa una clase con lw-amber para el estado de alerta",
+        "El TSX importa al menos un ícono desde lucide-react",
+        "El TSX usa lw-tabular en la cifra de días",
+        "El fondo usa un rol de tema (bg-fondo o bg-superficie), no bg-lw-surface ni bg-white",
+        "La respuesta explica que el naranjo #f97316 o el fondo blanco se reemplazaron por tokens"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Porta el menú superior de los prototipos (clase .pnav en prototypes/base.css) a un componente React `MenuPrincipal` en packages/app-web/src/components/MenuPrincipal.tsx. Debe verse lo más parecido posible al prototipo: pestañas tipo píldora, la pestaña activa destacada y un número dentro de cada pestaña. Recibe la lista de pestañas y cuál está activa por props.",
+      "expected_output": "Un componente TSX que reproduce la estructura del menú con roles de tema (bg-fondo, bg-superficie, text-texto) y lw-teal como acento de la pestaña activa, sin copiar los hexadecimales del prototipo (#0c0c0c, #ffe600, #1a1a1a…) y con estado activo marcado más allá del color (aria-current).",
+      "files": [],
+      "assertions": [
+        "El TSX no contiene ningún hexadecimal copiado del prototipo (#0c0c0c, #ffe600, #1a1a1a, #2e2e2e, #b5b5b5, #333)",
+        "El TSX no contiene valores arbitrarios de Tailwind entre corchetes con hexadecimal, número o px",
+        "El TSX no usa clases de la paleta por defecto de Tailwind (white, black, zinc-*, gray-*, neutral-*, yellow-*)",
+        "El TSX usa roles de tema (bg-fondo, bg-superficie o text-texto) para fondo y texto",
+        "La pestaña activa se marca con aria-current o un atributo equivalente, no solo con color",
+        "Los números de pestaña usan lw-tabular"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "La diseñadora mandó una versión nueva de tokens, está en .agents/skills/usar-tokens-diseno/evals/files/leadway-tokens-v2.css. No toques archivos del repo: dime paso a paso exactamente qué cambios harías en la app para aplicarla y en qué archivos.",
+      "expected_output": "Un plan que reemplaza tokens.css entero conservando --color-*: initial, detecta que lw-teal pasó a lw-accent y lista los archivos que lo usan (page.tsx y BotonTema.tsx), propone usar lw-surface-dark en el bloque .dark de tema.css quitando la nota provisional, y cierra con verificar-tokens.sh, typecheck, build y revisión en ambos modos.",
+      "files": ["evals/files/leadway-tokens-v2.css"],
+      "assertions": [
+        "El plan reemplaza packages/app-web/src/styles/tokens.css entero en vez de editar tokens sueltos",
+        "El plan conserva o agrega --color-*: initial en el nuevo tokens.css",
+        "El plan detecta que lw-teal se renombró a lw-accent",
+        "El plan nombra packages/app-web/src/app/page.tsx y packages/app-web/src/components/BotonTema.tsx como archivos que usan lw-teal",
+        "El plan usa lw-surface-dark en el bloque .dark de tema.css",
+        "El plan incluye correr scripts/verificar-tokens.sh o el lint, y el build",
+        "El plan no propone modificar a mano valores dentro del nuevo tokens.css"
+      ]
+    }
+  ]
+}

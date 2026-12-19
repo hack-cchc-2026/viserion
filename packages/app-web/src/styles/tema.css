@@ -1,0 +1,33 @@
+/*
+ * Tema claro y oscuro. Archivo del equipo de desarrollo, no de diseño.
+ *
+ * Define roles que cambian según el modo y apuntan SOLO a tokens de
+ * tokens.css. No lleva valores propios.
+ *   bg-fondo, bg-superficie, text-texto  (y border-texto/10, text-texto/75…)
+ *
+ * PROVISIONAL (modo oscuro): diseño entregó solo la paleta clara. El oscuro
+ * intercambia slate y surface, como el isotipo dark. Reemplazar cuando
+ * diseño entregue los tokens oscuros.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-fondo: var(--tema-fondo);
+  --color-superficie: var(--tema-superficie);
+  --color-texto: var(--tema-texto);
+}
+
+:root {
+  color-scheme: light;
+  --tema-fondo: var(--color-lw-surface);
+  --tema-superficie: var(--color-lw-surface-alt);
+  --tema-texto: var(--color-lw-slate);
+}
+
+.dark {
+  color-scheme: dark;
+  --tema-fondo: var(--color-lw-slate);
+  --tema-superficie: color-mix(in oklab, var(--color-lw-surface) 6%, var(--color-lw-slate));
+  --tema-texto: var(--color-lw-surface);
+}
