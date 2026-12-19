@@ -49,6 +49,7 @@ Si el usuario pide un hexadecimal exacto o "igual al prototipo", usa el token de
 - `next/font` cambia el nombre interno de las fuentes. Por eso `globals.css` antepone `var(--font-inter)` y `var(--font-plus-jakarta)` a la pila de fuentes de diseño. Si quitas eso, la app cae en la fuente del sistema.
 - Tailwind no genera clases armadas en tiempo de ejecución (`` `mt-[${n}px]` ``, `` `text-${color}` ``). Usa un objeto que mapee cada estado a su clase completa.
 - Si escribes fuera de `packages/app-web/src`, el script no puede revisar tu código. Busca a ojo cualquier `-[` en las clases antes de entregar.
+- En textos visibles usa comillas rectas `"…"`, no comillas angulares `«»`: suenan a texto generado por IA. En un string de JS con comillas dobles adentro, usa comillas simples por fuera.
 - El lint solo revisa `src/**/*.{ts,tsx}`. Un color escrito a mano en un `.css` no lo detecta, así que en CSS usa `var(--color-...)`.
 
 ## Al recibir una entrega nueva de tokens

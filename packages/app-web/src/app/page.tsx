@@ -19,7 +19,7 @@ const caso: { icono: LucideIcon; paso: string; texto: string }[] = [
   {
     icono: MessageSquare,
     paso: "Pregunta",
-    texto: "Le pregunta al proveedor por la orden de compra. Él responde con sus palabras: «mando 70 el miércoles y 50 el lunes 21».",
+    texto: 'Le pregunta al proveedor por la orden de compra. Él responde con sus palabras: "mando 70 el miércoles y 50 el lunes 21".',
   },
   {
     icono: Calculator,
@@ -71,9 +71,10 @@ export default function Home() {
         <section aria-labelledby="problema">
           <h2 id="problema" className="font-display text-2xl font-bold">El problema</h2>
           <p className="mt-4 max-w-2xl leading-7 text-texto/75">
-            Hoy un faltante se descubre cuando la cuadrilla ya está en el piso y el material no llegó. Para entonces
-            no queda margen: se pierde la jornada o se improvisa. La información estaba antes en la orden de compra y en
-            la respuesta del proveedor, pero nadie la cruzó con el plan.
+            Una cuadrilla llega a trabajar y el material no está. Recién ahí se descubre que el proveedor no lo despachó
+            a tiempo. La jornada se pierde o se improvisa. Las señales estaban días antes: una orden de compra sin fecha de
+            despacho confirmada. Pero nadie tiene tiempo de revisar, cada mañana, cada orden de compra contra el trabajo
+            de la semana.
           </p>
         </section>
 
