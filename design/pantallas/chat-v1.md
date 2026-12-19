@@ -1,6 +1,6 @@
 # Chat · caso cero · web móvil · v1
 
-Prototipo interactivo del chat de Carla (jefe de terreno) con Leadway, para el equipo de front. Diseño en el canvas "Leadway · Chat v1" en Claude (privado de Valentina Troncoso hasta que lo comparta): una pantalla interactiva (Play) y tres pantallas fijas, una por paso.
+Prototipo interactivo del chat de Carla (jefe de terreno) con Leadway, para el equipo de front. Diseño en el canvas "Leadway · Chat v1" en Claude, junto con la [bandeja](bandeja-v1.md): una pantalla interactiva (Play) y tres pantallas fijas, una por paso.
 
 ## Flujo
 
