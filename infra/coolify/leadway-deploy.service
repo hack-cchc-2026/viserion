@@ -1,0 +1,8 @@
+[Unit]
+Description=Leadway: despliega en Coolify el tag vigente con CI en verde
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/leadway-deploy.env
+ExecStart=/usr/local/bin/leadway-deploy

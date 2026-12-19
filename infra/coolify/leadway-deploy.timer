@@ -1,0 +1,9 @@
+[Unit]
+Description=Revisa cada minuto si hay que desplegar Leadway
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target

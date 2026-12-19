@@ -1,0 +1,17 @@
+**/node_modules
+**/.next
+**/.env
+**/.env.*
+!.env.example
+data
+.github
+infra
+packages/db/src/generated
+.git
+prototypes
+docs
+openspec
+.agents
+.claude
+.junie
+**/.DS_Store

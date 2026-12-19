@@ -1,0 +1,15 @@
+# Levanta Leadway en local igual que en producción: SQLite persistente en un volumen.
+#   docker compose up --build    → http://localhost:4820
+#   docker compose down -v       → borra la base y vuelve al punto de partida
+services:
+  web:
+    build: .
+    ports:
+      - "4820:4820"
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - leadway-data:/data
+
+volumes:
+  leadway-data:

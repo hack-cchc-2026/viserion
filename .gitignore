@@ -1,0 +1,26 @@
+# dependencias
+node_modules/
+.pnpm-store/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# prisma / sqlite
+packages/db/src/generated/
+*.db
+*.db-journal
+data/
+
+# entorno
+.env
+.env.*
+!.env.example
+
+# varios
+.DS_Store
+coverage/
+*.log
+.vercel

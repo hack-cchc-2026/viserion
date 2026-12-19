@@ -30,7 +30,30 @@ openspec status --change coordinate-material-shortage
 openspec validate --all --strict
 ```
 
-Claude Code y Codex tienen integraciones de proyecto. [Documentación oficial](https://openspec.dev/). Crear apps/ con la primera aplicación y packages/ al compartir código. Servicios e infraestructura solo cuando exista una necesidad concreta. D5 y D6 fijan chat propio, bandejas internas y SQLite con Prisma.
+Claude Code y Codex tienen integraciones de proyecto. [Documentación oficial](https://openspec.dev/). Servicios e infraestructura solo cuando exista una necesidad concreta. D5 y D6 fijan chat propio, bandejas internas y SQLite con Prisma.
+
+## Monorepo
+
+Workspace de pnpm 12 con Node 24. Sin Turborepo: los paquetes se consumen como código TypeScript desde Next y no hay builds intermedios que cachear.
+
+| Carpeta | Contenido |
+|---|---|
+| [apps/web](apps/web) | Next.js 16 (App Router), Tailwind 4, TanStack Query, Zustand y Zod. Bandeja, chat y orquestador en route handlers. |
+| [packages/db](packages/db) | Prisma 7 sobre SQLite (`@reagenda/db`). Esquema vacío: lo define S0. |
+
+`packages/engine` (motor) y `packages/agent` (intérprete) se crean cuando arranquen esos slices.
+
+```sh
+cp .env.example .env
+pnpm install
+pnpm db:push          # crea data/reagenda.db con el esquema actual
+pnpm dev              # http://localhost:4820
+pnpm typecheck && pnpm lint && pnpm build
+```
+
+Con Docker: `docker compose up --build` levanta la app en el puerto 4820 con la base en un volumen. `docker compose down -v` borra la base y vuelve al punto de partida. `GET /api/health` confirma la conexión a SQLite.
+
+**Producción** · https://leadway.donkelab.es corre siempre un tag `vX.Y.Z`. Un push a `main` solo corre CI. Para publicar, `git tag vX.Y.Z && git push origin vX.Y.Z`. Para volver atrás, `ssh coolify leadway-deploy pin <tag anterior>`. Detalle en [infra/coolify](infra/coolify/README.md).
 
 ## Preparación para el jurado
 
