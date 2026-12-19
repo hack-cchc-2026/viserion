@@ -1,0 +1,22 @@
+{
+  "name": "@reagenda/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/alternatives.ts",
+    "./proposal-review": "./src/proposal-review.ts",
+    "./conformity": "./src/conformity.ts"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@reagenda/db": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3"
+  }
+}

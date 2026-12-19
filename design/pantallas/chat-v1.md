@@ -1,6 +1,6 @@
 # Chat · caso cero · web móvil · v1
 
-Prototipo interactivo del chat de Carla (jefe de terreno) con Leadway, para el equipo de front. Diseño en el canvas "Leadway · Chat v1" en Claude (privado de Valentina Troncoso hasta que lo comparta): una pantalla interactiva (Play) y tres pantallas fijas, una por paso.
+Prototipo interactivo del chat de Carla (jefe de terreno) con Leadway, para el equipo de front. Diseño en el canvas "Leadway · flujos" en Claude, junto con la [bandeja](bandeja-v1.md): una pantalla interactiva (Play) y tres pantallas fijas, una por paso.
 
 ## Flujo
 
@@ -28,7 +28,7 @@ Los botones "Simular" son solo del prototipo: en la app esos pasos llegan del se
 - Las acciones solo se muestran a `site_manager` y solo con la propuesta vigente.
 - La lista de mensajes es `role="log"` con `aria-live="polite"` y baja sola al último mensaje.
 - Botones y campos de 44 px de alto; cifras con `tabular-nums`.
-- Modo oscuro según la propuesta v2 (`design/tokens/tema-oscuro-v2.css`).
+- Modo oscuro según la propuesta v2 (`design/tokens/tema-oscuro-v2.css`). El canvas muestra el flujo completo en oscuro: la pantalla interactiva y los tres pasos fijos.
 
 ## Tablet y escritorio (propuesta de desarrollo, pendiente de diseño)
 

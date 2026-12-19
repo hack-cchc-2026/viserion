@@ -1,6 +1,14 @@
-# Login · web móvil · v1
+# Login · móvil y web · v1
 
-Pantalla de inicio de sesión de Leadway para web móvil (390 × 844). Diseño en el canvas "Leadway · Login v1" en Claude (privado de Valentina Troncoso hasta que lo comparta).
+Pantalla de inicio de sesión de Leadway en dos formatos: web móvil (390 × 844, Carla) y web de escritorio (1440 × 900, Ana). Está en el canvas "Leadway · flujos" en Claude: el móvil en la página Móvil · Carla y el de escritorio en Desktop · Ana (admin), junto al resto de los flujos. El canvas "Leadway · Login v1" fue la primera versión, solo móvil.
+
+## Escritorio
+
+Dos columnas: a la izquierda, sobre `superficie`, la marca, el titular de la app ("Que ninguna cuadrilla llegue a la obra y no tenga con qué trabajar.", de `page.tsx`) y su bajada; a la derecha, el mismo formulario del móvil, centrado y de 400 px máximo. Bajo 900 px las columnas se apilan. Mismos cuatro estados, con el usuario `ana`.
+
+## Prototipo
+
+En la pantalla inicial, "Entrar" lleva a la bandeja en móvil y al tablero de administración en escritorio.
 
 Se arma con los componentes [FormularioLogin](../ds/componentes/FormularioLogin.md), [CampoTexto](../ds/componentes/CampoTexto.md) y [Boton](../ds/componentes/Boton.md), sobre shadcn/ui (`Field`, `Input`, `Button`, `Alert`).
 
