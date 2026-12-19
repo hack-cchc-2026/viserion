@@ -9,7 +9,9 @@
 
 ## 2. Coordinación P0
 
-- [ ] 2.1 Oscar (S3), con 1.3, 1.4 y S1, probar HU-5, HU-6 y HU-8 con texto nuevo, exceso, duplicado y respuesta antigua. Mostrar tramos y recálculo sin aumentar stock.
+- [ ] 2.1 Oscar (S3), con 1.3, 1.4 y S1, entregar consulta e interpretación de compromisos. Completar las dos etapas siguientes antes de marcar la tarea.
+  - **Primeras cuatro horas [R].** Hasta tener el ejemplo v1.1 de 1.2, construir la validación de compromisos con un ejemplo sintético propio de P-TAB y ajustarla al acordado desde H0:20. Probar primero con salidas del modelo grabadas, sin red, y luego por API. En plan 2.3, revisar dos veces deja una sola consulta a Rosa por OC-1043 con línea, material, 120 planchas y fecha requerida (HU-5). En plan 2.4, los tramos 70/50, 80/40 y 50 el viernes 18 a las 13:00 llegan a S1 con el texto original. «Quizá el lunes», un exceso sobre el saldo abierto, un dato que no figura en el mensaje y una instrucción ajena piden aclaración o se ignoran sin cambiar lo confirmado (HU-6 y HU-8). El stock físico sigue en cero. Vichi aplica la prueba ciega en H2:00 con mensajes de 1.6 que Oscar no conoce. Con S5 disponible, comprobar que la pausa bloquea la consulta.
+  - **Después de H4.** Verificar duplicado y respuesta antigua («Repetición o desfase») y responsable incierto. Mostrar tramos y recálculo en pantalla con S1 y 1.4. Adjuntar evidencia de ambas etapas.
 - [ ] 2.2 Mike (S4), con S1 y S3, probar HU-13 en ambos bloques, corrección, rol incorrecto, rechazo, falta de alternativa, negativa, revisión vencida y confirmación repetida.
 - [ ] 2.3 Seba (S5), con 1.4 y S4, probar HU-9 y HU-10. Reconstruir tras reinicio y bloquear acciones durante la pausa en todos los flujos.
 
