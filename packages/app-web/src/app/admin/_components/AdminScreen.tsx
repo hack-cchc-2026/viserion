@@ -7,6 +7,8 @@ import { ResetWorksiteCard } from "./ResetWorksiteCard";
 import { lastPauseChange, toHistoryEntries } from "./audit-view";
 import { AgentStatus } from "@/components/admin/AgentStatus";
 import { HistoryTimeline } from "@/components/admin/HistoryTimeline";
+import { MessageSquare } from "lucide-react";
+import { HeaderLink } from "@/components/access/HeaderLink";
 import { SessionHeader } from "@/components/access/SessionHeader";
 import { SignOutButton } from "@/components/access/SignOutButton";
 import { Notice } from "@/components/status/Notice";
@@ -14,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { useAdminReview, useAgentControl, useWorksiteReset } from "@/hooks/use-admin-mutations";
 import { useAuditLog } from "@/hooks/use-audit-log";
 import { API_MOCKS_ENABLED } from "@/lib/api/http";
+import { CHAT_PATH } from "@/lib/auth/paths";
 import { useSessionViewer } from "@/lib/auth/session-context";
 import type { AuditLogView } from "@/lib/contracts/admin.schemas";
 
@@ -57,7 +60,16 @@ function ScreenFrame({ children }: { children: ReactNode }) {
         </p>
       )}
       <div className="border-b border-border">
-        <SessionHeader personName={viewer.personaName} roleLabel={viewer.roleLabel} actions={<SignOutButton />} />
+        <SessionHeader
+          personName={viewer.personaName}
+          roleLabel={viewer.roleLabel}
+          actions={
+            <>
+              <HeaderLink href={CHAT_PATH} label="Abrir chat" icon={MessageSquare} />
+              <SignOutButton />
+            </>
+          }
+        />
       </div>
       {children}
     </div>

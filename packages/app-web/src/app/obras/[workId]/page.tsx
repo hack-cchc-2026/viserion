@@ -11,16 +11,20 @@ import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/components/access/SignOutButton";
 import type { CanonicalRole } from "@reagenda/db/contracts";
 import { requireSession } from "@/lib/auth/guards";
-import { homePathFor, WORKSITES_PATH } from "@/lib/auth/paths";
+import { ADMIN_PATH, CHAT_PATH, WORKSITES_PATH } from "@/lib/auth/paths";
 import { listAuthorizedWorksites } from "@/lib/auth/worksites";
 import { Suspense } from "react";
 
-const ROLE_VIEWS: Partial<Record<CanonicalRole, { label: string; icon: LucideIcon }>> = {
-  site_manager: { label: "Abrir bandeja y chat", icon: MessageSquare },
-  admin: { label: "Abrir historial y controles", icon: ClipboardList },
-  procurement: { label: "Abrir chat", icon: MessageSquare },
-  warehouse: { label: "Abrir chat", icon: MessageSquare },
-  subcontractor: { label: "Abrir chat", icon: MessageSquare },
+type RoleView = { label: string; href: string; icon: LucideIcon };
+
+const CHAT_VIEW: RoleView = { label: "Abrir chat", href: CHAT_PATH, icon: MessageSquare };
+
+const ROLE_VIEWS: Partial<Record<CanonicalRole, RoleView[]>> = {
+  site_manager: [{ ...CHAT_VIEW, label: "Abrir bandeja y chat" }],
+  admin: [{ label: "Abrir historial y controles", href: ADMIN_PATH, icon: ClipboardList }, CHAT_VIEW],
+  procurement: [CHAT_VIEW],
+  warehouse: [CHAT_VIEW],
+  subcontractor: [CHAT_VIEW],
 };
 
 async function WorksitePageContent({ params }: { params: Promise<{ workId: string }> }) {
@@ -62,8 +66,7 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
     avisosRecepcionConfirmados,
     progresoPorPartida,
   });
-  const roleView = ROLE_VIEWS[account.role];
-  const RoleViewIcon = roleView?.icon;
+  const roleViews = ROLE_VIEWS[account.role] ?? [];
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-fondo text-texto">
@@ -72,13 +75,17 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
         <div className="mx-auto w-full max-w-5xl px-6 py-8">
           <h1 className="font-display text-2xl font-bold">{work.workName}</h1>
           <p className="mt-2 text-sm text-texto/75">Revisión {snapshot.revision} · carga CSV sintética provisional para P-CER, P-PIN y P-MOL</p>
-          {roleView && RoleViewIcon && (
-            <Button asChild className="mt-6 h-12 w-full sm:w-auto">
-              <Link href={homePathFor(account.role)}>
-                <RoleViewIcon aria-hidden />
-                {roleView.label}
-              </Link>
-            </Button>
+          {roleViews.length > 0 && (
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              {roleViews.map(({ label, href, icon: Icon }, index) => (
+                <Button key={href} asChild variant={index === 0 ? "default" : "outline"} className="h-12 w-full sm:w-auto">
+                  <Link href={href}>
+                    <Icon aria-hidden />
+                    {label}
+                  </Link>
+                </Button>
+              ))}
+            </div>
           )}
           <section aria-labelledby="readiness-title" className="mt-8">
             <h2 id="readiness-title" className="font-display text-xl font-bold">Estado de partidas</h2>

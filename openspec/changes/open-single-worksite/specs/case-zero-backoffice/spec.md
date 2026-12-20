@@ -20,3 +20,22 @@ Con una sola obra autorizada y disponible, la aplicación SHALL abrir directamen
 
 - **WHEN** se solicita una obra ajena o la obra autorizada no está disponible
 - **THEN** la aplicación informa la denegación o el estado vacío correspondiente sin abrir el panel ni devolver datos de obra.
+
+### Requirement: Entrada y navegación
+
+El panel SHALL mostrar la identidad y obra activas y solo las vistas autorizadas por la sesión. Si un cargo tiene acceso a más de una vista, el panel SHALL ofrecer un acceso a cada una y cada vista SHALL enlazar a las demás.
+
+#### Scenario: Navegación de cada rol
+
+- **WHEN** Ana y Carla abren la obra autorizada con sus respectivas sesiones
+- **THEN** Ana encuentra historial y controles y también el chat, y Carla encuentra su bandeja y propuestas.
+
+#### Scenario: Administración entre historial y chat
+
+- **WHEN** Ana está en el historial y controles, o en el chat
+- **THEN** el encabezado le ofrece ir a la otra vista sin pasar por el panel de la obra.
+
+#### Scenario: Vista ajena
+
+- **WHEN** Carla abre directamente un enlace administrativo o una persona vuelve después de cerrar sesión
+- **THEN** se deniega el acceso sin datos o se pide iniciar sesión, respectivamente.
