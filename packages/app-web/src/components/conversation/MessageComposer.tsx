@@ -17,11 +17,11 @@ export function MessageComposer({ placeholder, disabled, onSend }: MessageCompos
   async function send() {
     const message = text.trim();
     if (!message || disabled) return;
+    setText("");
     try {
       await onSend(message);
-      setText("");
     } catch {
-      return;
+      setText((current) => current || message);
     }
   }
 
