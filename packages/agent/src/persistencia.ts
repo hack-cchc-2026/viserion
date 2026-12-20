@@ -11,6 +11,12 @@ export type BaseAgente = Pick<PrismaClient, "auditEventRecord" | "deliveryCommit
 
 export type ResultadoRegistro = "registrada" | "duplicada" | "sin_registro";
 
+export type OrigenSolicitanteContacto = "chat" | "revision_manual" | "analisis_diario";
+export type ContextoSolicitanteContacto = {
+  actorId: string | null;
+  source: OrigenSolicitanteContacto;
+};
+
 const ACCIONES_QUE_CUENTAN = ["consultar_proveedor", "solicitar_aclaracion_interna"];
 const PREFIJO = idEventoConsulta("");
 
@@ -28,7 +34,11 @@ export async function clavesConsultadas(db: BaseAgente, workId: string): Promise
 }
 
 // Registrar antes de entregar: el orquestador envía el mensaje solo si el resultado es «registrada».
-export async function registrarDecision(db: BaseAgente, decision: DecisionConsulta): Promise<ResultadoRegistro> {
+export async function registrarDecision(
+  db: BaseAgente,
+  decision: DecisionConsulta,
+  solicitante?: ContextoSolicitanteContacto,
+): Promise<ResultadoRegistro> {
   if (decision.accion === "omitir") return "sin_registro";
   const e = decision.evento;
   try {
@@ -50,7 +60,22 @@ export async function registrarDecision(db: BaseAgente, decision: DecisionConsul
         // No son parte de evidenceSchema: se leen solo en el servidor.
         evidenceJson: JSON.stringify(
           decision.accion === "enviar"
-            ? { ...e.evidence, toActorId: decision.mensaje.toActorId, lineId: decision.consulta.lineId }
+            ? {
+                ...e.evidence,
+                toActorId: decision.mensaje.toActorId,
+                lineId: decision.consulta.lineId,
+                contactDetail: {
+                  schemaVersion: 1,
+                  contactId: e.eventId,
+                  requesterActorId: solicitante?.actorId ?? null,
+                  requesterSource: solicitante?.source ?? "desconocido",
+                  recipientActorId: decision.mensaje.toActorId,
+                  workItemId: decision.consulta.workItemId,
+                  orderId: decision.consulta.orderId,
+                  lineId: decision.consulta.lineId,
+                  requestedAt: e.occurredAt,
+                },
+              }
             : decision.accion === "aclarar_interno"
               ? { ...e.evidence, toActorId: decision.mensaje.toActorId }
               : e.evidence,

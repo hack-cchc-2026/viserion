@@ -11,7 +11,44 @@ import { eventoDeEntrega, leerMensajesEntrantes, normalizarNumero, proveedorPorN
 export const EVENTO_MENSAJE_RECIBIDO = "whatsapp.message.received";
 export const idMensajeNoAsignado = (messageId: string) => `EVT-WA-NA-${messageId}`;
 
-export type MensajeDeProveedor = { actorId: string; texto: string; messageId: string };
+export type MensajeDeProveedor = { actorId: string; texto: string; messageId: string; receivedAt: string; replyToMessageId: string | null };
+
+/** Guarda una recepción firmada antes de delegar interpretación o asociación. */
+export async function registrarRecepcionProveedor(
+  db: PrismaClient,
+  mensaje: { messageId: string; actorId: string; texto: string; receivedAt: string; replyToMessageId?: string | null },
+): Promise<boolean> {
+  try {
+    await db.providerMessageRecord.create({
+      data: {
+        messageId: mensaje.messageId,
+        providerActorId: mensaje.actorId,
+        original: mensaje.texto,
+        receivedAt: mensaje.receivedAt,
+        replyToMessageId: mensaje.replyToMessageId ?? null,
+        status: "pendiente",
+      },
+    });
+    return true;
+  } catch (error) {
+    if ((error as { code?: unknown }).code === "P2002") return false;
+    throw error;
+  }
+}
+
+/** Asocia una recepción pendiente a un caso ya autorizado, sin cambiar su texto original. */
+export async function asignarRecepcionPendiente(
+  db: PrismaClient,
+  messageId: string,
+  workId: string,
+  lineId: string | null = null,
+): Promise<boolean> {
+  const result = await db.providerMessageRecord.updateMany({
+    where: { messageId, status: "pendiente" },
+    data: { workId, lineId, assignedAt: new Date().toISOString() },
+  });
+  return result.count === 1;
+}
 
 export type RespuestaWebhook = {
   status: 200 | 400 | 401;
@@ -54,10 +91,11 @@ export async function atenderWebhookKapso({
   const pendientes: MensajeDeProveedor[] = [];
   const resultados: string[] = [];
   for (const mensaje of mensajes) {
-    const ya = await db.auditEventRecord.findFirst({
-      where: { eventId: { in: [idMensajeEntrante(mensaje.messageId), idMensajeNoAsignado(mensaje.messageId)] } },
-      select: { eventId: true },
-    });
+    const ya = await db.providerMessageRecord.findUnique({ where: { messageId: mensaje.messageId }, select: { messageId: true } }) ??
+      await db.auditEventRecord.findFirst({
+        where: { eventId: { in: [idMensajeEntrante(mensaje.messageId), idMensajeNoAsignado(mensaje.messageId)] } },
+        select: { eventId: true },
+      });
     if (ya || pendientes.some((p) => p.messageId === mensaje.messageId)) {
       resultados.push("duplicado");
       continue;
@@ -68,7 +106,14 @@ export async function atenderWebhookKapso({
       resultados.push("mensaje_no_asignado");
       continue;
     }
-    pendientes.push({ actorId, texto: mensaje.texto, messageId: mensaje.messageId });
+    const epoch = Number(mensaje.timestamp);
+    const receivedAt = Number.isFinite(epoch) && epoch > 0 ? new Date(epoch * 1000).toISOString() : new Date().toISOString();
+    const registrada = await registrarRecepcionProveedor(db, { actorId, texto: mensaje.texto, messageId: mensaje.messageId, receivedAt, replyToMessageId: mensaje.replyToMessageId });
+    if (!registrada) {
+      resultados.push("duplicado");
+      continue;
+    }
+    pendientes.push({ actorId, texto: mensaje.texto, messageId: mensaje.messageId, receivedAt, replyToMessageId: mensaje.replyToMessageId });
     resultados.push("recibido");
   }
   const resultado = resultados.includes("recibido") ? "recibido" : resultados[0];

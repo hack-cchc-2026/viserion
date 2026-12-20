@@ -94,6 +94,36 @@ export async function prepararTurnoAgente(actor: ChatActor, text: string): Promi
     take: 2,
   });
   const propuestaActiva = propuestas.find((proposal) => proposal.status === "propuesta");
+  const [decisionesInternas, solicitudesInternas] = await Promise.all([
+    prisma.decisionEventRecord.findMany({ where: { workId }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }], take: 20 }),
+    prisma.internalNotice.findMany({ where: { workId, kind: "solicitud_conformidad" }, orderBy: { createdAt: "desc" }, take: 20 }),
+  ]);
+  const decisionPorDestinatario = new Map<string, typeof decisionesInternas[number]>();
+  const idsSolicitud = solicitudesInternas.map((notice) => notice.noticeId.slice(`AV-CONF-${workId}-`.length));
+  const estadosSolicitud = new Map((await prisma.alternativeProposalRecord.findMany({
+    where: { workId, proposalId: { in: idsSolicitud } },
+    select: { proposalId: true, status: true },
+  })).map((proposal) => [proposal.proposalId, proposal.status]));
+  for (const decision of decisionesInternas) {
+    if (decision.proposalId && ["confirmar_cuadrilla", "declinar_cuadrilla"].includes(decision.action)) {
+      const key = `${decision.proposalId}:${decision.actorId}`;
+      if (!decisionPorDestinatario.has(key)) decisionPorDestinatario.set(key, decision);
+    }
+  }
+  const historialInterlocutores = [
+    ...decisionesInternas.map((decision) => {
+      const persona = obra.actors.find((item) => item.actorId === decision.actorId)?.personaName ?? decision.actorId;
+      return `${decision.workItemId}: ${persona} (${decision.role}) ${decision.action}; motivo: ${decision.reason}.`;
+    }),
+    ...solicitudesInternas.map((notice) => {
+      const proposalId = notice.noticeId.slice(`AV-CONF-${workId}-`.length);
+      const persona = obra.actors.find((item) => item.actorId === notice.recipientId)?.personaName ?? notice.recipientId;
+      const decision = decisionPorDestinatario.get(`${proposalId}:${notice.recipientId}`);
+      return decision
+        ? `${notice.workItemId}: se pidió respuesta a ${persona}; respondió ${obra.actors.find((item) => item.actorId === decision.actorId)?.personaName ?? decision.actorId} (${decision.action}): ${decision.reason}.`
+        : `${notice.workItemId}: solicitud dirigida a ${persona}; ${estadosSolicitud.get(proposalId) === "espera_conformidad" ? "sigue pendiente" : "ya venció o dejó de estar vigente"} y todavía no hay respuesta registrada.`;
+    }),
+  ].slice(0, 24);
   const frentesTexto = obra.fronts
     .map((front) => `${front.frontId} (${front.name}, liberado=${front.released})`)
     .join(", ");
@@ -107,8 +137,13 @@ export async function prepararTurnoAgente(actor: ChatActor, text: string): Promi
     propuestaActiva
       ? `Propuesta vigente: ${propuestaActiva.proposalId} (frente recomendado: ${propuestaActiva.recommendedFrontId ?? "ninguno"}).`
       : "No hay propuesta vigente en estado 'propuesta'.",
+    historialInterlocutores.length > 0
+      ? `Historial persistido de decisiones y solicitudes internas (usa estos registros para responder quién contestó y qué indicó; una notificación enviada no equivale a una respuesta):\n${historialInterlocutores.join("\n")}`
+      : "No hay solicitudes internas de conformidad ni decisiones recientes registradas.",
     "Si el jefe de terreno informa que un frente está bloqueado (por ejemplo piso 4 / F-P4), usa redistribuir_carga con blockedFrontId y correctionReason para invalidar la propuesta previa y recalcular.",
-    "Si pide evaluar o revisar estado, usa evaluar_cuadrillas o contactar_proveedores según corresponda.",
+    "Al recibir una alternativa desde redistribuir_carga, explica la opción y sus métricas con las unidades y datos disponibles, y pregunta si le sirve, si quiere otra opción, si puede aportar un antecedente o si prefiere suspender propuestas. Para esas decisiones explícitas usa action=otra_opcion, antecedente con action=antecedente, action=suspender o action=reanudar. No apliques el plan por estas acciones.",
+    "Si pregunta si ya se contactó a un proveedor, quién solicitó el contacto o qué resultado tuvo, usa contactar_proveedores con modo=historial y filtros de proveedor/OC cuando estén disponibles; esa consulta no debe enviar mensajes. Si pide iniciar un contacto nuevo, usa modo=consultar con lineId. Si pide evaluar o revisar estado, usa evaluar_cuadrillas o contactar_proveedores según corresponda.",
+    "Si pregunta por una OC, usa listar_ordenes_compra. Puede indicar proveedor, material, estado, fecha o partida sin recordar el número; entrega las páginas disponibles y no inventes coincidencias. Si aparece un requerimiento de la constructora sin OC propia, explica el faltante y sugiere derivarlo a abastecimiento para generar una OC; no la emitas ni apruebes.",
     "Si pide confirmar o aplicar el plan por texto libre, recuerda que confirmar_propuesta requiere las aprobaciones humanas desde los controles autorizados.",
   ].join("\n");
 

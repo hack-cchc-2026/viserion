@@ -4,17 +4,27 @@
 
 ### Requirement: Listado de órdenes de compra desde el chat
 
-El agente SHALL usar `listar_ordenes_compra` para consultar en modo lectura las OC de la constructora registradas en la obra autorizada de la sesión. SHALL admitir filtros por número, proveedor, material y estado, y presentar los resultados agrupados por OC con sus líneas y cantidades registradas.
+El agente SHALL usar `listar_ordenes_compra` para consultar en modo lectura las OC de la constructora registradas en la obra autorizada de la sesión. SHALL admitir filtros por número, proveedor, material, estado, fecha de emisión y partida, y presentar los resultados agrupados por OC con sus líneas y cantidades registradas. La lectura general SHALL devolver páginas de 10 órdenes con indicador de más resultados; una OC exacta SHALL devolver todas sus líneas.
 
 #### Scenario: Listado y filtros de compra propia
 
 - **WHEN** Carla pide «Muéstrame las órdenes aprobadas de planchas» y la obra tiene la OC-1043 aprobada por 120 planchas, de las que se han registrado 20 recibidas
 - **THEN** el chat muestra la OC-1043, el proveedor si está registrado, el material, su unidad, 120 ordenadas, 20 recibidas y 100 pendientes de recibir. El listado excluye filas sin OC, compras del subcontratista y filas que no cumplen los filtros; cada línea conserva su propia unidad.
 
+#### Scenario: Búsqueda aproximada y páginas de órdenes
+
+- **WHEN** la persona no recuerda el número y pide la última OC de una partida o las OC emitidas dentro de un rango de fechas
+- **THEN** el chat usa las asignaciones y `issuedAt` registrado para filtrar y ordenar; devuelve hasta 10 órdenes por página y permite pedir la página siguiente. Si faltan fechas o el criterio no identifica una sola OC, explica la ambigüedad y no inventa una coincidencia.
+
 #### Scenario: Filtro sin coincidencias
 
 - **WHEN** Ana pide una OC inexistente en su obra
 - **THEN** el chat indica que no hay coincidencias para ese criterio y la herramienta registra el resultado sin crear ni modificar órdenes, compromisos o avisos.
+
+#### Scenario: Material requerido sin OC propia
+
+- **WHEN** administración o terreno consulta una partida cuyo material suministra la constructora y no existe una OC propia asignada
+- **THEN** el agente identifica partida, material y unidad, recomienda derivar el caso a abastecimiento y propone generar una OC. No crea ni aprueba la orden; si la cantidad necesaria es desconocida, lo declara.
 
 #### Scenario: Lectura fuera de la autorización
 
@@ -23,17 +33,17 @@ El agente SHALL usar `listar_ordenes_compra` para consultar en modo lectura las 
 
 ### Requirement: Revisión de partidas y sincronización del agente
 
-El agente SHALL disponer de `revisar_partidas` para invocar `POST /api/reviews` sobre la obra autorizada. SHALL comprobar revisión, versión del plan, restricciones y vigencia una vez por corrida diaria y antes de planificar si los datos son nuevos o quedaron desfasados. La revisión completa SHALL requerir una solicitud humana explícita. La comprobación periódica MUST NOT invocar otro turno del agente.
+El agente SHALL disponer de `revisar_partidas` para invocar `POST /api/reviews` sobre la obra autorizada. SHALL comprobar revisión, versión del plan, restricciones y vigencia una vez por corrida diaria y antes de planificar si los datos son nuevos o quedaron desfasados. La herramienta SHALL operar en modo de solo lectura. La comprobación MUST NOT invocar otro turno del agente.
 
 #### Scenario: Comprobación regular de la obra
 
 - **WHEN** el análisis diario procesa la obra o el agente necesita elaborar una propuesta y detecta que cambió su revisión
 - **THEN** la herramienta obtiene la revisión, la versión del plan y las restricciones vigentes desde `/api/reviews`, y el agente basa sus opciones en ese resultado. Una comprobación repetida aprovecha el resultado vigente de esa corrida y no vuelve a emitir contactos, alertas o propuestas.
 
-#### Scenario: Solicitud explícita de revisión completa
+#### Scenario: Compatibilidad con la revisión manual existente
 
-- **WHEN** administración o terreno pide «Revisa las partidas ahora»
-- **THEN** `revisar_partidas` activa la revisión autorizada en `/api/reviews`, informa su resultado y conserva las compuertas de pausa, deduplicación y aprobación. El flujo interno de esa revisión no vuelve a llamar a la herramienta para invocarse a sí mismo.
+- **WHEN** administración o terreno inicia una revisión desde el botón existente
+- **THEN** la ruta conserva su revisión manual y la respuesta `{ newEntries }`. Las consultas de sincronización del agente y del lote diario solo leen la versión vigente y no activan esa revisión.
 
 #### Scenario: Comprobación fallida, obra en pausa o revisión concurrente
 
@@ -126,6 +136,30 @@ El sistema SHALL conservar los bloqueos con su alcance y volver a buscar tras un
 
 - **WHEN** se repite una negativa ya aceptada, cambia la revisión antes de guardar el resultado, la obra está en pausa o declina alguien distinto del dueño de la cuadrilla
 - **THEN** el sistema no duplica avisos ni propuestas ni cambia el plan. Si la negativa ya se había registrado, conserva su motivo y cualquier seguimiento vigente. Un texto libre por sí solo no equivale a una decisión de la tarjeta.
+
+### Requirement: Trazabilidad de solicitudes y respuestas entre roles
+
+El sistema SHALL relacionar cada solicitud explícita de respuesta o decisión dirigida a otro rol con su destinatario, asunto/propuesta, hora y estado. El agente SHALL consultar las decisiones y conformidades persistidas antes de afirmar que una persona respondió o no respondió. Las notificaciones y el chat SHALL identificar al interlocutor y presentar su respuesta y motivo cuando existan; una notificación enviada SHALL NOT contarse como respuesta.
+
+#### Scenario: Terreno ve quién rechazó y el motivo
+
+- **WHEN** un subcontratista declina la conformidad de una propuesta con un motivo
+- **THEN** el chat y la notificación identifican a la persona que respondió, muestran el motivo y la hora registrada, y el agente puede recuperar la misma respuesta desde el historial persistido.
+
+#### Scenario: Solicitud de conformidad sigue pendiente
+
+- **WHEN** se envía una solicitud al dueño de una cuadrilla y todavía no existe una decisión suya
+- **THEN** el chat identifica a quién se está esperando y el agente indica que la solicitud sigue pendiente, sin afirmar que respondió ni que no se le preguntó.
+
+#### Scenario: Solicitud vencida sin respuesta
+
+- **WHEN** una solicitud tiene estado vencido y no existe evento de confirmación ni declinación
+- **THEN** la notificación y el contexto del agente identifican al destinatario y expresan que no hay respuesta registrada a esa solicitud hasta ese momento.
+
+#### Scenario: Aislamiento de historial entre obras y propuestas
+
+- **WHEN** un actor pregunta por una respuesta asociada a otra obra o propuesta no autorizada
+- **THEN** el agente no revela el destinatario, la respuesta ni el motivo de ese otro caso.
 
 ### Requirement: Conservación y entrega textual de respuestas por resolver
 

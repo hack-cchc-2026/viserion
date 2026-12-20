@@ -85,6 +85,7 @@ model Work {
   inventory           InventoryRecord[]
   commitments         DeliveryCommitmentRecord[]
   proposals           AlternativeProposalRecord[]
+  alternativeCases    AlternativeCaseRecord[]
   decisions           DecisionEventRecord[]
   auditEvents         AuditEventRecord[]
   internalNotices     InternalNotice[]
@@ -106,7 +107,7 @@ model InternalNotice {
   createdAt     DateTime @default(now())
   work          Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
 
-  @@unique([kind, workId, workItemId, materialId, revision])
+  @@unique([kind, workId, workItemId, materialId, revision, recipientId])
   @@index([workId, recipientId, createdAt])
 }
 
@@ -240,6 +241,7 @@ model PurchaseOrderLine {
   workId          String
   lineKey         String
   orderId         String?
+  issuedAt        String?
   orderStatus     String
   lineId          String?
   materialId      String
@@ -251,10 +253,19 @@ model PurchaseOrderLine {
   received        Float
   allocationsJson String
   work            Work    @relation(fields: [workId], references: [workId], onDelete: Cascade)
+  supplier        Supplier? @relation(fields: [supplierId], references: [supplierId], onDelete: Restrict)
 
   @@id([workId, lineKey])
   @@index([workId, lineId])
   @@index([workId, materialId])
+}
+
+model Supplier {
+  supplierId String @id
+  supplierName String
+  address String?
+  phone String?
+  purchaseOrderLines PurchaseOrderLine[]
 }
 
 model Receipt {
@@ -305,11 +316,31 @@ model DeliveryCommitmentRecord {
   @@index([workId, lineId, revision])
 }
 
+model ProviderMessageRecord {
+  messageId     String   @id
+  providerActorId String
+  original      String
+  receivedAt    String
+  replyToMessageId String?
+  status        String   @default("pendiente")
+  workId        String?
+  lineId        String?
+  contactEventId String?
+  assignedAt    String?
+  createdAt     DateTime @default(now())
+
+  @@index([providerActorId, status, receivedAt])
+  @@index([workId, status, receivedAt])
+  @@index([contactEventId])
+}
+
 model AlternativeProposalRecord {
   proposalId              String   @id
   workId                  String
   revision                Int
   workItemId              String
+  optionId                String?
+  movesJson               String?
   affectedAssignmentsJson String
   recommendedFrontId      String?
   alternativesJson        String
@@ -321,6 +352,24 @@ model AlternativeProposalRecord {
   work                    Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
 
   @@index([workId, workItemId, status])
+}
+
+model AlternativeCaseRecord {
+  caseId                 String   @id
+  workId                 String
+  workItemId             String
+  revision               Int
+  status                 String   @default("abierto")
+  suspensionReason       String?
+  blockersJson           String   @default("[]")
+  searchStateJson        String   @default("{}")
+  presentedOptionIdsJson String   @default("[]")
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  work                   Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@unique([workId, workItemId])
+  @@index([workId, status, revision])
 }
 
 model DecisionEventRecord {

@@ -4,7 +4,7 @@ import type {
   ReadinessEvaluation,
   WorksiteSnapshot,
 } from "@reagenda/db/contracts";
-import { evaluateAlternatives, findAffectedCrew, revalidateProposedFront } from "./alternatives.ts";
+import { evaluateAlternatives, findAffectedCrews, findCurrentAlternativeOption, revalidateProposedFront } from "./alternatives.ts";
 
 type ReviewCommand = {
   eventId: string;
@@ -22,6 +22,7 @@ type ReviewResult =
       replacement: AlternativeProposal | null;
       reasons: string[];
       conformityRequest?: { actorId: string; workId: string; proposalId: string; revision: number };
+      conformityRequests?: Array<{ actorId: string; workId: string; proposalId: string; revision: number }>;
     };
 
 export function proposeAlternative(
@@ -110,29 +111,39 @@ export function reviewProposal(
   }
   if (command.action === "aprobar") {
     const frontId = command.frontId ?? proposal.recommendedFrontId;
-    if (!frontId || !proposal.alternatives.some((item) => item.eligible && item.frontId === frontId)) {
+    if (proposal.optionId && !findCurrentAlternativeOption(snapshot, evaluation, proposal)) {
+      return { ok: false, status: 409, reason: "La opción concreta cambió o dejó de ser factible; hay que buscar otra." };
+    }
+    if (!proposal.optionId && (!frontId || !proposal.alternatives.some((item) => item.eligible && item.frontId === frontId))) {
       return { ok: false, status: 422, reason: "Terreno debe elegir un frente viable de la propuesta." };
     }
-    const selected = { ...proposal, recommendedFrontId: frontId };
-    if (!revalidateProposedFront(snapshot, evaluation, selected)) {
+    const selected = { ...proposal, recommendedFrontId: proposal.optionId ? proposal.recommendedFrontId : frontId };
+    if (!proposal.optionId && !revalidateProposedFront(snapshot, evaluation, selected)) {
       return { ok: false, status: 409, reason: "El frente o el faltante cambió. Se requiere una nueva propuesta." };
     }
-    const crew = findAffectedCrew(snapshot, proposal);
-    const subcontractor = snapshot.actors.find((entry) =>
-      entry.actorId === crew?.ownerActorId && entry.role === "subcontractor"
-    );
-    if (!subcontractor) {
+    const crews = findAffectedCrews(snapshot, proposal);
+    const subcontractors = [...new Map(crews.flatMap((crew) => {
+      const owner = snapshot.actors.find((entry) => entry.actorId === crew.ownerActorId && entry.role === "subcontractor");
+      return owner ? [[owner.actorId, owner] as const] : [];
+    })).values()];
+    if (crews.length === 0 || subcontractors.length === 0 || crews.some((crew) => !subcontractors.some((owner) => owner.actorId === crew.ownerActorId))) {
       return { ok: false, status: 409, reason: "Falta identificar al subcontratista de la cuadrilla." };
     }
     return {
       ok: true, snapshot, decision, replacement: null, reasons: [reason],
       proposal: { ...selected, status: "espera_conformidad" },
       conformityRequest: {
-        actorId: subcontractor.actorId,
+        actorId: subcontractors[0]!.actorId,
         workId: snapshot.workId,
         proposalId: proposal.proposalId,
         revision: proposal.revision,
       },
+      conformityRequests: subcontractors.map((subcontractor) => ({
+        actorId: subcontractor.actorId,
+        workId: snapshot.workId,
+        proposalId: proposal.proposalId,
+        revision: proposal.revision,
+      })),
     };
   }
 

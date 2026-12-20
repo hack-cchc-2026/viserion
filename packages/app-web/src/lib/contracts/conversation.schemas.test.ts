@@ -1,7 +1,7 @@
 // Contrato de la tarjeta de conformidad (add-live-multiuser-chat 3.3).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { conformityRequestEntrySchema, conversationEntrySchema } from "./conversation.schemas.ts";
+import { conformityRequestEntrySchema, conversationEntrySchema, reviewRequestSchema, reviewSyncResponseSchema } from "./conversation.schemas.ts";
 
 const valida = {
   entryId: "ENT-AV-CONF-OBRA-CASO-CERO-PROP-P-TAB-R2",
@@ -27,4 +27,16 @@ test("rechaza estado desconocido, bloques vacíos, hora mal formada y canAct aus
   assert.equal(conformityRequestEntrySchema.safeParse({ ...valida, blocks: [] }).success, false);
   assert.equal(conformityRequestEntrySchema.safeParse({ ...valida, blocks: [{ ...valida.blocks[0], startTime: "8:00" }] }).success, false);
   assert.equal(conformityRequestEntrySchema.safeParse({ ...valida, canAct: undefined }).success, false);
+});
+
+test("la revisión conserva el modo completo y valida la sincronización contra revisión y plan", () => {
+  assert.equal(reviewRequestSchema.parse({ mode: "full" }).mode, "full");
+  assert.equal(reviewRequestSchema.parse({ mode: "synchronize", workId: "OBRA-A" }).mode, "synchronize");
+  assert.equal(reviewRequestSchema.safeParse({ mode: "synchronize", workId: "" }).success, false);
+  const sync = {
+    workId: "OBRA-A", revision: 4, planVersion: 2, agentPaused: false,
+    evaluatedRevision: 4, evaluatedPlanVersion: 2, isCurrent: true, evaluations: [],
+  };
+  assert.equal(reviewSyncResponseSchema.parse(sync).isCurrent, true);
+  assert.equal(reviewSyncResponseSchema.safeParse({ ...sync, planVersion: 0 }).success, false);
 });

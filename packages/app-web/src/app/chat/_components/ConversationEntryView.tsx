@@ -150,10 +150,20 @@ function ProposalEntryView({
           state={view.state}
           stateLabel={view.stateLabel}
           summary={
-            <>
-              El {view.date}, mover {view.aliases} al <strong>{view.frontName}</strong>, para que la {view.crewName} no
-              quede sin trabajo.
-            </>
+            view.moves.length > 0 ? (
+              <>
+                El {view.date}, la propuesta distribuye {view.aliases} así:
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {view.moves.map((move) => (
+                    <li key={move.assignment}>
+                      <strong>{move.assignment}</strong> al <strong>{move.frontName}</strong> con la {move.crewName}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <>El {view.date}, mover {view.aliases} al <strong>{view.frontName}</strong>, para que la {view.crewName} no quede sin trabajo.</>
+            )
           }
           checks={view.checks}
           note={`Nada se reserva ni cambia en el plan hasta que apruebes y ${view.ownerName} confirme.`}

@@ -7,7 +7,8 @@ import { construirConversacion } from "../orquestador/conversacion.ts";
 import { revisarObra } from "../orquestador/revisar.ts";
 import { carla, recordedModel, temporaryWorksite } from "../orquestador/test-support.ts";
 import { compromisosDeLinea } from "../persistencia.ts";
-import type { EnviarAProveedor } from "./proveedor.ts";
+import { entregarContactoPersistente, type EnviarAProveedor } from "./proveedor.ts";
+import type { PrismaClient } from "@reagenda/db";
 import type { ResultadoEnvio } from "./kapso.ts";
 
 function envioFalso(resultado: ResultadoEnvio = { ok: true, messageId: "wamid.FALSO" }) {
@@ -111,4 +112,89 @@ test("con herramientas y sin guion: el agente solo avisa y consulta, y la consul
   assert.deepEqual(disponibles.sort(), ["contactar_proveedores", "notificar_usuarios"]);
   assert.equal(enviados.length, 1);
   assert.equal(await db.alternativeProposalRecord.count(), 0);
+});
+
+test("contacto persistente: una acción concurrente reserva una sola llamada y guarda el resultado", async (t) => {
+  const db = await temporaryWorksite(t);
+  const { enviar, enviados } = envioFalso();
+  const obra = { workId: carla.workId, revision: 1, planVersion: 1, actors: [{ actorId: "ACT-PROV", personaName: "Rosa", role: "supplier" }] } as never;
+  const args = { obra, eventId: "EVT-WA-COMUN-1", workItemId: "P-TAB", toActorId: "ACT-PROV", texto: "consulta", occurredAt: "2026-12-20T10:00:00.000Z", enviar };
+  const r = await Promise.all([entregarContactoPersistente(db, args), entregarContactoPersistente(db, args)]);
+  assert.equal(enviados.length, 1);
+  assert.equal(r.filter((x) => x.estado === "registrado").length, 1);
+  const event = await db.auditEventRecord.findUniqueOrThrow({ where: { eventId: "EVT-WA-COMUN-1" } });
+  assert.equal(JSON.parse(event.evidenceJson).outcome, "enviado");
+});
+
+test("contacto persistente: aceptación incierta y rechazo quedan guardados y no se reintentan", async (t) => {
+  const db = await temporaryWorksite(t);
+  let llamadas = 0;
+  const obra = { workId: carla.workId, revision: 1, planVersion: 1, actors: [{ actorId: "ACT-PROV", personaName: "Rosa", role: "supplier" }] } as never;
+  const base = { obra, workItemId: "P-TAB", toActorId: "ACT-PROV", texto: "consulta", occurredAt: "2026-12-20T10:00:00.000Z", enviar: async () => { llamadas++; return { ok: false, motivo: "red" } as const; } };
+  const incierto = await entregarContactoPersistente(db, { ...base, eventId: "EVT-WA-INCIERTO" });
+  assert.equal(incierto.estado, "incierto");
+  assert.equal(JSON.parse((await db.auditEventRecord.findUniqueOrThrow({ where: { eventId: "EVT-WA-INCIERTO" } })).evidenceJson).outcome, "incierto");
+  assert.equal((await entregarContactoPersistente(db, { ...base, eventId: "EVT-WA-INCIERTO" })).estado, "duplicado");
+
+  const rechazo = await entregarContactoPersistente(db, { ...base, eventId: "EVT-WA-RECHAZO", enviar: async () => { llamadas++; return { ok: false, motivo: "rechazado" } as const; } });
+  assert.equal(rechazo.estado, "registrado");
+  assert.equal(JSON.parse((await db.auditEventRecord.findUniqueOrThrow({ where: { eventId: "EVT-WA-RECHAZO" } })).evidenceJson).outcome, "fallido");
+  assert.equal(llamadas, 2);
+});
+
+test("contacto persistente: pausa bloquea antes del transporte y conserva el guion sin envío", async (t) => {
+  const db = await temporaryWorksite(t);
+  await db.work.update({ where: { workId: carla.workId }, data: { agentPaused: true } });
+  let llamadas = 0;
+  const r = await entregarContactoPersistente(db, {
+    obra: { workId: carla.workId, revision: 1, planVersion: 1, actors: [{ actorId: "ACT-PROV", personaName: "Rosa", role: "supplier" }] } as never,
+    eventId: "EVT-WA-PAUSA", workItemId: "P-TAB", toActorId: "ACT-PROV", texto: "consulta", occurredAt: "2026-12-20T10:00:00.000Z",
+    enviar: async () => { llamadas++; return { ok: true, messageId: "wamid" }; },
+  });
+  assert.equal(r.estado, "pausado");
+  assert.equal(llamadas, 0);
+  assert.equal(await db.auditEventRecord.count({ where: { eventId: "EVT-WA-PAUSA" } }), 0);
+});
+
+test("contacto persistente: no envía a un destinatario que no sea proveedor autorizado de la obra", async (t) => {
+  const db = await temporaryWorksite(t);
+  let llamadas = 0;
+  const r = await entregarContactoPersistente(db, {
+    obra: { workId: carla.workId, revision: 1, planVersion: 1, actors: [{ actorId: carla.actorId, personaName: "Carla", role: "site_manager" }] } as never,
+    eventId: "EVT-WA-DST-AJENO", workItemId: "P-TAB", toActorId: carla.actorId, texto: "consulta", occurredAt: "2026-12-20T10:00:00.000Z",
+    enviar: async () => { llamadas++; return { ok: true, messageId: "wamid" }; },
+  });
+  assert.equal(r.estado, "destinatario_invalido");
+  assert.equal(llamadas, 0);
+  assert.equal(await db.auditEventRecord.count({ where: { eventId: "EVT-WA-DST-AJENO" } }), 0);
+});
+
+test("contacto persistente: corte tras la llamada deja el intento incierto y el reinicio lógico no repite", async (t) => {
+  const db = await temporaryWorksite(t);
+  const obra = { workId: carla.workId, revision: 1, planVersion: 1, actors: [{ actorId: "ACT-PROV", personaName: "Rosa", role: "supplier" }] } as never;
+  let llamadas = 0;
+  const dbConCorte = new Proxy(db, {
+    get(target, property) {
+      if (property !== "auditEventRecord") return Reflect.get(target, property, target);
+      return new Proxy(target.auditEventRecord, {
+        get(delegate, method) {
+          if (method === "update") return async () => { throw new Error("proceso interrumpido antes de guardar la aceptación"); };
+          const value = Reflect.get(delegate, method, delegate);
+          return typeof value === "function" ? value.bind(delegate) : value;
+        },
+      });
+    },
+  }) as PrismaClient;
+  await assert.rejects(entregarContactoPersistente(dbConCorte, {
+    obra, eventId: "EVT-WA-CORTE", workItemId: "P-TAB", toActorId: "ACT-PROV", texto: "consulta", occurredAt: "2026-12-20T10:00:00.000Z",
+    enviar: async () => { llamadas++; return { ok: true, messageId: "wamid" }; },
+  }), /proceso interrumpido/);
+  assert.equal(JSON.parse((await db.auditEventRecord.findUniqueOrThrow({ where: { eventId: "EVT-WA-CORTE" } })).evidenceJson).outcome, "iniciado");
+  await db.$disconnect();
+  await db.$connect();
+  assert.equal((await entregarContactoPersistente(db, {
+    obra, eventId: "EVT-WA-CORTE", workItemId: "P-TAB", toActorId: "ACT-PROV", texto: "consulta", occurredAt: "2026-12-20T10:00:00.000Z",
+    enviar: async () => { llamadas++; return { ok: true, messageId: "wamid" }; },
+  })).estado, "duplicado");
+  assert.equal(llamadas, 1);
 });

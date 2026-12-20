@@ -62,7 +62,7 @@ export async function persistProposalReview(
     if (
       proposal.status !== "espera_conformidad" ||
       revision !== proposal.revision ||
-      !proposal.recommendedFrontId
+      (!proposal.recommendedFrontId && !(proposal.optionId && proposal.moves?.length))
     ) {
       return "conflicto";
     }

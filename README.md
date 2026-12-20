@@ -64,6 +64,8 @@ En la portada, elige "Iniciar sesión". Ana, Carla, Paula, Marta, Luis y Diego p
 
 Para habilitar «Analizar todas las obras» en Administración, configura `DAILY_ANALYSIS_ADMIN_ACTOR_IDS` con los identificadores de las cuentas autorizadas separados por comas (`ACT-ADMIN` en el caso cero) y `DAILY_ANALYSIS_ADMIN_ORIGIN` con el origen exacto de la aplicación, por ejemplo `http://localhost:4820`. El permiso global requiere ambas variables y un cargo de administración.
 
+El chat y el análisis diario consultan `/api/reviews` en modo de solo lectura con `DAILY_ANALYSIS_SERVICE_TOKEN`. El servidor usa `http://127.0.0.1:4820` por defecto. Define `LEADWAY_REVIEWS_ORIGIN` en el entorno de la web si su puerto interno es distinto.
+
 ### Desarrollo sin Docker
 
 Estos comandos usan un archivo SQLite independiente del volumen de Compose.

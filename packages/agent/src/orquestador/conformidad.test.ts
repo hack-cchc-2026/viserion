@@ -9,6 +9,7 @@ import { controlAgent } from "./agent-control.ts";
 import { CASE_ZERO_WORK_ITEM_ID } from "./case-zero.ts";
 import { construirConversacion } from "./conversacion.ts";
 import { decideProposal } from "./proposal-decision.ts";
+import { solicitarConformidad } from "./conformidad.ts";
 import { revisarObra } from "./revisar.ts";
 import { ana, carla, recordedModel, temporaryWorksite, WORK_ID } from "./test-support.ts";
 
@@ -38,6 +39,40 @@ test("aprobar emite una sola solicitud de conformidad para Luis, dueño de la cu
   assert.equal((await aprobar(db, proposalId)).ok, true);
   const avisos = await db.internalNotice.findMany({ where: { kind: "solicitud_conformidad" } });
   assert.deepEqual(avisos.map((a) => a.recipientId), ["ACT-SUB-TB"]);
+  const chat = (await construirConversacion({ db, workId: WORK_ID, viewerActorId: carla.actorId }))!;
+  const request = chat.entries.find((entry) => entry.kind === "conformity_request");
+  assert.equal(request?.kind, "conformity_request");
+  if (request?.kind === "conformity_request") {
+    assert.equal(request.status, "pendiente");
+    assert.equal(request.ownerActorId, "ACT-SUB-TB");
+  }
+});
+
+test("una opción con dos empresas dirige una solicitud independiente a cada dueña de cuadrilla", async (t) => {
+  const { db, proposalId } = await propuestaRevisada(t);
+  await db.workActor.create({ data: {
+    workId: WORK_ID, actorId: "ACT-SUB-EL", role: "subcontractor", roleLabel: "Subcontratista eléctrico",
+    personaName: "Elena", organization: "Eléctricos Obra Ltda.",
+  } });
+  const snapshot = (await getCurrentWorksite(WORK_ID, db))!;
+  snapshot.crews.find((crew) => crew.crewId === "EL")!.ownerActorId = "ACT-SUB-EL";
+  snapshot.actors.push({ actorId: "ACT-SUB-EL", role: "subcontractor", roleLabel: "Subcontratista eléctrico", personaName: "Elena", organization: "Eléctricos Obra Ltda." });
+  const proposal = {
+    proposalId: `${proposalId}-DOS`,
+    workItemId: "P-TAB",
+    affectedAssignments: ["TB3", "TB4"],
+    recommendedFrontId: null,
+    moves: [
+      { assignmentId: "TB3", frontId: "F-P6", crewId: "TB", activityId: "ACT-PTAB-P6-EST", requirementId: "REQ-PTAB-PERFILES", materialId: "MAT-PERFIL-MET", unit: "perfil", plannedQuantity: 100 },
+      { assignmentId: "TB4", frontId: "F-P6", crewId: "EL", activityId: "ACT-PTAB-P6-EST", requirementId: "REQ-PTAB-PERFILES", materialId: "MAT-PERFIL-MET", unit: "perfil", plannedQuantity: 100 },
+    ],
+  };
+  const request = await solicitarConformidad(db, snapshot, proposal as never);
+  assert.ok(request.ok, !request.ok ? request.reason : "");
+  assert.ok(request.ok, JSON.stringify(request.ok ? request.recipients : request));
+  const notices = await db.internalNotice.findMany({ where: { workId: WORK_ID, kind: "solicitud_conformidad" } });
+  assert.deepEqual(notices.map((notice) => notice.recipientId).sort(), ["ACT-SUB-EL", luis.actorId].sort());
+  assert.equal(new Set(notices.map((notice) => notice.noticeId)).size, 2);
 });
 
 test("confirmación de Luis crea el plan v2 con TB3 y TB4 en el frente aprobado y reserva los perfiles", async (t) => {
@@ -65,6 +100,16 @@ test("Luis declina con motivo: queda registrado y el plan sigue en la versión 1
   assert.equal((await getCurrentWorksite(WORK_ID, db))!.planVersion, 1);
   const decision = await db.decisionEventRecord.findFirstOrThrow({ where: { action: "declinar_cuadrilla" } });
   assert.equal(decision.reason, "La cuadrilla está en otra obra el jueves.");
+  const caseRecord = await db.alternativeCaseRecord.findUniqueOrThrow({ where: { caseId: `CASO-${WORK_ID}-${decision.workItemId}` } });
+  assert.match(caseRecord.blockersJson, /cuadrilla_declino/);
+  const chat = (await construirConversacion({ db, workId: WORK_ID, viewerActorId: carla.actorId }))!;
+  const request = chat.entries.find((entry) => entry.kind === "conformity_request");
+  assert.equal(request?.kind, "conformity_request");
+  if (request?.kind === "conformity_request") {
+    assert.equal(request.status, "declinada");
+    assert.equal(request.ownerActorId, luis.actorId);
+  }
+  assert.ok(chat.entries.some((entry) => entry.kind === "message" && entry.text.includes("Luis no puede tomar la propuesta")));
 });
 
 test("otro cargo intenta confirmar: Carla, Ana o Diego reciben 403 y el plan no cambia", async (t) => {

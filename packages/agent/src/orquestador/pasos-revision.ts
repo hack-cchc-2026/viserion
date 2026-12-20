@@ -26,6 +26,9 @@ const HERRAMIENTAS: Record<NombreHerramienta, DefinicionPaso> = {
   redistribuir_carga: { grupo: "cuadrillas", texto: "Busco otro frente para la cuadrilla…" },
   confirmar_propuesta: { grupo: "cuadrillas", texto: "Preparo la propuesta…" },
   notificar_usuarios: { grupo: "avisos", texto: "Aviso a los responsables…" },
+  // Herramientas de improve-leadway-agent-chat (Seba): leen el estado vigente y las OC propias.
+  revisar_partidas: { grupo: "bodega", texto: "Reviso el estado de las partidas…" },
+  listar_ordenes_compra: { grupo: "compras", texto: "Reviso las órdenes de compra…" },
 };
 
 const definicion = (paso: PasoRevision): DefinicionPaso =>

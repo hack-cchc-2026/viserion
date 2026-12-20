@@ -40,6 +40,7 @@ export async function POST(request: NextRequest) {
     modelo: turno.modelo,
     actor: { actorId, role, workId },
     mode: role === "site_manager" ? "terrain_correction" : "review",
+    turnoChat: true,
     promptUsuario: turno.promptUsuario,
     modelId: modeloConfigurado(),
     canal: canalProveedorDesdeEntorno(),

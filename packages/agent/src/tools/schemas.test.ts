@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { NOMBRES_HERRAMIENTAS } from "./contexto.ts";
 import { ESQUEMAS_HERRAMIENTAS } from "./schemas.ts";
 
-test("el catálogo de esquemas cubre exactamente las 6 herramientas cerradas", () => {
+test("el catálogo de esquemas coincide con las herramientas cerradas", () => {
   assert.deepEqual(Object.keys(ESQUEMAS_HERRAMIENTAS).sort(), [...NOMBRES_HERRAMIENTAS].sort());
 });
 
@@ -26,6 +26,8 @@ test("ningún inputSchema declara ni acepta role, actorId o workId (identidad so
 });
 
 test("rechaza entradas vacías o acciones fuera de enum y acepta entradas válidas", () => {
+  assert.equal(ESQUEMAS_HERRAMIENTAS.revisar_partidas.safeParse({}).success, true);
+  assert.equal(ESQUEMAS_HERRAMIENTAS.revisar_partidas.safeParse({ workId: "OBRA-AJENA", url: "https://example.test" }).success, false);
   assert.equal(ESQUEMAS_HERRAMIENTAS.contactar_proveedores.safeParse({ lineId: "   " }).success, false);
   assert.equal(ESQUEMAS_HERRAMIENTAS.contactar_proveedores.safeParse({ lineId: "OC-1043-L1" }).success, true);
 

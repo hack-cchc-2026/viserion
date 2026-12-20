@@ -453,6 +453,7 @@ async function writeWorksiteOperationalData(
   });
   await tx.decisionEventRecord.deleteMany({ where: { workId } });
   await tx.alternativeProposalRecord.deleteMany({ where: { workId } });
+  await tx.alternativeCaseRecord.deleteMany({ where: { workId } });
   await tx.deliveryCommitmentRecord.deleteMany({ where: { workId } });
   await tx.dailyProgressReport.deleteMany({ where: { workId } });
   await tx.inventoryRecord.deleteMany({ where: { workId } });
@@ -570,11 +571,38 @@ async function writeWorksiteOperationalData(
   }
 
   if (snapshot.purchaseOrderLines.length > 0) {
+    const supplierIds = [
+      ...new Set(
+        snapshot.purchaseOrderLines
+          .map((line) => line.supplierId)
+          .filter((supplierId): supplierId is string => supplierId !== null),
+      ),
+    ];
+    if (supplierIds.length > 0) {
+      const existingSuppliers = await tx.supplier.findMany({
+        where: { supplierId: { in: supplierIds } },
+        select: { supplierId: true },
+      });
+      const existingSupplierIds = new Set(
+        existingSuppliers.map(({ supplierId }) => supplierId),
+      );
+      const newSupplierIds = supplierIds.filter(
+        (supplierId) => !existingSupplierIds.has(supplierId),
+      );
+      await tx.supplier.createMany({
+        data: newSupplierIds.map((supplierId) => ({
+          supplierId,
+          supplierName: supplierId,
+        })),
+      });
+    }
+
     await tx.purchaseOrderLine.createMany({
       data: snapshot.purchaseOrderLines.map((line, index) => ({
         workId,
         lineKey: line.lineId ?? `SIN_OC:${line.materialId}:${index}`,
         orderId: line.orderId,
+        issuedAt: line.issuedAt,
         orderStatus: line.orderStatus,
         lineId: line.lineId,
         materialId: line.materialId,
@@ -821,6 +849,7 @@ export async function getCurrentWorksite(
     (row) => ({
       workId: row.workId,
       orderId: row.orderId,
+      issuedAt: row.issuedAt,
       orderStatus: row.orderStatus as OrderStatus,
       lineId: row.lineId,
       materialId: row.materialId,
@@ -945,6 +974,8 @@ export async function resetWorksite(
   const restoredAt = new Date().toISOString();
 
   await db.$transaction(async (tx) => {
+    // Una recepción asociada pertenece al caso sintético y se elimina con su auditoría al reiniciarlo.
+    await tx.providerMessageRecord.deleteMany({ where: { workId: request.workId } });
     await writeWorksiteOperationalData(
       tx,
       normalizedBaseline,

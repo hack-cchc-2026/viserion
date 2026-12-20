@@ -37,6 +37,8 @@ export const toProposal = (row: AlternativeProposalRecord, decisions: DecisionRe
     workId: row.workId,
     revision: row.revision,
     workItemId: row.workItemId,
+    optionId: row.optionId,
+    moves: row.movesJson ? JSON.parse(row.movesJson) : undefined,
     affectedAssignments: JSON.parse(row.affectedAssignmentsJson),
     recommendedFrontId: row.recommendedFrontId,
     alternatives: JSON.parse(row.alternativesJson),

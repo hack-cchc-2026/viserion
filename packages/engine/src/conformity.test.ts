@@ -4,6 +4,7 @@ import type { ReadinessEvaluation, WorksiteSnapshot } from "@reagenda/db/contrac
 import baseline from "../../db/src/contracts/mocks/caso-cero-ptab/01-obra-cargada.json" with { type: "json" };
 import shortages from "../../db/src/contracts/mocks/caso-cero-ptab/02-faltante-por-bloque.json" with { type: "json" };
 import { respondToConformity } from "./conformity.ts";
+import { searchAlternativePlans } from "./alternatives.ts";
 import { proposeAlternative, reviewProposal } from "./proposal-review.ts";
 
 const initial = shortages as ReadinessEvaluation;
@@ -42,7 +43,7 @@ function afterApproval() {
     occurredAt: "2026-12-20T08:22:00-03:00",
     reason: "Apruebo el piso 6 sujeto a la confirmación del subcontratista.",
   });
-  assert.ok(approved.ok);
+  assert.ok(approved.ok, !approved.ok ? approved.reason : "");
   assert.equal(approved.snapshot, snapshot);
   assert.equal(approved.snapshot.planVersion, 1);
   assert.equal(approved.decision.resultingPlanVersion, 1);
@@ -82,6 +83,57 @@ test("solo la segunda conformidad mueve TB3 y TB4 al piso 6 y genera la versión
     result.snapshot, evaluation, result.proposal, approval, subcontractor, { ...confirm, eventId: "RE-03" },
   );
   assert.deepEqual(repeated, { ok: true, outcome: "ya_aplicada" });
+});
+
+test("una opción concreta conserva dos cuadrillas y espera ambas empresas antes de aplicar", () => {
+  const { snapshot, evaluation, proposal } = afterCorrection();
+  const candidata = snapshot.candidateActivities.find((item) => item.activityId === "ACT-PTAB-P6-EST")!;
+  const segundaCuadrilla = snapshot.crews.find((crew) => crew.crewId === "EL")!;
+  segundaCuadrilla.specialties.push("tabiques");
+  segundaCuadrilla.ownerActorId = "ACT-SUB-EL";
+  snapshot.actors.push({ actorId: "ACT-SUB-EL", role: "subcontractor", roleLabel: "Subcontratista eléctrico", personaName: "Diego", organization: "Eléctricos Obra Ltda." });
+  snapshot.candidateActivities.push({ ...candidata, assignmentId: "CAND-P6-EL", crewId: "EL" });
+  const options = searchAlternativePlans(snapshot, evaluation).options.filter((item) => item.eligible);
+  const sameFrontPair = options.some((left, index) => options.slice(index + 1).some((right) =>
+    left.moves.map((move) => move.frontId).join() === right.moves.map((move) => move.frontId).join() &&
+    left.moves.map((move) => move.crewId).join() !== right.moves.map((move) => move.crewId).join() &&
+    left.optionId !== right.optionId
+  ));
+  assert.ok(sameFrontPair, "la búsqueda conserva dos combinaciones distintas para el mismo frente");
+  const option = options.find((item) =>
+    item.eligible && item.moves.length === 2 && new Set(item.moves.map((move) => move.crewId)).size === 2
+  );
+  assert.ok(option);
+  const concreta = {
+    ...proposal,
+    proposalId: "PROP-PTAB-DOS-EMPRESAS",
+    optionId: option.optionId,
+    moves: option.moves,
+    affectedAssignments: option.moves.map((move) => move.assignmentId),
+    recommendedFrontId: null,
+  };
+  const approved = reviewProposal(snapshot, evaluation, concreta, terrain, {
+    action: "aprobar", eventId: "APR-DOS-EMPRESAS", occurredAt: "2026-12-20T08:22:00-03:00", reason: "Apruebo esta combinación exacta.",
+  });
+  assert.ok(approved.ok, !approved.ok ? approved.reason : "");
+  assert.deepEqual(approved.conformityRequests?.map((request) => request.actorId).sort(), ["ACT-SUB-EL", "ACT-SUB-TB"]);
+  const first = respondToConformity(approved.snapshot, evaluation, approved.proposal, approved.decision, subcontractor, confirm);
+  assert.ok(first.ok && first.outcome === "confirmada_parcial");
+  assert.equal(first.snapshot.planVersion, 1);
+  const concurrent = structuredClone(first.snapshot);
+  const usedMaterial = concreta.moves[0]!.materialId;
+  const changedStock = concurrent.inventory.find((item) => item.materialId === usedMaterial);
+  assert.ok(changedStock);
+  changedStock.onHand = 0;
+  const staleFinal = respondToConformity(concurrent, evaluation, first.proposal, approved.decision,
+    { actorId: "ACT-SUB-EL", workId: initial.workId }, { ...confirm, eventId: "DEC-04-EL-STALE" }, [first.decision]);
+  assert.equal(staleFinal.ok, false, "un cambio de stock concurrente invalida la opción antes de aplicar");
+  assert.equal(concurrent.planVersion, 1);
+  const second = respondToConformity(first.snapshot, evaluation, first.proposal, approved.decision,
+    { actorId: "ACT-SUB-EL", workId: initial.workId }, { ...confirm, eventId: "DEC-04-EL" }, [first.decision]);
+  assert.ok(second.ok && second.outcome === "aplicada");
+  assert.equal(second.snapshot.planVersion, 2);
+  assert.deepEqual(second.snapshot.plan.filter((block) => concreta.affectedAssignments.includes(block.assignmentId)).map((block) => block.crewId).sort(), ["EL", "TB"]);
 });
 
 test("el estado de espera por sí solo no reemplaza la aprobación de terreno", () => {

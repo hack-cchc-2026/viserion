@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
-import { actorServicioAnalisisDiario, procesarAnalisisPreventivoDiario, revisarPreventivamente, type CorredorHerramientas } from "@reagenda/agent";
+import { actorServicioAnalisisDiario, procesarAnalisisPreventivoDiario, projectReviewSync, synchronizeWorksite, revisarPreventivamente, type CorredorHerramientas } from "@reagenda/agent";
 import { createPrismaClient } from "@reagenda/db";
 import { CASO_CERO_WORK_ID, loadCasoCeroFromCsvDir, loadWorksite } from "@reagenda/db/s0";
 import type { DailyPreventiveAnalysisResponse } from "@reagenda/db/contracts";
@@ -151,6 +151,12 @@ test("el lote bajo demanda y el tick coincidentes conservan avisos, consulta y p
   const runBatch = () => procesarAnalisisPreventivoDiario({
     db,
     modelo: model,
+    consultar: async (workId) => {
+      const sync = await synchronizeWorksite(db, workId);
+      assert.notEqual(sync.status, "obra_no_encontrada");
+      if (sync.status === "obra_no_encontrada") throw new Error("Obra ausente");
+      return projectReviewSync(sync);
+    },
     revisar: (workId) => revisarPreventivamente({ db, modelo: model, actor: actorServicioAnalisisDiario(workId), runner }),
   });
   const runAdmin = () => handleAdminDailyAnalysisRequest(adminPost("{}"), admin, runBatch);
@@ -174,6 +180,7 @@ test("el lote bajo demanda y el tick coincidentes conservan avisos, consulta y p
   assert.equal(await db.internalNotice.count({ where: { workId: CASO_CERO_WORK_ID } }), 3);
   assert.equal(await db.internalNotice.count({ where: { workId: pausedWork } }), 0);
   assert.equal(await db.auditEventRecord.count({ where: { action: "consultar_proveedor" } }), 1);
+  assert.equal(await db.auditEventRecord.count({ where: { action: "sincronizar_partidas", workId: CASO_CERO_WORK_ID } }), 1, "el ciclo registra una sincronización idempotente por obra y versión");
   assert.equal(await db.decisionEventRecord.count(), 0);
   assert.equal(await db.work.count({ where: { planVersion: 1 } }), 3);
 });

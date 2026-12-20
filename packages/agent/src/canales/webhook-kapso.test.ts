@@ -5,12 +5,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { temporaryWorksite } from "../orquestador/test-support.ts";
-import { atenderWebhookKapso, type MensajeDeProveedor } from "./webhook-kapso.ts";
+import { resetWorksite } from "@reagenda/db/s0";
+import { asignarRecepcionPendiente, atenderWebhookKapso, registrarRecepcionProveedor, type MensajeDeProveedor } from "./webhook-kapso.ts";
 
 const SECRETO = "secreto-sintetico";
 const env = { KAPSO_PROVEEDOR_ACT_PROV: "56911112222" };
-const cuerpo = (from: string, id = "wamid.IN-1") =>
-  JSON.stringify({ message: { id, from, type: "text", timestamp: "1734200000", text: { body: "70 el 23 y 50 el 29" } }, phone_number_id: "123" });
+const cuerpo = (from: string, id = "wamid.IN-1", texto = "70 el 23 y 50 el 29", replyToMessageId?: string) =>
+  JSON.stringify({ message: { id, from, type: "text", timestamp: "1734200000", text: { body: texto }, ...(replyToMessageId ? { context: { id: replyToMessageId } } : {}) }, phone_number_id: "123" });
 const firmar = (c: string) => createHmac("sha256", SECRETO).update(c).digest("hex");
 
 function llamar(db: Awaited<ReturnType<typeof temporaryWorksite>>, c: string, opciones: { firma?: string | null; evento?: string | null } = {}) {
@@ -64,7 +65,7 @@ test("mensaje de Rosa: responde 200 y lo procesa después; el aviso repetido se 
   const r1 = await primera.respuesta;
   assert.deepEqual([r1.status, r1.cuerpo.resultado], [200, "recibido"]);
   await r1.tarea!();
-  assert.deepEqual(primera.procesados, [{ actorId: "ACT-PROV", texto: "70 el 23 y 50 el 29", messageId: "wamid.IN-1" }]);
+  assert.deepEqual(primera.procesados.map(({ actorId, texto, messageId }) => ({ actorId, texto, messageId })), [{ actorId: "ACT-PROV", texto: "70 el 23 y 50 el 29", messageId: "wamid.IN-1" }]);
 
   const segunda = llamar(db, cuerpo("56911112222"));
   const r2 = await segunda.respuesta;
@@ -117,5 +118,36 @@ test("webhook de tipo Meta: lee entry[].changes[].value.messages[] sin cabecera 
   const r = await respuesta;
   assert.deepEqual([r.status, r.cuerpo.resultado], [200, "recibido"]);
   await r.tarea!();
-  assert.deepEqual(procesados, [{ actorId: "ACT-PROV", texto: "70 el 23 y 50 el 29", messageId: "wamid.M-1" }]);
+  assert.deepEqual(procesados.map(({ actorId, texto, messageId }) => ({ actorId, texto, messageId })), [{ actorId: "ACT-PROV", texto: "70 el 23 y 50 el 29", messageId: "wamid.M-1" }]);
+});
+
+test("recepción verificada persiste el original antes de interpretar y sobrevive reinicio de conexión", async (t) => {
+  const db = await temporaryWorksite(t);
+  const original = "  no alcanzo...  \n\n te aviso  ";
+  const { respuesta } = llamar(db, cuerpo("56911112222", "wamid.ORIGINAL-1", original, "wamid.OUT-1"));
+  const result = await respuesta;
+  assert.equal(result.cuerpo.resultado, "recibido");
+  assert.equal(result.tarea instanceof Function, true);
+  // No ejecuta la tarea diferida: esta ventana representa una caída antes de interpretar.
+  await db.$disconnect();
+  await db.$connect();
+  const stored = await db.providerMessageRecord.findUniqueOrThrow({ where: { messageId: "wamid.ORIGINAL-1" } });
+  assert.equal(stored.original, original);
+  assert.equal(stored.status, "pendiente");
+  assert.equal(stored.workId, null);
+  assert.equal(stored.replyToMessageId, "wamid.OUT-1");
+  const duplicate = await llamar(db, cuerpo("56911112222", "wamid.ORIGINAL-1", original, "wamid.OUT-1")).respuesta;
+  assert.equal(duplicate.cuerpo.resultado, "duplicado");
+  assert.equal(duplicate.tarea, undefined);
+});
+
+test("una recepción pendiente se puede reasignar y el reinicio de obra limpia la asociada al caso", async (t) => {
+  const db = await temporaryWorksite(t);
+  const original = "  70 el miércoles\n y el resto después  ";
+  assert.equal(await registrarRecepcionProveedor(db, { messageId: "wamid.REASIGNAR", actorId: "ACT-PROV", texto: original, receivedAt: "2026-12-20T10:00:00.000Z" }), true);
+  assert.equal(await asignarRecepcionPendiente(db, "wamid.REASIGNAR", "OBRA-CASO-CERO", "OC-1043-L1"), true);
+  assert.equal(await asignarRecepcionPendiente(db, "wamid.REASIGNAR", "OBRA-OTRA", "OC-OTRA-L1"), true);
+  assert.equal(await asignarRecepcionPendiente(db, "wamid.REASIGNAR", "OBRA-CASO-CERO", "OC-1043-L1"), true);
+  assert.equal((await resetWorksite({ workId: "OBRA-CASO-CERO", actorId: "ACT-ADMIN", role: "admin", reason: "Prueba de recepción pendiente" }, db)).status, 200);
+  assert.equal(await db.providerMessageRecord.findUnique({ where: { messageId: "wamid.REASIGNAR" } }), null);
 });

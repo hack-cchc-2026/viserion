@@ -125,7 +125,7 @@ test("Plan 2.2: revisión persistida avisa una vez a terreno, respeta pausa y no
     assert.equal(await client.internalNotice.count(), 1);
     const notice = await client.internalNotice.findFirst();
     assert.equal(notice.recipientId, "ACT-TERRENO");
-    assert.match(notice.body, /P-TAB.*120 plancha.*OC-1043.*A1.*A2.*B1.*B2/);
+  assert.match(notice.body, /P-TAB.*120 plancha.*OC-1043.*A1.*A2.*B1.*B2/);
     assert.equal(await client.auditEventRecord.count({ where: { action: "avisar_despacho_sin_confirmar" } }), 1);
     await client.work.update({ where: { workId: CASO_CERO_WORK_ID }, data: { agentPaused: true, revision: 2 } });
     assert.equal((await reviewPtabDispatch(CASO_CERO_WORK_ID, client)).outcome, "en_pausa");

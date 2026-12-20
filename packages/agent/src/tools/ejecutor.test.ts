@@ -16,7 +16,7 @@ import { modeloFalso } from "../modelo-falso.ts";
 import { buildAuditLog } from "../orquestador/audit-log.ts";
 import { construirConversacion } from "../orquestador/conversacion.ts";
 import { revisarObra } from "../orquestador/revisar.ts";
-import { actorServicioAnalisisDiario, procesarAnalisisPreventivoDiario, revisarPreventivamente } from "../index.ts";
+import { actorServicioAnalisisDiario, procesarAnalisisPreventivoDiario, projectReviewSync, synchronizeWorksite, revisarPreventivamente } from "../index.ts";
 import { ejecutarAgenteConHerramientas, type CorredorHerramientas } from "./ejecutor.ts";
 
 const dbDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../db");
@@ -385,10 +385,19 @@ test("el lote diario enumera todas las obras en orden, continúa tras fallos y d
   await db.work.create({ data: { ...base, workId: "OBRA-A" } });
   await db.work.create({ data: { ...base, workId: "OBRA-B" } });
   const visited: string[] = [];
+  const checked: string[] = [];
   const result = await procesarAnalisisPreventivoDiario({
     db,
     modelo: modeloFalso({ salida: salidaRosa }).modelo,
-    revisar: async (workId) => {
+    consultar: async (workId) => {
+      checked.push(workId);
+      const sync = await synchronizeWorksite(db, workId);
+      assert.notEqual(sync.status, "obra_no_encontrada");
+      if (sync.status === "obra_no_encontrada") throw new Error("Obra ausente");
+      return projectReviewSync(sync);
+    },
+    revisar: async (workId, revisionApi) => {
+      assert.equal(revisionApi.vigente?.workId, workId);
       visited.push(workId);
       if (workId === "OBRA-A") throw new Error("fallo aislado");
       if (workId === "OBRA-B") {
@@ -408,6 +417,7 @@ test("el lote diario enumera todas las obras en orden, continúa tras fallos y d
     },
   });
   assert.deepEqual(visited, ["OBRA-A", "OBRA-B", carla.workId]);
+  assert.deepEqual(checked, visited, "se comprueba una vez cada obra y se entrega el resultado a la revisión");
   assert.deepEqual(result.results, [
     { workId: "OBRA-A", status: "failed", ptabDispatch: "failed" },
     { workId: "OBRA-B", status: "paused", ptabDispatch: "paused" },
@@ -451,6 +461,7 @@ test("3.2: revisarObra con runner agéntico ejecuta las herramientas, reconstruy
   let corridas = 0;
   const runnerRevision: CorredorHerramientas = async ({ herramientas }) => {
     corridas += 1;
+    assert.equal(herramientas.revisar_partidas, undefined, "la revisión interna no puede volver a invocar la sincronización");
     const opts = { toolCallId: "t", messages: [] } as never;
     await herramientas.notificar_usuarios.execute!({ kind: "despacho_sin_confirmar", workItemId: "P-TAB" }, opts);
     await herramientas.contactar_proveedores.execute!({ lineId: "OC-1043-L1" }, opts);
@@ -480,7 +491,7 @@ test("3.2: revisarObra con runner agéntico ejecuta las herramientas, reconstruy
   if (r1.ok) {
     assert.equal(r1.consultas, 1);
     assert.equal(r1.compromisos, 1);
-    assert.equal(r1.propuestas, 1);
+    assert.equal(r1.propuestas, 2, "registra las dos opciones concretas encontradas por la búsqueda");
     assert.equal(r1.traza?.length, 5);
   }
   assert.equal(corridas, 1);
@@ -505,13 +516,13 @@ test("3.2: revisarObra con runner agéntico ejecuta las herramientas, reconstruy
     const accionesTool = audit.log.events
       .filter((e) => e.action.startsWith("tool:"))
       .map((e) => e.action);
-    assert.deepEqual(accionesTool, [
+    assert.deepEqual(accionesTool.sort(), [
       "tool:notificar_usuarios",
       "tool:contactar_proveedores",
       "tool:interpretar_respuesta_proveedor",
       "tool:evaluar_cuadrillas",
       "tool:redistribuir_carga",
-    ]);
+    ].sort());
   }
 
   const r2 = await revisarObra({

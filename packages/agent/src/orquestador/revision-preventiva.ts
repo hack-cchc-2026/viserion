@@ -8,6 +8,7 @@ import type { CanalProveedor } from "../canales/proveedor.ts";
 import type { CorredorHerramientas } from "../tools/ejecutor.ts";
 import { esErrorDuplicadoPrisma } from "../tools/contexto.ts";
 import { partidaEnFoco, siguienteInstante } from "../tools/foco.ts";
+import type { ReviewState } from "./sincronizar.ts";
 
 export type ResultadoRevisionPreventiva = {
   ok: true;
@@ -106,6 +107,7 @@ export async function revisarPreventivamente({
   actor,
   modelo,
   runner,
+  revisionApi,
   revisarDespacho = reviewPtabDispatch,
   revisarSuministros = reviewSupplyRestrictions,
   origin = "manual",
@@ -116,6 +118,7 @@ export async function revisarPreventivamente({
   actor: ActorRevision;
   modelo: ModeloLenguaje;
   runner?: CorredorHerramientas;
+  revisionApi?: ReviewState;
   revisarDespacho?: typeof reviewPtabDispatch;
   revisarSuministros?: typeof reviewSupplyRestrictions;
   /** present-site-manager-briefing 2.1 */
@@ -169,7 +172,9 @@ export async function revisarPreventivamente({
   if (avisos > 0) avanzar("avisos_internos");
 
   avanzar("agente");
-  const revision = await revisarObra({ db, modelo, actor, usarHerramientas: true, runner, alAvanzar: avanzar, ...(enviar ? { enviar } : {}) });
+  const revision = await revisarObra({
+    db, modelo, actor, usarHerramientas: true, runner, revisionApi, alAvanzar: avanzar, ...(enviar ? { enviar } : {}),
+  });
   if (!revision.ok) {
     return revision.status === 409
       ? { ok: true, status: 200, ptabDispatch: "paused", revision: { ok: true, consultas: 0, compromisos: 0, propuestas: 0 } }

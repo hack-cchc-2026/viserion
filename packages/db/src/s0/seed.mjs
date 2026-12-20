@@ -43,6 +43,18 @@ const {
 const forceReload = process.argv.includes("--force");
 
 try {
+  for (const supplier of [
+    { supplierId: "ACT-PROV", supplierName: "Suministros Andinos", address: "Av. Obra 1043, Santiago", phone: "+56 9 5555 1043" },
+    { supplierId: "ACT-PROV-PERF", supplierName: "Perfiles del Centro", address: "Camino Industrial 380, Santiago", phone: "+56 9 5555 1038" },
+    { supplierId: "ACT-PROV-MOL", supplierName: "Molduras del Sur", address: "Ruta de Abastecimiento 200, Santiago", phone: "+56 9 5555 1050" },
+  ]) {
+    await prisma.supplier.upsert({
+      where: { supplierId: supplier.supplierId },
+      create: supplier,
+      update: supplier,
+    });
+  }
+
   const existing = await getCurrentWorksite(CASO_CERO_WORK_ID, prisma);
   const csvSnapshot = loadCasoCeroFromCsvDir();
 

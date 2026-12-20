@@ -110,6 +110,22 @@ export const reviewResponseSchema = z.object({
   newEntries: z.number().int().nonnegative(),
 });
 
+export const reviewRequestSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("synchronize"), workId: z.string().min(1) }).strict(),
+  z.object({ mode: z.literal("full") }).strict(),
+]);
+
+export const reviewSyncResponseSchema = z.object({
+  workId: z.string().min(1),
+  revision: z.number().int().nonnegative(),
+  planVersion: z.number().int().positive(),
+  agentPaused: z.boolean(),
+  evaluatedRevision: z.number().int().nonnegative(),
+  evaluatedPlanVersion: z.number().int().positive(),
+  isCurrent: z.boolean(),
+  evaluations: z.array(readinessEvaluationSchema),
+});
+
 export type ConversationEntry = z.infer<typeof conversationEntrySchema>;
 export type MessageEntry = z.infer<typeof messageEntrySchema>;
 export type ShortageEntry = z.infer<typeof shortageEntrySchema>;
@@ -120,3 +136,4 @@ export type Conversation = z.infer<typeof conversationSchema>;
 export type SendMessageRequest = z.infer<typeof sendMessageRequestSchema>;
 export type SendMessageResponse = z.infer<typeof sendMessageResponseSchema>;
 export type ReviewResponse = z.infer<typeof reviewResponseSchema>;
+export type ReviewSyncResponse = z.infer<typeof reviewSyncResponseSchema>;

@@ -25,6 +25,7 @@ const TOOL_LABELS: Record<string, string> = {
   redistribuir_carga: "Buscar otro trabajo",
   confirmar_propuesta: "Registrar una decisión",
   notificar_usuarios: "Enviar un aviso",
+  listar_ordenes_compra: "Listar órdenes de compra",
 };
 
 const isTool = (event: AuditEvent) => event.action.startsWith(TOOL_PREFIX);
