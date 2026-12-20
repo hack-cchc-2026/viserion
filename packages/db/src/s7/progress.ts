@@ -13,9 +13,12 @@ export type DailyProgressSummary = {
   workItemId: string;
   totalQuantity: number;
   progress: number | null;
+  plannedToDate: number | null;
+  plannedProgress: number | null;
   deviation: number | null;
   executedQuantity: number | null;
   remainingTotalQuantity: number | null;
+  expectedConsumptionRemaining: number | null;
   dailyPlannedQuantity: number;
   dailyExecutedQuantity: number | null;
   dailyRemainingQuantity: number | null;
@@ -41,6 +44,10 @@ export const getDailyProgressSummaries = async (
     where: { workId, isCandidate: false },
     select: { assignmentId: true, workItemId: true, date: true, plannedQuantity: true },
   });
+  const requirements = await db.materialRequirement.findMany({
+    where: { workId },
+    select: { workItemId: true, consumptionPerUnit: true },
+  });
   const entries = await db.dailyProgressEntry.findMany({
     where: { workId, reportDate: { lte: reportDate } },
     select: { reportDate: true, executedQuantity: true, assignment: { select: { workItemId: true } } },
@@ -52,10 +59,14 @@ export const getDailyProgressSummaries = async (
     const reportedForDate = itemEntries.some((entry) => entry.reportDate === reportDate);
     const lastReportDate = itemEntries.reduce<string | null>((latest, entry) =>
       latest === null || entry.reportDate > latest ? entry.reportDate : latest, null);
-    const plannedThrough = reportedForDate ? reportDate : lastReportDate;
-    const plannedToDate = plannedThrough === null ? null : itemAssignments
+    const plannedThrough = reportedForDate ? reportDate : (lastReportDate ?? reportDate);
+    const plannedToDateRaw = itemAssignments
       .filter((assignment) => assignment.date <= plannedThrough)
       .reduce((total, assignment) => total + assignment.plannedQuantity, 0);
+    const plannedToDate = plannedToDateRaw > 0 ? plannedToDateRaw : null;
+    const plannedProgress = plannedToDate === null || workItem.totalQuantity <= 0
+      ? null
+      : Math.min(100, Math.round((plannedToDate / workItem.totalQuantity) * 1000) / 10);
     const executedQuantity = itemEntries.length === 0 ? null : itemEntries
       .reduce((total, entry) => total + entry.executedQuantity, 0);
     const dailyExecutedQuantity = reportedForDate ? itemEntries
@@ -67,14 +78,22 @@ export const getDailyProgressSummaries = async (
     const progress = executedQuantity === null || workItem.totalQuantity <= 0
       ? null
       : Math.min(100, Math.round((executedQuantity / workItem.totalQuantity) * 1000) / 10);
+    const remainingTotalQuantity = executedQuantity === null ? null : Math.max(0, workItem.totalQuantity - executedQuantity);
+    const requirement = requirements.find((req) => req.workItemId === workItem.workItemId);
+    const expectedConsumptionRemaining = remainingTotalQuantity === null || !requirement
+      ? null
+      : Math.round(remainingTotalQuantity * requirement.consumptionPerUnit * 100) / 100;
 
     return {
       workItemId: workItem.workItemId,
       totalQuantity: workItem.totalQuantity,
       progress,
+      plannedToDate,
+      plannedProgress,
       deviation: executedQuantity === null || plannedToDate === null ? null : executedQuantity - plannedToDate,
       executedQuantity,
-      remainingTotalQuantity: executedQuantity === null ? null : workItem.totalQuantity - executedQuantity,
+      remainingTotalQuantity,
+      expectedConsumptionRemaining,
       dailyPlannedQuantity,
       dailyExecutedQuantity,
       dailyRemainingQuantity: dailyExecutedQuantity === null ? null : dailyPlannedQuantity - dailyExecutedQuantity,
@@ -140,14 +159,24 @@ export const submitDailyProgress = async ({
         workItemId,
         proposalId: null,
         revision: work.revision,
-        category: "avance",
+        category: "control",
         actorId: actor.actorId,
         role: actor.role,
         action: "registrar_parte_diario",
         summary,
         reason: null,
         occurredAt: submittedAt,
-        evidenceJson: JSON.stringify({ source: "S7", reportDate, assignmentIds: itemLines.map((line) => line.assignmentId) }),
+        evidenceJson: JSON.stringify({
+          workId: actor.workId,
+          revision: work.revision,
+          source: "parte_diario_s7",
+          sourceRecordId: eventId,
+          observedAt: submittedAt,
+          receivedAt: submittedAt,
+          reportedBy: actor.actorId,
+          verificationStatus: "verificado",
+          validUntil: null,
+        }),
         resultingPlanVersion: work.planVersion,
       };
       return tx.auditEventRecord.upsert({ where: { eventId }, create: { eventId, ...data }, update: data });
@@ -155,5 +184,154 @@ export const submitDailyProgress = async ({
 
     const summaries = await getDailyProgressSummaries(actor.workId, reportDate, tx);
     return { ok: true, reportId: `PARTE-${actor.workId}-${reportDate}`, summaries } as const;
+  });
+};
+
+/**
+ * Revisa el vencimiento del cierre de parte diario (HU-12 / S7):
+ * - Antes de `dailyReportDeadline` o con parte ya presentado (incluso en 0 explícito) no recuerda.
+ * - Tras el plazo y sin parte, emite un único aviso deduplicado por obra y jornada para terreno
+ *   sin sustituir el avance desconocido por cero, respetando la pausa del agente (RN18).
+ */
+export const reviewDailyProgressDeadline = async ({
+  workId,
+  now,
+  db = prisma,
+}: {
+  workId: string;
+  now?: string;
+  db?: PrismaClient;
+}) => {
+  return db.$transaction(async (tx) => {
+    const work = await tx.work.findUnique({
+      where: { workId },
+      include: { actors: { where: { role: "site_manager" }, orderBy: { actorId: "asc" } } },
+    });
+    if (!work) return { ok: false, status: 404, outcome: "obra_desconocida" } as const;
+
+    const currentNow = now ?? work.simulatedNow;
+    const reportDate = currentNow.slice(0, 10);
+    const localTime = currentNow.slice(11, 16);
+
+    if (!isDate(reportDate) || !/^\d{2}:\d{2}$/.test(localTime)) {
+      return { ok: false, status: 422, outcome: "fecha_invalida" } as const;
+    }
+    if (localTime < work.dailyReportDeadline) {
+      return { ok: true, status: 200, outcome: "antes_del_plazo", reminded: false } as const;
+    }
+
+    const scheduled = await tx.workAssignment.findMany({
+      where: { workId, date: reportDate, isCandidate: false },
+      orderBy: { startTime: "asc" },
+      select: { assignmentId: true, workItemId: true },
+    });
+    if (scheduled.length === 0) {
+      return { ok: true, status: 200, outcome: "sin_asignaciones", reminded: false } as const;
+    }
+
+    const existingReport = await tx.dailyProgressReport.findUnique({
+      where: { workId_reportDate: { workId, reportDate } },
+      select: { reportDate: true },
+    });
+    if (existingReport) {
+      return { ok: true, status: 200, outcome: "parte_registrado", reminded: false } as const;
+    }
+
+    const workItemId = scheduled[0].workItemId;
+    if (work.agentPaused) {
+      const pauseEventId = `EVT-PARTE-PAUSA-${workId}-${reportDate}`;
+      await tx.auditEventRecord.upsert({
+        where: { eventId: pauseEventId },
+        create: {
+          eventId: pauseEventId,
+          workId,
+          workItemId,
+          proposalId: null,
+          revision: work.revision,
+          category: "control",
+          actorId: "agente",
+          role: "agent",
+          action: "recordatorio_parte_bloqueado_pausa",
+          summary: `No se envió el recordatorio del parte diario del ${reportDate}: el agente está en pausa.`,
+          reason: "Agente en pausa (RN18).",
+          occurredAt: currentNow,
+          evidenceJson: JSON.stringify({
+            workId,
+            revision: work.revision,
+            source: "motor_s7",
+            sourceRecordId: pauseEventId,
+            observedAt: currentNow,
+            receivedAt: currentNow,
+            reportedBy: "agente",
+            verificationStatus: "verificado",
+            validUntil: null,
+          }),
+          resultingPlanVersion: work.planVersion,
+        },
+        update: {},
+      });
+      return { ok: true, status: 200, outcome: "en_pausa", reminded: false } as const;
+    }
+
+    const siteManager = work.actors[0];
+    if (!siteManager) {
+      return { ok: false, status: 422, outcome: "sin_destinatario" } as const;
+    }
+
+    const noticeId = `AV-PARTE-${workId}-${reportDate}`;
+    const existingNotice = await tx.internalNotice.findUnique({
+      where: { noticeId },
+      select: { noticeId: true },
+    });
+    if (existingNotice) {
+      return { ok: true, status: 200, outcome: "ya_registrado", reminded: false } as const;
+    }
+
+    const body = `Falta el parte diario del ${reportDate} (cierre ${work.dailyReportDeadline}). El avance de hoy figura como desconocido hasta registrarlo.`;
+    const notice = await tx.internalNotice.create({
+      data: {
+        noticeId,
+        workId,
+        workItemId,
+        materialId: "PARTE_DIARIO",
+        kind: "recordatorio_parte_diario",
+        revision: work.revision,
+        recipientId: siteManager.actorId,
+        recipientRole: siteManager.role,
+        body,
+      },
+    });
+    await tx.auditEventRecord.upsert({
+      where: { eventId: `EVT-${noticeId}` },
+      create: {
+        eventId: `EVT-${noticeId}`,
+        workId,
+        workItemId,
+        proposalId: null,
+        revision: work.revision,
+        category: "aviso",
+        actorId: "agente",
+        role: "agent",
+        action: "recordar_parte_diario",
+        summary: body,
+        reason: null,
+        occurredAt: currentNow,
+        evidenceJson: JSON.stringify({
+          workId,
+          revision: work.revision,
+          source: "motor_s7",
+          sourceRecordId: noticeId,
+          observedAt: currentNow,
+          receivedAt: currentNow,
+          reportedBy: "agente",
+          verificationStatus: "verificado",
+          validUntil: null,
+        }),
+        resultingPlanVersion: work.planVersion,
+      },
+      update: {},
+    });
+
+    return { ok: true, status: 200, outcome: "recordatorio_registrado", reminded: true, notice } as const;
   });
 };

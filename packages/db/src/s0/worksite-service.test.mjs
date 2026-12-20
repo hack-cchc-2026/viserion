@@ -198,6 +198,114 @@ test("Plan 1.3 bloqueo HU-1: rechaza fila de otra obra y conserva intacta la ver
   }
 });
 
+const adminActor = { actorId: "ACT-ADMIN", role: "admin" };
+const paintNotice = {
+  noticeId: "AVISO-DIEGO-PINTURA",
+  workId: CASO_CERO_WORK_ID,
+  workItemId: "P-PIN",
+  materialId: "MAT-PINTURA",
+  kind: "aviso_recepcion_confirmado",
+  revision: 1,
+  recipientId: "ACT-BODEGA",
+  recipientRole: "warehouse",
+  body: "Diego confirma 80 litros de pintura para el 16 de diciembre.",
+};
+const paintReceipt = {
+  workId: CASO_CERO_WORK_ID,
+  deliveryId: "GD-PINTURA-1",
+  materialId: "MAT-PINTURA",
+  unit: "litro",
+  quantity: 25,
+  date: "2026-12-16",
+  time: "08:00",
+  lineId: null,
+  noticeId: paintNotice.noticeId,
+};
+
+test("OpenSpec 1.3: las guías parciales conservan su OC y la pintura su aviso confirmado", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    const snapshot = loadCasoCeroFromCsvDir();
+    assert.equal((await loadWorksite(snapshot, adminActor, client)).ok, true);
+    await client.internalNotice.create({ data: paintNotice });
+    const revision = structuredClone(snapshot);
+    revision.revision = 2;
+    revision.planVersion = 2;
+    const profilesReceipt = revision.receipts.find(({ deliveryId }) => deliveryId === "GD-5521");
+    profilesReceipt.quantity = 180;
+    revision.receipts.push({ ...profilesReceipt, deliveryId: "GD-PERFILES-2", quantity: 200 }, paintReceipt);
+    revision.inventory.find(({ materialId }) => materialId === paintReceipt.materialId).onHand = 25;
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      assert.equal((await loadWorksite(revision, adminActor, client)).ok, true);
+      const persisted = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
+      const ownReceipts = persisted.receipts.filter(({ lineId }) => lineId === profilesReceipt.lineId);
+      assert.deepEqual(ownReceipts.map(({ quantity }) => quantity).sort((a, b) => a - b), [180, 200]);
+      assert.ok(ownReceipts.every(({ noticeId }) => noticeId === null));
+      assert.deepEqual(persisted.receipts.find(({ deliveryId }) => deliveryId === paintReceipt.deliveryId), paintReceipt);
+      assert.equal(persisted.inventory.find(({ materialId }) => materialId === paintReceipt.materialId).onHand, 25);
+      assert.equal(await client.internalNotice.count({ where: { noticeId: paintNotice.noticeId } }), 1);
+    }
+  } finally {
+    await cleanup();
+  }
+});
+
+test("OpenSpec 1.3: un origen inválido o una unidad incompatible conserva la revisión y el inventario", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    const snapshot = loadCasoCeroFromCsvDir();
+    assert.equal((await loadWorksite(snapshot, adminActor, client)).ok, true);
+    await client.internalNotice.create({ data: paintNotice });
+    const prior = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
+    const invalidReceipts = [
+      { ...paintReceipt, lineId: "OC-1038-L1" },
+      { ...paintReceipt, noticeId: null },
+      { ...paintReceipt, noticeId: "AVISO-INEXISTENTE" },
+      { ...paintReceipt, materialId: "MAT-CERAMICA" },
+      { ...paintReceipt, unit: "m2" },
+      { ...snapshot.receipts[0], deliveryId: "GD-UNIDAD-INCORRECTA", unit: "litro" },
+      snapshot.receipts[0],
+    ];
+
+    for (const receipt of invalidReceipts) {
+      const incoming = {
+        ...snapshot,
+        revision: 2,
+        planVersion: 2,
+        receipts: [...snapshot.receipts, receipt],
+      };
+      const result = await loadWorksite(incoming, adminActor, client);
+      assert.equal(result.status, 422, receipt.deliveryId);
+      assert.ok(result.errors.some(({ rowRef }) => rowRef.includes(receipt.deliveryId)));
+      assert.deepEqual(await getCurrentWorksite(CASO_CERO_WORK_ID, client), prior);
+      assert.equal(await client.internalNotice.count({ where: { noticeId: paintNotice.noticeId } }), 1);
+    }
+  } finally {
+    await cleanup();
+  }
+});
+
+test("OpenSpec 1.3: stock desconocido y cero observado se conservan distintos en SQLite y S1", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    const snapshot = loadCasoCeroFromCsvDir();
+    snapshot.inventory.find(({ materialId }) => materialId === "MAT-PINTURA").onHand = null;
+    assert.equal((await loadWorksite(snapshot, adminActor, client)).ok, true);
+    const persisted = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
+    const evaluations = evaluarObra({ obra: persisted, entregasPorRequerimiento: {} });
+    const paint = evaluations.find(({ workItemId }) => workItemId === "P-PIN");
+    const ceramics = evaluations.find(({ workItemId }) => workItemId === "P-CER");
+    assert.equal(paint.physicalStockOnHand, null);
+    assert.equal(paint.readiness, "por_verificar");
+    assert.ok(paint.restrictions.some(({ type }) => type === "dato_desconocido"));
+    assert.equal(ceramics.physicalStockOnHand, 0);
+    assert.equal(ceramics.readiness, "rojo");
+  } finally {
+    await cleanup();
+  }
+});
+
 test("Plan 1.3: una carga posterior como v1 conserva la línea base original de P-TAB", async () => {
   const { client, cleanup } = createTempDb();
   try {
