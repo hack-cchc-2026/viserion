@@ -84,18 +84,60 @@ export function verificarFirmaKapso(cuerpoCrudo: string, firma: string | null | 
   return timingSafeEqual(Buffer.from(recibida, "hex"), Buffer.from(esperada, "hex"));
 }
 
-/** Extrae un mensaje de texto del evento `whatsapp.message.received`; otros tipos o datos incompletos devuelven null. */
+/** Extrae un mensaje de texto de un evento `whatsapp.message.received` individual; otros tipos o datos incompletos devuelven null. */
 export function leerMensajeEntrante(payload: unknown): MensajeEntrante | null {
   const datos = payload as {
     message?: { id?: unknown; from?: unknown; type?: unknown; timestamp?: unknown; text?: { body?: unknown } };
     conversation?: { phone_number?: unknown };
   } | null;
-  const mensaje = datos?.message;
+  return mensajeDeTexto(datos?.message, datos?.conversation?.phone_number);
+}
+
+/**
+ * Todos los mensajes de texto de una entrega de Kapso, en los tres formatos documentados:
+ * evento individual (v2), entrega agrupada con buffering (`{ batch: true, data: [...] }`) y
+ * webhook de tipo Meta (`{ object, entry[].changes[].value.messages[] }`).
+ */
+export function leerMensajesEntrantes(payload: unknown): MensajeEntrante[] {
+  const datos = payload as { batch?: unknown; data?: unknown; object?: unknown; entry?: unknown } | null;
+  if (!datos || typeof datos !== "object") return [];
+  if (Array.isArray(datos.data)) {
+    return datos.data.map(leerMensajeEntrante).filter((m): m is MensajeEntrante => m !== null);
+  }
+  if (Array.isArray(datos.entry)) {
+    const mensajes: MensajeEntrante[] = [];
+    for (const entrada of datos.entry as { changes?: { value?: { messages?: unknown[] } }[] }[]) {
+      for (const cambio of entrada?.changes ?? []) {
+        for (const mensaje of cambio?.value?.messages ?? []) {
+          const leido = mensajeDeTexto(mensaje as never, undefined);
+          if (leido) mensajes.push(leido);
+        }
+      }
+    }
+    return mensajes;
+  }
+  const uno = leerMensajeEntrante(payload);
+  return uno ? [uno] : [];
+}
+
+/** Tipo de evento de la entrega: cabecera `X-Webhook-Event`, campo `type` del lote o formato Meta. */
+export function eventoDeEntrega(cabecera: string | null, payload: unknown): string | null {
+  if (cabecera) return cabecera;
+  const datos = payload as { type?: unknown; object?: unknown } | null;
+  if (typeof datos?.type === "string") return datos.type;
+  if (datos?.object === "whatsapp_business_account") return "whatsapp.message.received";
+  return null;
+}
+
+function mensajeDeTexto(
+  mensaje: { id?: unknown; from?: unknown; type?: unknown; timestamp?: unknown; text?: { body?: unknown } } | undefined,
+  numeroConversacion: unknown,
+): MensajeEntrante | null {
   if (!mensaje || mensaje.type !== "text") return null;
   const texto = typeof mensaje.text?.body === "string" ? mensaje.text.body.trim() : "";
   const from = normalizarNumero(
     typeof mensaje.from === "string" ? mensaje.from
-      : typeof datos?.conversation?.phone_number === "string" ? datos.conversation.phone_number
+      : typeof numeroConversacion === "string" ? numeroConversacion
         : "",
   );
   if (typeof mensaje.id !== "string" || !texto || !from) return null;

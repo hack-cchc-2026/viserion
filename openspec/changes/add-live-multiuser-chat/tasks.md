@@ -44,7 +44,7 @@ Notas para quien implemente:
   La suite completa sigue en verde.
 
   **Evidencia (2026-12-20):** `canales/proveedor.ts` (`entregarConsulta`, `envio_whatsapp` idempotente por clave) y `canales/proveedor.test.ts` (6 pruebas: los seis escenarios, más el flujo con herramientas, donde sin respuesta solo quedan `notificar_usuarios` y `contactar_proveedores`). `/api/reviews` y el chat libre usan `canalProveedorDesdeEntorno()`. `scripts/ensayo-api.ts` no llama a `revisarObra`, así que no necesitó el cambio. Se corrigió además la clave de «ya consultada» en el flujo con herramientas, que nunca coincidía.
-- [ ] 1.3 **P0 · Responsable: persona del equipo (no el agente) · Prerrequisitos: autorización del equipo para usar Kapso y abrir un túnel o desplegar.** Configuración externa.
+- [x] 1.3 **P0 · Responsable: persona del equipo (no el agente) · Prerrequisitos: autorización del equipo para usar Kapso y abrir un túnel o desplegar.** Configuración externa.
   - Crear la cuenta de Kapso (plan gratuito) y activar el número de prueba desde el teléfono de quien hace de Rosa.
   - Completar las variables `KAPSO_*` en `.env`.
   - Exponer la aplicación con un túnel o un despliegue y registrar el *webhook* (`whatsapp.message.received`) apuntando a `/api/webhooks/kapso`.
@@ -53,6 +53,8 @@ Notas para quien implemente:
   **Aceptación:** un mensaje de prueba enviado desde la aplicación llega al teléfono, y una respuesta llega al *webhook*. Anotar en este archivo el resultado y la fecha, sin claves ni números.
 
   **Avance (2026-12-20):** cuenta de Kapso con Sandbox de WhatsApp conectado al celular de Oscar; `KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID` y `KAPSO_PROVEEDOR_ACT_PROV` en `.env`; envío real aceptado por Kapso con `probar:kapso`. Falta: confirmar la recepción en el teléfono, el túnel o despliegue (con autorización), registrar el *webhook*, `KAPSO_WEBHOOK_SECRET` y la regla de 24 h.
+
+  **Evidencia (2026-12-20, producción `https://leadway.donkelab.es`):** Oscar registró el *webhook* de su número (tipo Kapso, `whatsapp.message.received`) apuntando a `/api/webhooks/kapso` y configuró las variables `KAPSO_*` en Coolify. La consulta enviada desde «Revisar ahora» llegó al teléfono y la respuesta escrita desde el teléfono llegó al *webhook* y se procesó. Con el *buffering* del *webhook* activado, la versión desplegada respondía `mensaje_ignorado`, porque solo leía el evento individual. Se resolvió desactivando el *buffering*. Desde `a5d4717` también se leen la entrega agrupada y el formato Meta, pendiente de publicar en un tag. La regla de 24 h no se comprobó por separado: en el Sandbox el envío iniciado por la app llegó.
 
 ## 2. Respuesta del proveedor por WhatsApp
 
@@ -127,12 +129,14 @@ Notas para quien implemente:
 
 ## 4. Actualización del chat interno
 
-- [ ] 4.1 **P0 · Responsable sugerido: Mike · Prerrequisitos: 2.3 o 3.3.** Consulta periódica.
+- [x] 4.1 **P0 · Responsable sugerido: Mike · Prerrequisitos: 2.3 o 3.3.** Consulta periódica.
   - En [use-conversation.ts](../../../packages/app-web/src/hooks/use-conversation.ts), aplicar `refetchInterval` de 3 s cuando haya una consulta a proveedor sin respuesta o una propuesta en espera de conformidad (design.md, decisión 7).
 
   **Aceptación:** prueba unitaria de la función que decide si consultar. Comprobación manual con dos navegadores (Carla y Luis): la aprobación de Carla aparece en la vista de Luis sin recargar.
 
-  **Avance (2026-12-20), sin marcar:** `shouldPollConversation` (`hooks/conversation-polling.ts`) consulta cada 3 s si `awaitingSupplierReply` (campo nuevo, calculado en el servidor), si hay una propuesta en `espera_conformidad` o una tarjeta pendiente. `conversation-polling.test.ts` lo prueba. **Falta** la comprobación manual con dos navegadores.
+  **Avance (2026-12-20):** `shouldPollConversation` (`hooks/conversation-polling.ts`) consulta cada 3 s si `awaitingSupplierReply` (campo nuevo, calculado en el servidor), si hay una propuesta en `espera_conformidad` o una tarjeta pendiente. `conversation-polling.test.ts` lo prueba. **Falta** la comprobación manual con dos navegadores.
+
+  **Evidencia (2026-12-20, producción):** Oscar lo comprobó con sesiones separadas. Carla aprobó y la tarjeta apareció en la vista de Luis sin recargar. Luis confirmó y la confirmación apareció en la vista de los demás, también sin recargar.
 
 ## 5. Respuesta progresiva (opcional)
 
