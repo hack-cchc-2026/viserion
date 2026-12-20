@@ -13,7 +13,8 @@
     "ensayo:sqlite": "node scripts/ensayo-sqlite.ts",
     "ensayo:api": "node --env-file=../../.env scripts/ensayo-api.ts",
     "ensayo:tools:controlado": "node scripts/ensayo-tools.ts",
-    "ensayo:tools:vivo": "node --env-file=../../.env scripts/ensayo-tools.ts --vivo"
+    "ensayo:tools:vivo": "node --env-file=../../.env scripts/ensayo-tools.ts --vivo",
+    "probar:kapso": "node --env-file=../../.env scripts/probar-kapso.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.125",

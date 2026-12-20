@@ -67,3 +67,16 @@ export {
   type OpcionesEjecutorAgente,
   type ResultadoEjecutorAgente,
 } from "./tools/ejecutor.ts";
+export {
+  KAPSO_API_BASE,
+  configuracionKapso,
+  enviarWhatsApp,
+  leerMensajeEntrante,
+  normalizarNumero,
+  numeroDeProveedor,
+  proveedorPorNumero,
+  verificarFirmaKapso,
+  type ConfiguracionKapso,
+  type MensajeEntrante,
+  type ResultadoEnvio,
+} from "./canales/kapso.ts";
