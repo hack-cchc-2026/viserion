@@ -30,3 +30,4 @@ export {
   type ResultadoRegistro,
 } from "./persistencia.ts";
 export { compromisoVigente, decidirLlegada, esMismoMensaje, type Llegada } from "./vigencia.ts";
+export { ErrorEntregas, entregasDelCompromiso, type Entrega } from "./entregas.ts";
