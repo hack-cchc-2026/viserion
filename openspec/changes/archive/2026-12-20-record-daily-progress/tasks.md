@@ -1,8 +1,0 @@
-# Tasks
-
-## 1. Avance P0
-
-- [x] 1.1 Nico (S7), con S0, validar y guardar el parte por bloque. Probar rol incorrecto, asignación ajena y reenvío sin duplicar. **Evidencia:** [progress.ts](../../../packages/db/src/s7/progress.ts), [progress/route.ts](../../../packages/app-web/src/app/api/progress/route.ts), [progress.schemas.test.ts](../../../packages/app-web/src/lib/contracts/progress.schemas.test.ts) y [progress.test.mjs](../../../packages/db/src/s7/progress.test.mjs).
-- [x] 1.2 Nico (S7), con 1.1 y S1, mostrar en P-MOL 65 % real frente a 70 % previsto, −10 m y saldo sin alterar plan ni stock (HU-11). **Evidencia:** [progress.test.mjs](../../../packages/db/src/s7/progress.test.mjs) (`HU-11: P-MOL pasa a 65 %, desviación -10 m y saldos 10/70 sin duplicar el reenvío`).
-- [x] 1.3 Nico (S7), con chat y S5, verificar HU-12 al vencer el plazo, repetir la revisión y probar pausa. **Evidencia:** `reviewDailyProgressDeadline` en [progress.ts](../../../packages/db/src/s7/progress.ts), conectado en [reviews/route.ts](../../../packages/app-web/src/app/api/reviews/route.ts) y probado en [progress.test.mjs](../../../packages/db/src/s7/progress.test.mjs) (aviso único deduplicado tras 18:00 para terreno, avance desconocido conservado en `null`, silencio ante cero explícito y bloqueo en pausa `RN18`).
-- [x] 1.4 Nico (reasignada desde Vichi), tras 1.1–1.3, contrastar parte ausente y cero explícito y guardar resultados de la demo. **Evidencia:** tabla de contraste esperado vs. observado en [evidencia-demo-s7.md](evidencia-demo-s7.md) respaldada por [progress.test.mjs](../../../packages/db/src/s7/progress.test.mjs) (`HU-11` y `HU-12`) y [progress.schemas.test.ts](../../../packages/app-web/src/lib/contracts/progress.schemas.test.ts).

@@ -73,28 +73,44 @@ test("HU-11: P-MOL pasa a 65 %, desviación -10 m y saldos 10/70 sin duplicar el
     assert.deepEqual({
       total: summary.totalQuantity,
       progress: summary.progress,
+      plannedToDate: summary.plannedToDate,
+      plannedProgress: summary.plannedProgress,
       deviation: summary.deviation,
       executed: summary.executedQuantity,
       todayPlanned: summary.dailyPlannedQuantity,
       todayExecuted: summary.dailyExecutedQuantity,
       todayRemaining: summary.dailyRemainingQuantity,
       totalRemaining: summary.remainingTotalQuantity,
+      expectedConsumptionRemaining: summary.expectedConsumptionRemaining,
       lastReportDate: summary.lastReportDate,
     }, {
       total: 200,
       progress: 65,
+      plannedToDate: 140,
+      plannedProgress: 70,
       deviation: -10,
       executed: 130,
       todayPlanned: 40,
       todayExecuted: 30,
       todayRemaining: 10,
       totalRemaining: 70,
+      expectedConsumptionRemaining: 70,
       lastReportDate: "2026-12-14",
     });
     assert.equal(await client.dailyProgressReport.count({ where: { workId: CASO_CERO_WORK_ID } }), 2);
     assert.equal(await client.dailyProgressEntry.count({ where: { workId: CASO_CERO_WORK_ID } }), 2);
-    const events = await client.auditEventRecord.count({ where: { workId: CASO_CERO_WORK_ID, action: "registrar_parte_diario", workItemId: "P-MOL" } });
-    assert.equal(events, 2);
+    const auditEvents = await client.auditEventRecord.findMany({
+      where: { workId: CASO_CERO_WORK_ID, action: "registrar_parte_diario", workItemId: "P-MOL" },
+    });
+    assert.equal(auditEvents.length, 2);
+    for (const evt of auditEvents) {
+      assert.equal(evt.category, "control");
+      const ev = JSON.parse(evt.evidenceJson);
+      assert.equal(ev.workId, CASO_CERO_WORK_ID);
+      assert.equal(ev.reportedBy, "ACT-TERRENO");
+      assert.equal(ev.verificationStatus, "verificado");
+      assert.ok(ev.observedAt && ev.receivedAt && ev.sourceRecordId);
+    }
 
     const current = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
     assert.equal(JSON.stringify(current.plan), planBefore);
@@ -153,12 +169,17 @@ test("HU-12: recuerda una sola vez tras el cierre sin parte, conserva avance des
     assert.equal(early.outcome, "antes_del_plazo");
     assert.equal(await client.internalNotice.count({ where: { kind: "recordatorio_parte_diario" } }), 0);
 
-    // En pausa tras el plazo: no envía recordatorio (RN18).
+    // En pausa tras el plazo: no envía recordatorio y registra bloqueo en auditoría (RN18).
     await client.work.update({ where: { workId: CASO_CERO_WORK_ID }, data: { agentPaused: true } });
     const paused = await reviewDailyProgressDeadline({ workId: CASO_CERO_WORK_ID, now: afterDeadline, db: client });
     assert.equal(paused.ok, true);
     assert.equal(paused.outcome, "en_pausa");
     assert.equal(await client.internalNotice.count({ where: { kind: "recordatorio_parte_diario" } }), 0);
+    const pauseAudit = await client.auditEventRecord.findFirst({
+      where: { workId: CASO_CERO_WORK_ID, action: "recordatorio_parte_bloqueado_pausa" },
+    });
+    assert.ok(pauseAudit, "debe registrar el bloqueo por pausa en AuditEventRecord");
+    assert.equal(pauseAudit.category, "control");
     await client.work.update({ where: { workId: CASO_CERO_WORK_ID }, data: { agentPaused: false } });
 
     // Dos revisiones tras las 18:00 sin parte: un solo recordatorio para Carla y avance sigue desconocido (null).

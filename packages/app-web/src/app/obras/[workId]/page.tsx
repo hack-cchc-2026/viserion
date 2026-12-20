@@ -100,11 +100,16 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
                         {item.readiness === "verde" ? "Cubierta" : item.readiness === "amarillo" ? "En riesgo" : item.readiness === "por_verificar" ? "Por verificar" : "Con faltante"}
                       </span>
                     </div>
-                    <p className="mt-4 text-sm">{item.progress === null ? "Avance: dato pendiente" : `Avance: ${item.progress}%`}</p>
+                    <p className="mt-4 text-sm">
+                      {item.progress === null
+                        ? "Avance: dato pendiente"
+                        : `Avance: ${item.progress}% real${progress?.plannedProgress !== null && progress?.plannedProgress !== undefined ? ` frente a ${progress.plannedProgress}% previsto` : ""}${progress?.executedQuantity !== null && progress?.executedQuantity !== undefined ? ` (${progress.executedQuantity} ${unit} ejecutados)` : ""}`}
+                    </p>
                     {progress?.dailyPlannedQuantity ? (
                       <div className="mt-1 space-y-1 text-sm text-texto/75">
                         <p>Plan del día: {progress.dailyPlannedQuantity} {unit}; ejecutado: {progress.dailyExecutedQuantity === null ? "dato pendiente" : `${progress.dailyExecutedQuantity} ${unit}`}</p>
                         <p>Saldo del día: {progress.dailyRemainingQuantity === null ? "dato pendiente" : `${progress.dailyRemainingQuantity} ${unit}`}; saldo total: {progress.remainingTotalQuantity === null ? "dato pendiente" : `${progress.remainingTotalQuantity} ${unit}`}</p>
+                        {progress.expectedConsumptionRemaining !== null && <p>Consumo previsto restante: {progress.expectedConsumptionRemaining} {unit}</p>}
                         {item.deviation !== null && <p>Desviación acumulada: {item.deviation} {unit}</p>}
                       </div>
                     ) : null}
