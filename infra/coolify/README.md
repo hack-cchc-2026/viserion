@@ -52,9 +52,11 @@ La base SQLite vive en el volumen `/data` y no cambia al volver atrás. Si una v
 | Dominio | `https://leadway.donkelab.es` |
 | Puerto | 4820 |
 | Almacenamiento persistente | Volumen montado en `/data` |
-| Variables | `ANTHROPIC_API_KEY` (la `DATABASE_URL` ya viene en la imagen) |
+| Variables | `ANTHROPIC_API_KEY`. La imagen define `DATABASE_URL` y `LEADWAY_SEED_DEMO=1`. Configura `LEADWAY_SEED_DEMO=0` para desactivar la carga de datos de prueba. |
 | Health check | `GET /api/health` |
 | Despliegue automático | Desactivado: lo dispara el vigilante |
+
+Al arrancar, el contenedor aplica el esquema SQLite y carga P-TAB con sus seis cuentas sintéticas antes de iniciar Next. Si P-TAB ya existe, conserva los datos de la obra y completa las cuentas que falten.
 
 ## Instalar el vigilante en la VPS
 

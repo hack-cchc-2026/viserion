@@ -28,7 +28,7 @@ RUN cp /repo/node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines/s
 # Imagen final: servidor standalone de Next + migrador.
 FROM node:24-slim AS web
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=4820 HOSTNAME=0.0.0.0 \
-    DATABASE_URL=file:/data/reagenda.db
+    DATABASE_URL=file:/data/reagenda.db LEADWAY_SEED_DEMO=1
 # curl: lo usa el health check de Coolify.
 RUN apt-get update && apt-get install -y --no-install-recommends openssl curl && rm -rf /var/lib/apt/lists/* \
  && mkdir -p /data && chown node:node /data

@@ -1,6 +1,6 @@
 # Mocks y contratos v1.1 · Caso cero (`P-TAB`)
 
-Borrador de entregable **Plan 1.2** (`coordinate-material-shortage` tarea `1.2`, fase 1 `P-TAB`) para validar con Seba (`S1`/`S5`), Oscar (`S3`) y Mike (`S4`/UI).
+Entregable del **Plan 1.2** para `P-TAB` (`coordinate-material-shortage`, tarea `1.2`, fase 1).
 
 ## Archivos incluidos
 
@@ -30,7 +30,7 @@ import {
 } from "@/lib/contracts/v1.1.schemas";
 ```
 
-## Notas para validar en equipo
+## Notas de integración
 
 - `TB1`–`TB4` corresponden a `A1`, `A2`, `B1`, `B2` de `docs/DEFINICION-FUNCIONAL.md §10` (incluido como `aliasId`).
 - `requirementId` y `specialty` en `plan` y `requirements` separan las asignaciones de planchas (`REQ-PTAB-PLANCHAS`) de la estructura alternativa con perfiles (`REQ-PTAB-PERFILES`).
