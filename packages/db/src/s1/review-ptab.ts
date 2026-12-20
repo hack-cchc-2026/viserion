@@ -54,7 +54,11 @@ export const reviewPtabDispatch = async (workId: string, db: PrismaClient = pris
         proposalId: null, revision: work.revision, category: "aviso",
         actorId: "AGENTE", role: "agent", action: "avisar_despacho_sin_confirmar",
         summary: body, reason: null, occurredAt: work.simulatedNow,
-        evidenceJson: JSON.stringify({ source: work.source, sourceRecordId: work.sourceRecordId, revision: work.revision }),
+        evidenceJson: JSON.stringify({
+          workId, revision: work.revision, source: work.source, sourceRecordId: work.sourceRecordId,
+          observedAt: work.observedAt, receivedAt: work.receivedAt, reportedBy: work.reportedBy,
+          verificationStatus: work.verificationStatus, validUntil: work.validUntil,
+        }),
         resultingPlanVersion: work.planVersion,
       },
       update: {},

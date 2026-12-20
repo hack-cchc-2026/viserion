@@ -560,6 +560,7 @@ export const auditLogResponseSchema = z.object({
           "decision",
           "plan",
           "control",
+          "aviso",
         ]),
         actorId: z.string().min(1),
         role: z.union([canonicalRoleSchema, z.literal("agent")]),

@@ -389,7 +389,8 @@ export interface AuditEvent {
     | "propuesta"
     | "decision"
     | "plan"
-    | "control";
+    | "control"
+    | "aviso";
   actorId: string;
   role: CanonicalRole | "agent";
   action: string;

@@ -13,6 +13,7 @@ const categoryLabels: Record<AuditEvent["category"], string> = {
   decision: "Decisión",
   plan: "Plan",
   control: "Control",
+  aviso: "Aviso",
 };
 
 const pauseActions = new Set(["pausar_agente", "reanudar_agente"]);
