@@ -4,13 +4,13 @@ import { dailyProgressRequestSchema, dailyProgressResponseSchema } from "./progr
 
 test("la API S7 valida un parte y su respuesta con avance calculado", () => {
   const request = dailyProgressRequestSchema.safeParse({
-    reportDate: "2026-12-14",
+    reportDate: "2026-12-20",
     lines: [{ assignmentId: "MOL1", executedQuantity: 30, laborHours: 5 }],
   });
   assert.equal(request.success, true);
 
   const response = dailyProgressResponseSchema.safeParse({
-    reportId: "PARTE-OBRA-CASO-CERO-2026-12-14",
+    reportId: "PARTE-OBRA-CASO-CERO-2026-12-20",
     summaries: [{
       workItemId: "P-MOL",
       totalQuantity: 200,
@@ -25,7 +25,7 @@ test("la API S7 valida un parte y su respuesta con avance calculado", () => {
       dailyExecutedQuantity: 30,
       dailyRemainingQuantity: 10,
       reportedForDate: true,
-      lastReportDate: "2026-12-14",
+      lastReportDate: "2026-12-20",
     }],
   });
   assert.equal(response.success, true);
@@ -33,10 +33,10 @@ test("la API S7 valida un parte y su respuesta con avance calculado", () => {
 
 test("la API S7 rechaza cantidades y horas negativas, partes vacíos y fechas mal formadas", () => {
   const invalidParts = [
-    { reportDate: "2026-12-14", lines: [] },
+    { reportDate: "2026-12-20", lines: [] },
     { reportDate: "14-12-2026", lines: [{ assignmentId: "MOL1", executedQuantity: 30, laborHours: 5 }] },
-    { reportDate: "2026-12-14", lines: [{ assignmentId: "MOL1", executedQuantity: -1, laborHours: 5 }] },
-    { reportDate: "2026-12-14", lines: [{ assignmentId: "MOL1", executedQuantity: 30, laborHours: -1 }] },
+    { reportDate: "2026-12-20", lines: [{ assignmentId: "MOL1", executedQuantity: -1, laborHours: 5 }] },
+    { reportDate: "2026-12-20", lines: [{ assignmentId: "MOL1", executedQuantity: 30, laborHours: -1 }] },
   ];
   for (const input of invalidParts) assert.equal(dailyProgressRequestSchema.safeParse(input).success, false);
 });

@@ -41,7 +41,7 @@ El sistema SHALL conservar el mensaje original y aceptar, mediante la herramient
 
 #### Scenario: Hora informada
 
-- **WHEN** Rosa escribe «70 el miércoles 16 y 50 el viernes 18 a las 13:00»
+- **WHEN** Rosa escribe «70 el miércoles 23 y 50 el lunes 28 a las 13:00»
 - **THEN** se conserva el texto y se entregan a S1 dos tramos con la hora del primero desconocida y la del segundo a las 13:00.
 
 #### Scenario: Dato ausente del mensaje

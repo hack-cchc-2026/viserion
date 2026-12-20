@@ -48,7 +48,7 @@ function shortageNotification(pending: boolean): InboxNotification {
     actorName: "Leadway",
     pending,
     evidence: [
-      { label: "Respuesta de " + supplier.personaName, value: "70 el miércoles 16 y 50 el lunes 21" },
+      { label: "Respuesta de " + supplier.personaName, value: "70 el miércoles 23 y 50 el martes 29" },
       ...shortBlocks.map((item) => ({
         label: `Bloque ${item.aliasId ?? item.assignmentId}`,
         value: `${item.coveredByStock + item.coveredByProjection} de ${item.requiredQuantity} ${unit}s`,
@@ -100,7 +100,7 @@ const followUps: InboxNotification[] = [
     status: "unknown",
     title: "Falta el parte diario de P-MOL",
     summary: "Sin parte, el avance de hoy queda desconocido, nunca en cero.",
-    occurredAt: `2026-12-13T18:30:00${SCENARIO_OFFSET}`,
+    occurredAt: `2026-12-22T18:30:00${SCENARIO_OFFSET}`,
     actorName: "Leadway",
     pending: true,
     evidence: [{ label: "Límite del parte", value: worksite.control.dailyReportDeadline }],

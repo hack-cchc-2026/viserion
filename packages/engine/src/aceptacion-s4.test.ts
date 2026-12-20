@@ -42,7 +42,7 @@ function obraInicial(): WorksiteSnapshot {
   return o;
 }
 
-const cmd = (eventId: string, minuto: number, reason: string) => ({ eventId, occurredAt: `2026-12-14T08:${String(minuto).padStart(2, "0")}:00-03:00`, reason });
+const cmd = (eventId: string, minuto: number, reason: string) => ({ eventId, occurredAt: `2026-12-20T08:${String(minuto).padStart(2, "0")}:00-03:00`, reason });
 
 function hastaCorreccion() {
   const obra = obraInicial();
@@ -95,7 +95,7 @@ test("guion completo: corrección, piso 6, aprobación en espera y versión 2 so
 test("vínculo con S3: si Rosa confirma todo después de la propuesta, aprobar queda bloqueado", () => {
   const obra = obraInicial();
   const propuesta = proposeAlternative(obra, evaluacionInicial, "PROP-PTAB-01")!;
-  // El compromiso vigente cambia (Rosa: «las 120 llegan el miércoles 16»): S0 sube la revisión y S1 recalcula.
+  // El compromiso vigente cambia (Rosa: «las 120 llegan el miércoles 23»): S0 sube la revisión y S1 recalcula.
   const obraNueva = { ...obra, revision: obra.revision + 1 };
   const r = reviewProposal(obraNueva, recalculoS1(obraNueva.revision, false), propuesta, carla, { action: "aprobar", ...cmd("DEC-02", 22, "Apruebo.") });
   assert.equal(r.ok, false);

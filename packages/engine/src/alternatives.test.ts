@@ -75,7 +75,7 @@ test("espera el reparto de terreno ante demanda simultánea sin proponer frente"
     ...evaluation,
     concurrentDemands: [{
       requirementId: "REQ-PTAB-PLANCHAS", materialId: "MAT-PLANCHA-YC", unit: "plancha",
-      date: "2026-12-18", startTime: "08:00", assignmentIds: ["TB3", "TB4"],
+      date: "2026-12-28", startTime: "08:00", assignmentIds: ["TB3", "TB4"],
       requiredQuantity: 50, availableQuantity: 30, shortageQuantity: 20,
       allocationStatus: "pendiente_terreno",
     }],

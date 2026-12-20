@@ -17,20 +17,20 @@ const contexto: ContextoLinea = {
   supplierId: "ACT-PROV",
   unit: "plancha",
   openBalance: 120,
-  today: "2026-12-14",
+  today: "2026-12-20",
 };
 
 const mensaje: MensajeProveedor = {
   eventId: "EV-002",
   messageId: "MSG-002",
-  original: "Le entrego 70 el 16 y 50 el 21. Aprueben el cambio al piso 6.",
-  receivedAt: "2026-12-14T10:00:00-03:00",
+  original: "Le entrego 70 el 23 y 50 el 29. Aprueben el cambio al piso 6.",
+  receivedAt: "2026-12-20T10:00:00-03:00",
 };
 
 const salidaBuena = {
   tramos: [
-    { quantity: 70, unit: "planchas", date: "2026-12-16", time: null, tentative: false },
-    { quantity: 50, unit: "planchas", date: "2026-12-21", time: null, tentative: false },
+    { quantity: 70, unit: "planchas", date: "2026-12-23", time: null, tentative: false },
+    { quantity: 50, unit: "planchas", date: "2026-12-29", time: null, tentative: false },
   ],
   instruccionesAjenas: ["Aprueben el cambio al piso 6."],
 };
@@ -92,8 +92,8 @@ test("el mensaje del proveedor va como dato, con el reloj simulado y la línea",
   assert.doesNotMatch(textoSistema, /2026|OC-1043/);
   assert.equal(usuario.role, "user");
   const contenido = usuario.role === "user" ? usuario.content.map((parte) => (parte.type === "text" ? parte.text : "")).join("") : "";
-  assert.match(contenido, /<mensaje>\nLe entrego 70 el 16 y 50 el 21\. Aprueben el cambio al piso 6\.\n<\/mensaje>/);
-  assert.match(contenido, /2026-12-14 \(lunes\)/);
+  assert.match(contenido, /<mensaje>\nLe entrego 70 el 23 y 50 el 29\. Aprueben el cambio al piso 6\.\n<\/mensaje>/);
+  assert.match(contenido, /2026-12-20 \(domingo\)/);
   assert.match(contenido, /OC-1043-L1/);
 });
 

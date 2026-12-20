@@ -40,7 +40,7 @@ test("HU-5: una consulta a Rosa con línea, material, cantidad y fecha requerida
       materialId: "MAT-PLANCHA-YC",
       quantity: 120,
       unit: "plancha",
-      requiredDate: "2026-12-17",
+      requiredDate: "2026-12-24",
       requiredTime: "08:00",
       supplierId: "ACT-PROV",
       workItemId: "P-TAB",
@@ -50,7 +50,7 @@ test("HU-5: una consulta a Rosa con línea, material, cantidad y fecha requerida
   assert.match(d.mensaje.texto, /^Hola Rosa, de la OC-1043 \(línea OC-1043-L1\)/);
   assert.match(d.mensaje.texto, /despacho de 120 planchas de yeso-cartón\./);
   assert.doesNotMatch(d.mensaje.texto, /planchas de planchas/);
-  assert.match(d.mensaje.texto, /jueves 17 de diciembre a las 08:00/);
+  assert.match(d.mensaje.texto, /jueves 24 de diciembre a las 08:00/);
 });
 
 test("el evento del registro nombra la partida y usa la categoría «consulta» (RN1)", () => {
@@ -61,7 +61,7 @@ test("el evento del registro nombra la partida y usa la categoría «consulta» 
   assert.equal(d.evento.workItemId, "P-TAB");
   assert.equal(d.evento.role, "agent");
   assert.equal(d.evento.revision, 1);
-  assert.equal(d.evento.occurredAt, "2026-12-14T08:00:00-03:00");
+  assert.equal(d.evento.occurredAt, "2026-12-20T08:00:00-03:00");
   assert.equal(d.evento.resultingPlanVersion, 1);
 });
 

@@ -77,7 +77,7 @@ test("Diego responde con su sesión; Marta ve una sola llegada válida y el stoc
   const { client, cleanup } = createTempDb();
   try {
     const { diego, marta } = await loadActors(client);
-    const text = "P-PIN: 80 litros de pintura el 2026-12-16 a las 08:00";
+    const text = "P-PIN: 80 litros de pintura el 2026-12-22 a las 08:00";
     const first = await saveMessage({ actor: diego!, text, db: client });
     const repeated = await saveMessage({ actor: diego!, text, db: client });
     assert.equal(first.ok, true);
@@ -106,7 +106,7 @@ test("aviso incompleto pide la hora y no comunica una recepción a Marta", async
   const { client, cleanup } = createTempDb();
   try {
     const { diego, marta } = await loadActors(client);
-    const result = await saveMessage({ actor: diego!, text: "P-PIN: 80 litros de pintura el 2026-12-16", db: client });
+    const result = await saveMessage({ actor: diego!, text: "P-PIN: 80 litros de pintura el 2026-12-22", db: client });
     assert.equal(result.ok, true);
     assert.equal(await client.internalNotice.count({ where: { kind: "aviso_recepcion_confirmado" } }), 0);
     const clarification = await client.auditEventRecord.findFirst({ where: { action: "solicitar_aclaracion_interna" } });
@@ -124,7 +124,7 @@ test("la pausa bloquea el mensaje y su posible aviso", async () => {
   try {
     const { diego } = await loadActors(client);
     await client.work.update({ where: { workId: CASO_CERO_WORK_ID }, data: { agentPaused: true } });
-    const result = await saveMessage({ actor: diego!, text: "P-PIN: 80 litros de pintura el 2026-12-16 a las 08:00", db: client });
+    const result = await saveMessage({ actor: diego!, text: "P-PIN: 80 litros de pintura el 2026-12-22 a las 08:00", db: client });
     assert.deepEqual(result, { ok: false, status: 423, error: "El agente está en pausa; el chat está bloqueado." });
     assert.equal(await client.auditEventRecord.count({ where: { action: "mensaje_chat" } }), 0);
     assert.equal(await client.internalNotice.count(), 0);

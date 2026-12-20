@@ -101,6 +101,8 @@ test("Plan 1.3 positivo: carga CSV sintético de P-TAB como versión 1 y reconst
     const persisted = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
     assert.ok(persisted);
     assert.equal(persisted.planVersion, 1);
+    assert.equal(persisted.simulatedNow, "2026-12-20T08:00:00-03:00");
+    assert.ok(persisted.plan.every(({ date }) => date > persisted.simulatedNow.slice(0, 10)));
     assert.equal(persisted.plan.map((a) => a.assignmentId).join(","), "MOL0,MOL1,PIN1,TB1,TB2,TB3,TB4,CER1");
     assert.equal(persisted.inventory.find((i) => i.materialId === "MAT-PLANCHA-YC")?.onHand, 0);
     assert.equal(persisted.inventory.find((i) => i.materialId === "MAT-PERFIL-MET")?.onHand, 380);
@@ -145,8 +147,8 @@ test("S0 → S1: las cuatro partidas cargadas se evalúan sin convertir promesas
       obra: snapshot,
       entregasPorRequerimiento: {
         "REQ-PTAB-PLANCHAS": [
-          { disponibleDesde: "2026-12-17T00:00", cantidad: 70 },
-          { disponibleDesde: "2026-12-22T00:00", cantidad: 50 },
+          { disponibleDesde: "2026-12-24T00:00", cantidad: 70 },
+          { disponibleDesde: "2026-12-30T00:00", cantidad: 50 },
         ],
       },
     });
@@ -208,7 +210,7 @@ const paintNotice = {
   revision: 1,
   recipientId: "ACT-BODEGA",
   recipientRole: "warehouse",
-  body: "Diego confirma 80 litros de pintura para el 16 de diciembre.",
+  body: "Diego confirma 80 litros de pintura para el 22 de diciembre.",
 };
 const paintReceipt = {
   workId: CASO_CERO_WORK_ID,
@@ -216,7 +218,7 @@ const paintReceipt = {
   materialId: "MAT-PINTURA",
   unit: "litro",
   quantity: 25,
-  date: "2026-12-16",
+  date: "2026-12-22",
   time: "08:00",
   lineId: null,
   noticeId: paintNotice.noticeId,
@@ -319,7 +321,7 @@ test("Plan 1.3: una carga posterior como v1 conserva la línea base original de 
     const originalState = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
     const laterSnapshot = structuredClone(original);
     laterSnapshot.revision = 2;
-    laterSnapshot.simulatedNow = "2026-12-15T09:00:00-03:00";
+    laterSnapshot.simulatedNow = "2026-12-21T09:00:00-03:00";
     const changedInventory = laterSnapshot.inventory[0];
     changedInventory.onHand = 12;
 
@@ -354,7 +356,7 @@ test("Plan 1.3: el reinicio de P-TAB recupera la línea base si una carga previa
     const originalState = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
 
     const overwritten = structuredClone(original);
-    overwritten.simulatedNow = "2026-12-15T09:00:00-03:00";
+    overwritten.simulatedNow = "2026-12-21T09:00:00-03:00";
     overwritten.inventory[0].onHand = 12;
     await client.worksiteBaseline.update({
       where: { workId: CASO_CERO_WORK_ID },
@@ -453,7 +455,7 @@ test("Plan 1.3 + add-demo-role-login 1.1: reinicio por admin restaura v1 y prese
         lineId: "OC-1043-L1",
         materialId: "MAT-PLANCHA-YC",
         supplierId: "ACT-PROV",
-        original: "70 el miércoles 16 y 50 el lunes 21",
+        original: "70 el miércoles 23 y 50 el martes 29",
         tranchesJson: "[]",
         status: "confirmado",
         evidenceJson: "{}",

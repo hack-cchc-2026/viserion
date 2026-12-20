@@ -60,7 +60,7 @@ El sistema SHALL permitir al administrador de obra restablecer la obra sintétic
 #### Scenario: Restablecimiento al punto de partida
 
 - **WHEN** el administrador de obra ejecuta el reinicio tras haber registrado compromisos, propuestas o versiones posteriores del plan
-- **THEN** se restaura la versión 1 en la fecha simulada inicial (`2026-12-14 08:00`) con los datos base validados y sin compromisos, propuestas, reservas ni versiones posteriores.
+- **THEN** se restaura la versión 1 en la fecha simulada inicial (`2026-12-20 08:00` en la demo del caso cero) con los datos base validados y sin compromisos, propuestas, reservas ni versiones posteriores.
 
 #### Scenario: Reinicio sin permiso
 

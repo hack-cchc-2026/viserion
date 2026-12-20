@@ -70,7 +70,7 @@ export function claveConsulta(workId: string, lineId: string, revision: number):
   return `consulta:${workId}:${lineId}:r${revision}`;
 }
 
-// «jueves 17 y viernes 18»: días del plan que usan el material de la línea.
+// «jueves 24 y lunes 28»: días del plan que usan el material de la línea.
 function diasDeUso(obra: WorksiteSnapshot, linea: PurchaseOrderLine): string {
   const requerimientos = new Set(linea.allocations.map((a) => a.requirementId));
   const dias = [...new Set(obra.plan.filter((p) => requerimientos.has(p.requirementId)).map((p) => p.date))].sort();

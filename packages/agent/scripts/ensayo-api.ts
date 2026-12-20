@@ -60,7 +60,7 @@ try {
       console.log(`Rosa (${hora}): «${texto}»\n  → duplicado (detectado antes de llamar al modelo)\n`);
       return "duplicado";
     }
-    const r = await s3.interpretarRespuesta(cliente, { eventId: `EVT-${id}`, messageId: `MSG-${id}`, original: texto, receivedAt: `2026-12-14T${hora}:00-03:00` }, contexto);
+    const r = await s3.interpretarRespuesta(cliente, { eventId: `EVT-${id}`, messageId: `MSG-${id}`, original: texto, receivedAt: `2026-12-20T${hora}:00-03:00` }, contexto);
     const decision = s3.decidirLlegada(s3.compromisoVigente(recibidos), r.compromiso, recibidos).decision;
     if (decision !== "duplicado" && decision !== "desfasado") await s3.guardarCompromiso(db, r.compromiso);
     const tramos = r.compromiso.tranches.map((t) => `${t.quantity} el ${t.date}${t.time ? ` ${t.time}` : ""}`).join(" + ");
@@ -69,10 +69,10 @@ try {
   };
 
   const resultados = [
-    await recibir("ROSA-1", "08:15", "Hola! De la OC-1043 alcanzo a mandarles 70 planchas el miércoles 16 y las 50 restantes el lunes 21."),
-    await recibir("ROSA-2", "09:40", "Corrijo lo anterior: conseguí stock, las 120 planchas llegan juntas el miércoles 16 a las 10 de la mañana."),
+    await recibir("ROSA-1", "08:15", "Hola! De la OC-1043 alcanzo a mandarles 70 planchas el miércoles 23 y las 50 restantes el martes 29."),
+    await recibir("ROSA-2", "09:40", "Corrijo lo anterior: conseguí stock, las 120 planchas llegan juntas el miércoles 23 a las 10 de la mañana."),
     await recibir("ROSA-3", "10:05", "Oye, puede que se atrase un poco, no sé si alcanzo el miércoles, te confirmo."),
-    await recibir("ROSA-1", "10:30", "Hola! De la OC-1043 alcanzo a mandarles 70 planchas el miércoles 16 y las 50 restantes el lunes 21."),
+    await recibir("ROSA-1", "10:30", "Hola! De la OC-1043 alcanzo a mandarles 70 planchas el miércoles 23 y las 50 restantes el martes 29."),
   ];
 
   const vigente = s3.compromisoVigente(await s3.compromisosDeLinea(db, obra.workId, contexto.lineId))!;

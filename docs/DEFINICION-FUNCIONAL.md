@@ -243,7 +243,7 @@ flowchart TD
 | **Objetivo** | Saber, por cada partida próxima, si cada asignación tendrá material al empezar su bloque. |
 | **Actor principal** | Agente |
 | **Actores secundarios** | Administrador y jefe de terreno (leen el tablero) |
-| **Evento que lo activa** | La revisión manual de la obra de la sesión desde «Revisar Partidas» en el encabezado del tablero o desde «Revisar ahora» en chat y Administración. También activan la vigilancia los datos nuevos, el tick global a las 07:00 `America/Santiago` y «Analizar todas las obras» desde una cuenta de administración con permiso global. Los dos disparadores globales se rigen por [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md). |
+| **Evento que lo activa** | La revisión manual de la obra de la sesión desde «Revisar Partidas» en el bloque de acciones de la obra o desde «Revisar ahora» en chat y Administración. También activan la vigilancia los datos nuevos, el tick global a las 07:00 `America/Santiago` y «Analizar todas las obras» desde una cuenta de administración con permiso global. Los dos disparadores globales se rigen por [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md). |
 | **Información requerida** | Versión de obra vigente de F1 y avance de F5 |
 | **Acciones autónomas** | Calcular cobertura por bloque, clasificar la partida, abrir una restricción con su tipo |
 | **Decisión humana** | Ninguna. Solo lectura |
@@ -617,6 +617,8 @@ El scheduler de [`daily-preventive-analysis`](../openspec/specs/daily-preventive
 **Reparto en la presentación:** Vichi presenta, Mike opera, Nico controla el tiempo y reinicia los datos. La presentación dura 5 minutos, sin contar las preguntas del jurado (dato oficial registrado el 19 de diciembre de 2026; las bases v4 no lo fijan, ver la [ficha de bases](investigacion/01-bases-y-estrategia.md)).
 
 ### 10.1 Caso cero: el caso del pitch
+
+**Calendario de la demo ejecutable.** La carga parte el domingo 20 de diciembre de 2026 a las 08:00, hora de Santiago. Rosa promete 70 planchas el miércoles 23 y 50 el martes 29. P-TAB conserva sus cuatro bloques: TB1 y TB2 el jueves 24, TB3 y TB4 el lunes 28. La proyección deja 50 planchas faltantes el 28 y permite proponer la estructura del piso 6 para los dos bloques afectados. P-MOL se programa el 21 y el 22, P-PIN el 22 y P-CER el 30. Las tablas del guion original sirven como referencia de cantidades y secuencia. El [calendario del seed y los mocks](../packages/db/src/contracts/mocks/caso-cero-ptab/README.md) fija las fechas ejecutables.
 
 **Para qué.** Es la versión más simple del flujo de §10 y la que se narra en los 5 minutos de la presentación. Tiene un solo problema: las planchas de P-TAB. No muestra tablero, P-CER, P-PIN ni P-MOL; la demo completa de §10 queda para el recorrido largo. El prototipo es [reagenda-caso-cero.html](../prototypes/reagenda-caso-cero.html).
 
@@ -1076,6 +1078,7 @@ Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). 
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-20 | Se actualiza el calendario sintético del caso cero de `coordinate-material-shortage`. El seed y los ejemplos arrancan el 20 de diciembre y mantienen el cálculo de cobertura y la doble conformidad (§10.1). |
 | 2026-12-20 | Se archiva [`run-daily-analysis-on-demand`](../openspec/changes/archive/2026-12-20-run-daily-analysis-on-demand/tasks.md) con las cinco tareas completas y la evidencia de SQLite y Playwright. El disparador de Administración queda registrado en [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) (§14). |
 | 2026-12-20 | Se sincroniza `run-daily-analysis-on-demand` en [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md). La especificación vigente registra el disparador global de Administración, el permiso explícito y la respuesta del panel. El cambio sigue abierto (§6, §7 y §14). |
 | 2026-12-20 | Se implementa `run-daily-analysis-on-demand` con permiso de cuenta y origen, lote compartido y resumen global en Administración. Se verifican la API y los efectos en SQLite sintético. Playwright verifica el panel en celular y escritorio (§14). |

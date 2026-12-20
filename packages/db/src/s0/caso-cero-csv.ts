@@ -26,7 +26,7 @@ export const DEFAULT_CASO_CERO_CSV_DIR = path.resolve(
 
 export const CASO_CERO_WORK_ID = "OBRA-CASO-CERO";
 export const CASO_CERO_WORK_NAME = "Edificio Caso Cero (sintético)";
-export const CASO_CERO_SIMULATED_NOW = "2026-12-14T08:00:00-03:00";
+export const CASO_CERO_SIMULATED_NOW = "2026-12-20T08:00:00-03:00";
 
 function parseCsvRows(csvContent: string): Array<Record<string, string>> {
   const lines = csvContent

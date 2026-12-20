@@ -52,7 +52,7 @@ export const firstProposal: AlternativeProposal = {
           reasons: [
             "Misma especialidad de la cuadrilla TB (estructura metálica de tabiques, sin sustituir materiales).",
             "Perfiles metálicos libres en bodega por guía GD-5521.",
-            "El plan no registra restricciones para el piso 4 el viernes 18.",
+            "El plan no registra restricciones para el piso 4 el lunes 28.",
           ],
         }
       : alternative,

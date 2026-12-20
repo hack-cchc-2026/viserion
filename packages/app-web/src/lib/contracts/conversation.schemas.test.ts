@@ -5,7 +5,7 @@ import { conformityRequestEntrySchema, conversationEntrySchema } from "./convers
 
 const valida = {
   entryId: "ENT-AV-CONF-OBRA-CASO-CERO-PROP-P-TAB-R2",
-  occurredAt: "2026-12-14T08:18:00-03:00",
+  occurredAt: "2026-12-20T08:18:00-03:00",
   kind: "conformity_request",
   text: "Luis, terreno aprobó mover tu cuadrilla al piso 6. Confirma si puedes tomarlo.",
   proposalId: "PROP-P-TAB-R2",
@@ -13,7 +13,7 @@ const valida = {
   frontId: "F-P6",
   frontName: "piso 6",
   ownerActorId: "ACT-SUB-TB",
-  blocks: [{ assignmentId: "TB3", aliasId: "A3", date: "2026-12-18", startTime: "08:00", endTime: "13:00" }],
+  blocks: [{ assignmentId: "TB3", aliasId: "A3", date: "2026-12-28", startTime: "08:00", endTime: "13:00" }],
   status: "pendiente",
   canAct: true,
 };

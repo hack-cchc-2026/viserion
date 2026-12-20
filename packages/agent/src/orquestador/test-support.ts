@@ -17,8 +17,8 @@ export const rosa = { actorId: "ACT-PROV", role: "supplier" as const, workId: WO
 
 const recordedSupplierReply = {
   tramos: [
-    { quantity: 70, unit: "planchas", date: "2026-12-16", time: null, tentative: false },
-    { quantity: 50, unit: "planchas", date: "2026-12-21", time: null, tentative: false },
+    { quantity: 70, unit: "planchas", date: "2026-12-23", time: null, tentative: false },
+    { quantity: 50, unit: "planchas", date: "2026-12-29", time: null, tentative: false },
   ],
   instruccionesAjenas: [],
 };

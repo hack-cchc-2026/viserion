@@ -20,7 +20,7 @@ const rosa = respuestaInterpretada as Compromiso;
 const requerimiento = obra.requirements.find((r) => r.requirementId === "REQ-PTAB-PLANCHAS") as MaterialRequirement;
 const entrada = { requerimiento, control: obra.control };
 
-function conTramos(id: string, tranches: Compromiso["tranches"], receivedAt = "2026-12-14T09:00:00-03:00"): Compromiso {
+function conTramos(id: string, tranches: Compromiso["tranches"], receivedAt = "2026-12-20T09:00:00-03:00"): Compromiso {
   const c = structuredClone(rosa);
   c.eventId = `EVT-${id}`;
   c.evidence.sourceRecordId = `MSG-${id}`;
@@ -41,16 +41,16 @@ function cobertura(vigente: Compromiso | null) {
 
 test("RN21: sin hora cuenta desde la jornada siguiente; con hora, desde esa hora", () => {
   assert.deepEqual(entregasDelCompromiso(rosa, entrada), [
-    { disponibleDesde: "2026-12-17T00:00", cantidad: 70 },
-    { disponibleDesde: "2026-12-22T00:00", cantidad: 50 },
+    { disponibleDesde: "2026-12-24T00:00", cantidad: 70 },
+    { disponibleDesde: "2026-12-30T00:00", cantidad: 50 },
   ]);
-  const conHora = conTramos("H", [{ quantity: 120, unit: "plancha", date: "2026-12-16", time: "10:00" }]);
-  assert.deepEqual(entregasDelCompromiso(conHora, entrada), [{ disponibleDesde: "2026-12-16T10:00", cantidad: 120 }]);
+  const conHora = conTramos("H", [{ quantity: 120, unit: "plancha", date: "2026-12-23", time: "10:00" }]);
+  assert.deepEqual(entregasDelCompromiso(conHora, entrada), [{ disponibleDesde: "2026-12-23T10:00", cantidad: 120 }]);
 });
 
 test("una entrega sin hora del viernes cuenta desde el lunes (día hábil)", () => {
-  const viernes = conTramos("V", [{ quantity: 50, unit: "plancha", date: "2026-12-18", time: null }]);
-  assert.deepEqual(entregasDelCompromiso(viernes, entrada), [{ disponibleDesde: "2026-12-21T00:00", cantidad: 50 }]);
+  const viernes = conTramos("V", [{ quantity: 50, unit: "plancha", date: "2026-12-25", time: null }]);
+  assert.deepEqual(entregasDelCompromiso(viernes, entrada), [{ disponibleDesde: "2026-12-28T00:00", cantidad: 50 }]);
 });
 
 test("sin vigente no hay proyección y un compromiso por aclarar no se proyecta (RN10)", () => {
@@ -62,7 +62,7 @@ test("sin vigente no hay proyección y un compromiso por aclarar no se proyecta 
 test("otro material, otra unidad u otra obra se rechazan", () => {
   const perfiles = obra.requirements.find((r) => r.requirementId === "REQ-PTAB-PERFILES") as MaterialRequirement;
   assert.throws(() => entregasDelCompromiso(rosa, { requerimiento: perfiles, control: obra.control }), /MAT-PLANCHA-YC/);
-  const enCajas = conTramos("U", [{ quantity: 10, unit: "caja", date: "2026-12-16", time: null }]);
+  const enCajas = conTramos("U", [{ quantity: 10, unit: "caja", date: "2026-12-23", time: null }]);
   assert.throws(() => entregasDelCompromiso(enCajas, entrada), /caja/);
   assert.throws(() => entregasDelCompromiso({ ...rosa, workId: "OTRA" }, entrada), /otra obra/);
 });
@@ -76,14 +76,14 @@ test("cadena con S1: el compromiso de Rosa da exactamente el faltante del mock 0
 });
 
 test("cadena con S1: si Rosa corrige a 120 el miércoles a las 10, no queda faltante", () => {
-  const corrige = conTramos("C", [{ quantity: 120, unit: "plancha", date: "2026-12-16", time: "10:00" }]);
+  const corrige = conTramos("C", [{ quantity: 120, unit: "plancha", date: "2026-12-23", time: "10:00" }]);
   const vigente = compromisoVigente([rosa, corrige]);
   assert.equal(vigente?.eventId, "EVT-C");
   assert.equal(cobertura(vigente).faltanteTotal, 0);
 });
 
 test("cadena con S1: una respuesta antigua no cambia el faltante (no se suman tramos)", () => {
-  const vieja = conTramos("A", [{ quantity: 120, unit: "plancha", date: "2026-12-15", time: null }], "2026-12-14T08:00:00-03:00");
+  const vieja = conTramos("A", [{ quantity: 120, unit: "plancha", date: "2026-12-21", time: null }], "2026-12-20T08:00:00-03:00");
   assert.equal(decidirLlegada(rosa, vieja, [rosa]).decision, "desfasado");
   assert.equal(cobertura(compromisoVigente([rosa])).faltanteTotal, 50);
 });
@@ -93,8 +93,8 @@ test("cadena completa sin red: texto de Rosa → intérprete → vigente → cob
   const { modelo: cliente } = modeloFalso({
     salida: {
       tramos: [
-        { quantity: 70, unit: "planchas", date: "2026-12-16", time: null, tentative: false },
-        { quantity: 50, unit: "planchas", date: "2026-12-21", time: null, tentative: false },
+        { quantity: 70, unit: "planchas", date: "2026-12-23", time: null, tentative: false },
+        { quantity: 50, unit: "planchas", date: "2026-12-29", time: null, tentative: false },
       ],
       instruccionesAjenas: [],
     },

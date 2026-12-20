@@ -14,7 +14,7 @@ const GUION: Record<string, RespuestaGuionada> = {
   "OBRA-CASO-CERO|OC-1043-L1|ACT-PROV": {
     messageId: "MSG-PROV-01",
     eventId: "EVT-COMP-OC1043-01",
-    texto: "Hola, de la OC-1043 les puedo mandar 70 planchas el miércoles 16 y las otras 50 el lunes 21.",
+    texto: "Hola, de la OC-1043 les puedo mandar 70 planchas el miércoles 23 y las otras 50 el martes 29.",
     minutosDespues: 15,
   },
 };

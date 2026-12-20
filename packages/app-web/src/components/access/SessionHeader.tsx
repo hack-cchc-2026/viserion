@@ -10,7 +10,6 @@ type SessionHeaderProps = {
   personName: string;
   roleLabel: string;
   workName?: string;
-  primaryAction?: ReactNode;
   actions?: ReactNode;
   mobileMenu?: ReactNode;
   compactBrand?: boolean;
@@ -20,7 +19,6 @@ export function SessionHeader({
   personName,
   roleLabel,
   workName,
-  primaryAction,
   actions,
   mobileMenu,
   compactBrand = false,
@@ -28,12 +26,7 @@ export function SessionHeader({
   const collapsible = mobileMenu !== undefined;
 
   return (
-    <header
-      className={cn(
-        "flex items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-12",
-        primaryAction ? "flex-wrap sm:flex-nowrap" : undefined,
-      )}
-    >
+    <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-12">
       <Link
         href={WORKSITES_PATH}
         aria-label="Leadway: ir a la obra"
@@ -51,11 +44,6 @@ export function SessionHeader({
           Leadway
         </span>
       </Link>
-      {primaryAction && (
-        <div className="order-last w-full sm:order-none sm:ml-auto sm:w-auto sm:shrink-0">
-          {primaryAction}
-        </div>
-      )}
       {collapsible && (
         <>
           <p className="line-clamp-2 min-w-0 flex-1 text-center text-sm leading-tight font-semibold text-texto/75 sm:hidden">{workName}</p>
@@ -66,13 +54,7 @@ export function SessionHeader({
           </div>
         </>
       )}
-      <div
-        className={cn(
-          "flex min-w-0 items-center gap-2",
-          collapsible && "hidden sm:flex",
-          primaryAction ? "max-sm:flex-1 max-sm:justify-end" : undefined,
-        )}
-      >
+      <div className={cn("flex min-w-0 items-center gap-2", collapsible && "hidden sm:flex")}>
         <div className="min-w-0 text-right">
           <p className="truncate text-sm font-semibold">{personName}</p>
           <p className="truncate text-xs text-muted-foreground">

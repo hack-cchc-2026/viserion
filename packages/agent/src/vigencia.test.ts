@@ -27,8 +27,8 @@ function variante(id: string, cambios: { receivedAt?: string; revision?: number;
 }
 
 const corrige = variante("02", {
-  receivedAt: "2026-12-14T09:00:00-03:00",
-  tranches: [{ quantity: 120, unit: "plancha", date: "2026-12-16", time: null }],
+  receivedAt: "2026-12-20T09:00:00-03:00",
+  tranches: [{ quantity: 120, unit: "plancha", date: "2026-12-23", time: null }],
 });
 
 test("el mismo evento dos veces es duplicado", () => {
@@ -42,23 +42,23 @@ test("el mismo mensaje del proveedor reentregado con otro eventId también es du
 });
 
 test("un mensaje repetido que había quedado por aclarar sigue siendo duplicado", () => {
-  const duda = variante("03", { receivedAt: "2026-12-14T09:30:00-03:00", status: "por_aclarar" });
+  const duda = variante("03", { receivedAt: "2026-12-20T09:30:00-03:00", status: "por_aclarar" });
   assert.deepEqual(decidirLlegada(base, structuredClone(duda), [base, duda]), { decision: "duplicado" });
 });
 
 test("una respuesta recibida antes que la vigente es desfasada y no la reemplaza", () => {
-  const vieja = variante("00", { receivedAt: "2026-12-14T08:00:00-03:00" });
+  const vieja = variante("00", { receivedAt: "2026-12-20T08:00:00-03:00" });
   assert.deepEqual(decidirLlegada(base, vieja), { decision: "desfasado" });
 });
 
 test("una revisión anterior es desfasada aunque llegue después (no se retrocede de versión)", () => {
-  const revAnterior = variante("04", { receivedAt: "2026-12-14T10:00:00-03:00", revision: 1 });
+  const revAnterior = variante("04", { receivedAt: "2026-12-20T10:00:00-03:00", revision: 1 });
   assert.deepEqual(decidirLlegada(base, revAnterior), { decision: "desfasado" });
 });
 
 test("las horas se comparan como instantes, no como texto, aunque cambie la zona horaria", () => {
   // 11:30Z son las 08:30 en Santiago: posterior a las 08:15 del vigente.
-  const enUtc = variante("05", { receivedAt: "2026-12-14T11:30:00Z" });
+  const enUtc = variante("05", { receivedAt: "2026-12-20T11:30:00Z" });
   assert.deepEqual(decidirLlegada(base, enUtc), { decision: "reemplazar" });
 });
 
@@ -70,14 +70,14 @@ test("una corrección posterior reemplaza a la anterior sin sumar cantidades", (
 });
 
 test("una respuesta posterior por aclarar no altera lo confirmado (RN10)", () => {
-  const duda = variante("06", { receivedAt: "2026-12-14T10:00:00-03:00", status: "por_aclarar" });
+  const duda = variante("06", { receivedAt: "2026-12-20T10:00:00-03:00", status: "por_aclarar" });
   assert.deepEqual(decidirLlegada(base, duda), { decision: "aclarar" });
   assert.equal(compromisoVigente([base, duda])!.eventId, base.eventId);
 });
 
 test("una confirmación anterior a una duda más nueva tampoco se aplica", () => {
-  const duda = variante("07", { receivedAt: "2026-12-14T10:00:00-03:00", status: "por_aclarar" });
-  const intermedia = variante("08", { receivedAt: "2026-12-14T09:00:00-03:00" });
+  const duda = variante("07", { receivedAt: "2026-12-20T10:00:00-03:00", status: "por_aclarar" });
+  const intermedia = variante("08", { receivedAt: "2026-12-20T09:00:00-03:00" });
   assert.deepEqual(decidirLlegada(base, intermedia, [base, duda]), { decision: "desfasado" });
 });
 
@@ -87,8 +87,8 @@ test("sin vigente, la primera confirmación se aplica y la primera duda pide acl
 });
 
 test("el vigente no depende del orden en que se leen los compromisos", () => {
-  const vieja = variante("00", { receivedAt: "2026-12-14T08:00:00-03:00" });
-  const duda = variante("06", { receivedAt: "2026-12-14T10:00:00-03:00", status: "por_aclarar" });
+  const vieja = variante("00", { receivedAt: "2026-12-20T08:00:00-03:00" });
+  const duda = variante("06", { receivedAt: "2026-12-20T10:00:00-03:00", status: "por_aclarar" });
   const ordenes = [[vieja, base, corrige, duda], [duda, corrige, base, vieja], [corrige, duda, vieja, base]];
   for (const o of ordenes) assert.equal(compromisoVigente(o)!.eventId, corrige.eventId);
 });

@@ -6,6 +6,8 @@ import { prisma } from "@reagenda/db";
 import { getCurrentWorksite } from "@reagenda/db/s0";
 import { getDailyProgressSummaries } from "@reagenda/db/s7";
 import { AccessDenied } from "@/components/access/AccessDenied";
+import { SessionHeader } from "@/components/access/SessionHeader";
+import { SignOutButton } from "@/components/access/SignOutButton";
 import { Button } from "@/components/ui/button";
 import type { CanonicalRole } from "@reagenda/db/contracts";
 import { requireSession } from "@/lib/auth/guards";
@@ -15,7 +17,7 @@ import { listAuthorizedWorksites } from "@/lib/auth/worksites";
 import { Suspense } from "react";
 import { toWorkItemCard } from "./_components/work-item-view";
 import { WorkItemsBoard } from "./_components/WorkItemsBoard";
-import { WorksiteHeader } from "./_components/WorksiteHeader";
+import { WorksiteActions } from "./_components/WorksiteActions";
 
 type RoleView = { label: string; href: string; icon: LucideIcon };
 
@@ -86,12 +88,10 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-fondo text-texto">
-      <SessionProvider viewer={{ actorId: account.actorId, role: account.role, workId, personaName: account.personaName, roleLabel: account.roleLabel }}>
-        <WorksiteHeader workName={work.workName} paused={snapshot.control.agentPaused} />
-      </SessionProvider>
+      <SessionHeader personName={account.personaName} roleLabel={account.roleLabel} workName={work.workName} actions={<SignOutButton />} />
       <main className="relative min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl px-6 py-8">
-          <div className="flex flex-col gap-5 border-b border-texto/10 pb-6 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-5 border-b border-texto/10 pb-6 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex items-start gap-4">
               <Building2 className="mt-1 size-8 shrink-0 text-texto/75" aria-hidden />
               <div className="min-w-0">
@@ -105,16 +105,18 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
               </div>
             </div>
             {roleViews.length > 0 && (
-              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
-                {roleViews.map(({ label, href, icon: Icon }, index) => (
-                  <Button key={href} asChild variant={index === 0 ? "default" : "outline"} className="h-12 w-full sm:w-auto">
-                    <Link href={href}>
-                      <Icon aria-hidden />
-                      {label}
-                    </Link>
-                  </Button>
-                ))}
-              </div>
+              <SessionProvider viewer={{ actorId: account.actorId, role: account.role, workId, personaName: account.personaName, roleLabel: account.roleLabel }}>
+                <WorksiteActions paused={snapshot.control.agentPaused}>
+                  {roleViews.map(({ label, href, icon: Icon }, index) => (
+                    <Button key={href} asChild variant={index === 0 ? "default" : "outline"} className="h-12 w-full sm:w-auto">
+                      <Link href={href}>
+                        <Icon aria-hidden />
+                        {label}
+                      </Link>
+                    </Button>
+                  ))}
+                </WorksiteActions>
+              </SessionProvider>
             )}
           </div>
           <WorkItemsBoard items={cards} />

@@ -12,12 +12,12 @@ const stockLibre = snapshot.inventory.find((i) => i.materialId === requerimiento
 test("proyecta los tres escenarios P-TAB sin modificar stock ni entradas", () => {
   const antes = JSON.stringify(snapshot);
   for (const [primero, segundo, fecha, faltante, cubiertoB1, cubiertoB2] of [
-    [70, 50, "2026-12-22T00:00", 50, 5, 0],
-    [80, 40, "2026-12-22T00:00", 40, 15, 0],
-    [70, 50, "2026-12-18T13:00", 25, 5, 25],
+    [70, 50, "2026-12-30T00:00", 50, 5, 0],
+    [80, 40, "2026-12-30T00:00", 40, 15, 0],
+    [70, 50, "2026-12-28T13:00", 25, 5, 25],
   ] as const) {
     const resultado = calcularCobertura({ asignaciones, requerimiento, stockLibre, entregas: [
-      { disponibleDesde: "2026-12-17T00:00", cantidad: primero },
+      { disponibleDesde: "2026-12-24T00:00", cantidad: primero },
       { disponibleDesde: fecha, cantidad: segundo },
     ] });
     assert.equal(resultado.faltanteTotal, faltante);
@@ -59,8 +59,8 @@ test("distribuye stock libre en orden sin duplicarlo ni sumarlo a las promesas",
 test("acepta colecciones congeladas y no depende del orden de los tramos", () => {
   const bloques = Object.freeze([...asignaciones].reverse());
   const entregas = Object.freeze([
-    Object.freeze({ disponibleDesde: "2026-12-22T00:00", cantidad: 50 }),
-    Object.freeze({ disponibleDesde: "2026-12-17T00:00", cantidad: 70 }),
+    Object.freeze({ disponibleDesde: "2026-12-30T00:00", cantidad: 50 }),
+    Object.freeze({ disponibleDesde: "2026-12-24T00:00", cantidad: 70 }),
   ]);
   const resultado = calcularCobertura({ asignaciones: bloques, requerimiento, stockLibre, entregas });
   assert.equal(resultado.faltanteTotal, 50);

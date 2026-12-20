@@ -84,7 +84,7 @@ async function seedWithInitialProposal(client) {
   );
   assert.equal(loaded.ok, true);
 
-  // Simula revisión 2 tras compromiso de Rosa (70 mié 16, 50 lun 21 -> faltan 50 en TB3/TB4)
+  // Simula revisión 2 tras compromiso de Rosa (70 mié 23, 50 mar 29 -> faltan 50 en TB3/TB4)
   await client.work.update({
     where: { workId: CASO_CERO_WORK_ID },
     data: { revision: 2 },
@@ -136,7 +136,7 @@ test("Plan 3.2a + 3.3a en SQLite: Carla corrige piso 4 -> nace piso 6 (v1), apru
         frontId: "F-P4",
         reason: "Faltan los eléctricos en el piso 4",
         eventId: "EVT-CORR-01",
-        occurredAt: "2026-12-19T22:15:00-03:00",
+        occurredAt: "2026-12-20T22:15:00-03:00",
       },
     );
     assert.equal(correction.ok, true);
@@ -181,7 +181,7 @@ test("Plan 3.2a + 3.3a en SQLite: Carla corrige piso 4 -> nace piso 6 (v1), apru
         action: "aprobar",
         reason: "Apruebo estructura del piso 6",
         eventId: "EVT-APROB-01",
-        occurredAt: "2026-12-19T22:16:00-03:00",
+        occurredAt: "2026-12-20T22:16:00-03:00",
       },
     );
     assert.equal(approval.ok, true);
@@ -206,7 +206,7 @@ test("Plan 3.2a + 3.3a en SQLite: Carla corrige piso 4 -> nace piso 6 (v1), apru
         action: "confirmar_cuadrilla",
         reason: "Confirmo disponibilidad de la cuadrilla TB",
         eventId: "EVT-CONF-01",
-        occurredAt: "2026-12-19T22:17:00-03:00",
+        occurredAt: "2026-12-20T22:17:00-03:00",
       },
     );
     assert.equal(confirmed.ok, true);
@@ -252,7 +252,7 @@ test("Plan 3.2a bloqueos en SQLite: rechazo conserva v1 y pausa bloquea persiste
         action: "rechazar",
         reason: "Mantener plan actual",
         eventId: "EVT-RECH-01",
-        occurredAt: "2026-12-19T22:18:00-03:00",
+        occurredAt: "2026-12-20T22:18:00-03:00",
       },
     );
     assert.equal(rejection.ok, true);

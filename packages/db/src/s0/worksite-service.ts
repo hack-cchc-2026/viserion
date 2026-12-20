@@ -897,7 +897,7 @@ export async function getCurrentWorksite(
 }
 
 /**
- * Restablece la obra sintética a su versión 1 inicial (2026-12-14 08:00).
+ * Restablece la obra sintética a su versión 1 inicial (2026-12-20 08:00).
  * Restringido al rol `admin`. Preserva cuentas y sesiones de `add-demo-role-login`.
  */
 export async function resetWorksite(

@@ -62,12 +62,12 @@ try {
   const corrige = structuredClone(c) as typeof respuesta;
   corrige.eventId = "EVT-COMP-OC1043-02";
   corrige.evidence.sourceRecordId = "MSG-PROV-02";
-  corrige.evidence.receivedAt = corrige.evidence.observedAt = "2026-12-14T09:00:00-03:00";
-  corrige.tranches = [{ quantity: 120, unit: "plancha", date: "2026-12-16", time: null }];
+  corrige.evidence.receivedAt = corrige.evidence.observedAt = "2026-12-20T09:00:00-03:00";
+  corrige.tranches = [{ quantity: 120, unit: "plancha", date: "2026-12-23", time: null }];
   const vieja = structuredClone(c) as typeof respuesta;
   vieja.eventId = "EVT-COMP-OC1043-00";
   vieja.evidence.sourceRecordId = "MSG-PROV-00";
-  vieja.evidence.receivedAt = vieja.evidence.observedAt = "2026-12-14T08:00:00-03:00";
+  vieja.evidence.receivedAt = vieja.evidence.observedAt = "2026-12-20T08:00:00-03:00";
   const leer = async () => compromisosDeLinea(db, obra.workId, "OC-1043-L1");
   const antes = await leer();
   console.log("corrección:", decidirLlegada(compromisoVigente(antes), corrige as never, antes).decision);

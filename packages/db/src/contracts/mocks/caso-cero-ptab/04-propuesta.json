@@ -26,7 +26,7 @@
         "crewAvailable": true
       },
       "reasons": [
-        "Descartado por corrección del jefe de terreno: los eléctricos continúan trabajando en el piso 4 el viernes 18."
+        "Descartado por corrección del jefe de terreno: los eléctricos continúan trabajando en el piso 4 el lunes 28."
       ]
     },
     {
@@ -63,8 +63,8 @@
     "revision": 3,
     "source": "motor_reglas_s4",
     "sourceRecordId": "PROP-PTAB-02",
-    "observedAt": "2026-12-14T08:21:00-03:00",
-    "receivedAt": "2026-12-14T08:21:00-03:00",
+    "observedAt": "2026-12-20T08:21:00-03:00",
+    "receivedAt": "2026-12-20T08:21:00-03:00",
     "reportedBy": "motor",
     "verificationStatus": "verificado",
     "validUntil": null

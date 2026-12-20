@@ -70,8 +70,8 @@ test("firma: válida en hexadecimal (con o sin prefijo), inválida, ausente o si
 });
 
 test("lee mensajes de texto entrantes y omite otros tipos o datos incompletos", () => {
-  const base = { message: { id: "wamid.1", from: "56911112222", type: "text", timestamp: "1734200000", text: { body: " 70 el 16 y 50 el 21 " } } };
-  assert.deepEqual(leerMensajeEntrante(base), { messageId: "wamid.1", from: "56911112222", texto: "70 el 16 y 50 el 21", timestamp: "1734200000" });
+  const base = { message: { id: "wamid.1", from: "56911112222", type: "text", timestamp: "1734200000", text: { body: " 70 el 23 y 50 el 29 " } } };
+  assert.deepEqual(leerMensajeEntrante(base), { messageId: "wamid.1", from: "56911112222", texto: "70 el 23 y 50 el 29", timestamp: "1734200000" });
   const sinFrom = { message: { ...base.message, from: undefined }, conversation: { phone_number: "+56 9 1111 2222" } };
   assert.equal(leerMensajeEntrante(sinFrom)?.from, "56911112222");
   assert.equal(leerMensajeEntrante({ message: { ...base.message, type: "audio" } }), null);

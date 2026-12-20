@@ -32,7 +32,7 @@ test("rechaza entradas vacías o acciones fuera de enum y acepta entradas válid
   assert.equal(
     ESQUEMAS_HERRAMIENTAS.interpretar_respuesta_proveedor.safeParse({
       lineId: "OC-1043-L1",
-      rawMessage: "70 el miércoles 16 y 50 el lunes 21",
+      rawMessage: "70 el miércoles 23 y 50 el martes 29",
       messageId: "MSG-1",
     }).success,
     true,

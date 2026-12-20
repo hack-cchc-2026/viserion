@@ -10,7 +10,7 @@ if (!numero) {
 }
 const texto = [
   "Hola Rosa, soy el asistente de Leadway (prueba con datos sintéticos).",
-  "¿Me confirmas el despacho de la OC-1043: 120 planchas de yeso-cartón para el jueves 17 y viernes 18?",
+  "¿Me confirmas el despacho de la OC-1043: 120 planchas de yeso-cartón para el jueves 24 y lunes 28?",
 ].join(" ");
 
 const r = await enviarWhatsApp({ to: numero, texto });

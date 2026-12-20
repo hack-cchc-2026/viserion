@@ -10,7 +10,7 @@ import { atenderWebhookKapso, type MensajeDeProveedor } from "./webhook-kapso.ts
 const SECRETO = "secreto-sintetico";
 const env = { KAPSO_PROVEEDOR_ACT_PROV: "56911112222" };
 const cuerpo = (from: string, id = "wamid.IN-1") =>
-  JSON.stringify({ message: { id, from, type: "text", timestamp: "1734200000", text: { body: "70 el 16 y 50 el 21" } }, phone_number_id: "123" });
+  JSON.stringify({ message: { id, from, type: "text", timestamp: "1734200000", text: { body: "70 el 23 y 50 el 29" } }, phone_number_id: "123" });
 const firmar = (c: string) => createHmac("sha256", SECRETO).update(c).digest("hex");
 
 function llamar(db: Awaited<ReturnType<typeof temporaryWorksite>>, c: string, opciones: { firma?: string | null; evento?: string | null } = {}) {
@@ -29,7 +29,7 @@ function llamar(db: Awaited<ReturnType<typeof temporaryWorksite>>, c: string, op
         data: {
           eventId: `EVT-WA-IN-${m.messageId}`, workId: "OBRA-CASO-CERO", workItemId: "P-TAB", proposalId: null, revision: 1,
           category: "control", actorId: m.actorId, role: "supplier", action: "mensaje_usuario", summary: m.texto, reason: null,
-          occurredAt: "2026-12-14T09:00:00-03:00", evidenceJson: "{}", resultingPlanVersion: 1,
+          occurredAt: "2026-12-20T09:00:00-03:00", evidenceJson: "{}", resultingPlanVersion: 1,
         },
       });
     },
@@ -64,7 +64,7 @@ test("mensaje de Rosa: responde 200 y lo procesa después; el aviso repetido se 
   const r1 = await primera.respuesta;
   assert.deepEqual([r1.status, r1.cuerpo.resultado], [200, "recibido"]);
   await r1.tarea!();
-  assert.deepEqual(primera.procesados, [{ actorId: "ACT-PROV", texto: "70 el 16 y 50 el 21", messageId: "wamid.IN-1" }]);
+  assert.deepEqual(primera.procesados, [{ actorId: "ACT-PROV", texto: "70 el 23 y 50 el 29", messageId: "wamid.IN-1" }]);
 
   const segunda = llamar(db, cuerpo("56911112222"));
   const r2 = await segunda.respuesta;
@@ -97,25 +97,25 @@ test("entrega agrupada (buffering): procesa cada mensaje en orden aunque falte l
   const c = JSON.stringify({
     type: "whatsapp.message.received",
     batch: true,
-    data: [mensajeV2("wamid.B-1", "70 el 16"), mensajeV2("wamid.B-2", "y 50 el 21")],
+    data: [mensajeV2("wamid.B-1", "70 el 23"), mensajeV2("wamid.B-2", "y 50 el 29")],
     batch_info: { size: 2 },
   });
   const { respuesta, procesados } = llamar(db, c, { evento: null });
   const r = await respuesta;
   assert.deepEqual([r.status, r.cuerpo.resultado], [200, "recibido"]);
   await r.tarea!();
-  assert.deepEqual(procesados.map((m) => [m.messageId, m.texto]), [["wamid.B-1", "70 el 16"], ["wamid.B-2", "y 50 el 21"]]);
+  assert.deepEqual(procesados.map((m) => [m.messageId, m.texto]), [["wamid.B-1", "70 el 23"], ["wamid.B-2", "y 50 el 29"]]);
 });
 
 test("webhook de tipo Meta: lee entry[].changes[].value.messages[] sin cabecera de evento", async (t) => {
   const db = await temporaryWorksite(t);
   const c = JSON.stringify({
     object: "whatsapp_business_account",
-    entry: [{ changes: [{ field: "messages", value: { messages: [{ id: "wamid.M-1", from: "56911112222", type: "text", text: { body: "70 el 16 y 50 el 21" } }] } }] }],
+    entry: [{ changes: [{ field: "messages", value: { messages: [{ id: "wamid.M-1", from: "56911112222", type: "text", text: { body: "70 el 23 y 50 el 29" } }] } }] }],
   });
   const { respuesta, procesados } = llamar(db, c, { evento: null });
   const r = await respuesta;
   assert.deepEqual([r.status, r.cuerpo.resultado], [200, "recibido"]);
   await r.tarea!();
-  assert.deepEqual(procesados, [{ actorId: "ACT-PROV", texto: "70 el 16 y 50 el 21", messageId: "wamid.M-1" }]);
+  assert.deepEqual(procesados, [{ actorId: "ACT-PROV", texto: "70 el 23 y 50 el 29", messageId: "wamid.M-1" }]);
 });

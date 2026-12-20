@@ -31,8 +31,8 @@ const carla = { actorId: "ACT-TERRENO", role: "site_manager" as const, workId: "
 // Salida grabada del modelo para el texto del guion (mock 03).
 const salidaRosa = {
   tramos: [
-    { quantity: 70, unit: "planchas", date: "2026-12-16", time: null, tentative: false },
-    { quantity: 50, unit: "planchas", date: "2026-12-21", time: null, tentative: false },
+    { quantity: 70, unit: "planchas", date: "2026-12-23", time: null, tentative: false },
+    { quantity: 50, unit: "planchas", date: "2026-12-29", time: null, tentative: false },
   ],
   instruccionesAjenas: [],
 };
@@ -76,7 +76,7 @@ test("revisar: consulta a Rosa, interpreta su respuesta, calcula la cuenta y pro
   const [aviso, consulta, rosa, cuenta, propuesta] = chat.entries;
   // Aviso de S1 (InternalNotice) con los bloques, y luego la consulta de S3 sin repetir el aviso.
   assert.match(aviso.kind === "message" ? aviso.text : "", /OC-1043 no tienen despacho confirmado.*A1, A2, B1 y B2/);
-  assert.equal(consulta.kind === "message" && consulta.text, "Le pregunto a Rosa por la OC-1043: 120 planchas de P-TAB para el jueves 17 y viernes 18.");
+  assert.equal(consulta.kind === "message" && consulta.text, "Le pregunto a Rosa por la OC-1043: 120 planchas de P-TAB para el jueves 24 y lunes 28.");
   assert.equal(await db.internalNotice.count(), 1);
   assert.equal(rosa.kind === "message" && rosa.text, respuestaInterpretada.original);
   assert.ok(cuenta.kind === "shortage" && propuesta.kind === "proposal");
@@ -86,7 +86,7 @@ test("revisar: consulta a Rosa, interpreta su respuesta, calcula la cuenta y pro
   const bloques = (e: ReadinessEvaluation) => e.shortages.map((b) => [b.assignmentId, b.coveredByStock, b.coveredByProjection, b.shortageQuantity]);
   assert.deepEqual(bloques(cuenta.evaluation), bloques(esperado));
   assert.equal(cuenta.evaluation.revision, 2);
-  assert.match(cuenta.text, /viernes 18 faltan 50 planchas/);
+  assert.match(cuenta.text, /lunes 28 faltan 50 planchas/);
   assert.equal(propuesta.proposal.recommendedFrontId, "F-P4");
   assert.deepEqual(propuesta.proposal.affectedAssignments, ["TB3", "TB4"]);
   assert.equal(propuesta.proposal.status, "propuesta");

@@ -12,7 +12,7 @@ const subcontractor = { actorId: "ACT-SUB-TB", workId: initial.workId };
 const confirm = {
   action: "confirmar_cuadrilla",
   eventId: "DEC-03",
-  occurredAt: "2026-12-14T08:25:00-03:00",
+  occurredAt: "2026-12-20T08:25:00-03:00",
   reason: "Confirmo disponibilidad de la cuadrilla TB.",
 } as const;
 
@@ -25,7 +25,7 @@ function afterCorrection() {
     action: "corregir",
     frontId: "F-P4",
     eventId: "DEC-01",
-    occurredAt: "2026-12-14T08:20:00-03:00",
+    occurredAt: "2026-12-20T08:20:00-03:00",
     reason: "Los eléctricos siguen en el piso 4.",
   });
   assert.ok(corrected.ok && corrected.replacement);
@@ -39,7 +39,7 @@ function afterApproval() {
   const approved = reviewProposal(snapshot, evaluation, proposal, terrain, {
     action: "aprobar",
     eventId: "DEC-02",
-    occurredAt: "2026-12-14T08:22:00-03:00",
+    occurredAt: "2026-12-20T08:22:00-03:00",
     reason: "Apruebo el piso 6 sujeto a la confirmación del subcontratista.",
   });
   assert.ok(approved.ok);

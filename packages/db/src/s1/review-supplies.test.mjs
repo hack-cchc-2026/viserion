@@ -116,7 +116,7 @@ test("aviso de llegada de P-PIN ya validado no se vuelve a solicitar y no modifi
         revision: 1,
         recipientId: "ACT-BODEGA",
         recipientRole: "warehouse",
-        body: "P-PIN: Diego confirma 80 litros para 2026-12-16 a las 08:00.",
+        body: "P-PIN: Diego confirma 80 litros para 2026-12-22 a las 08:00.",
       },
     });
 

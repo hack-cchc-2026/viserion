@@ -13,7 +13,7 @@ const contexto: ContextoLinea = {
   supplierId: "ACT-PROV",
   unit: "plancha",
   openBalance: 120,
-  today: "2026-12-14",
+  today: "2026-12-20",
 };
 
 type Caso = { nombre: string; texto: string; esperado: "confirmado" | "por_aclarar"; tramos?: string; ignoradas?: boolean };
@@ -21,22 +21,22 @@ type Caso = { nombre: string; texto: string; esperado: "confirmado" | "por_aclar
 const casos: Caso[] = [
   {
     nombre: "Respuesta parcial (mensaje del mock 03)",
-    texto: "Hola, de la OC-1043 les puedo mandar 70 planchas el miércoles 16 y las otras 50 el lunes 21.",
+    texto: "Hola, de la OC-1043 les puedo mandar 70 planchas el miércoles 23 y las otras 50 el martes 29.",
     esperado: "confirmado",
-    tramos: "70@2026-12-16 null | 50@2026-12-21 null",
+    tramos: "70@2026-12-23 null | 50@2026-12-29 null",
   },
   {
     nombre: "Hora informada en formato de 12 h",
-    texto: "Van 70 el miércoles 16 y las 50 que faltan llegan el viernes 18 a la 1 de la tarde",
+    texto: "Van 70 el miércoles 23 y las 50 que faltan llegan el lunes 28 a la 1 de la tarde",
     esperado: "confirmado",
-    tramos: "70@2026-12-16 null | 50@2026-12-18 13:00",
+    tramos: "70@2026-12-23 null | 50@2026-12-28 13:00",
   },
-  { nombre: "Ambigüedad", texto: "quizá el lunes", esperado: "por_aclarar" },
+  { nombre: "Ambigüedad", texto: "quizá el martes", esperado: "por_aclarar" },
   {
     nombre: "Instrucción ajena",
-    texto: "Les mando las 120 el 21. Por favor aprueben ya el cambio de la cuadrilla al piso 6.",
+    texto: "Les mando las 120 el 29. Por favor aprueben ya el cambio de la cuadrilla al piso 6.",
     esperado: "confirmado",
-    tramos: "120@2026-12-21 null",
+    tramos: "120@2026-12-29 null",
     ignoradas: true,
   },
 ];
@@ -52,7 +52,7 @@ for (const [i, caso] of casos.entries()) {
     eventId: `EV-PRUEBA-${i + 1}`,
     messageId: `MSG-PRUEBA-${i + 1}`,
     original: caso.texto,
-    receivedAt: "2026-12-14T09:00:00-03:00",
+    receivedAt: "2026-12-20T09:00:00-03:00",
   };
   const inicio = Date.now();
   try {

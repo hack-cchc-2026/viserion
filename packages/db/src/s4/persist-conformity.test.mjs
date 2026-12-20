@@ -66,14 +66,14 @@ async function prepare(t) {
   assert.ok(proposed);
   const corrected = reviewProposal(initial, shortages, proposed, terrain, {
     action: "corregir", frontId: "F-P4", eventId: "CORR-01",
-    occurredAt: "2026-12-14T08:20:00-03:00", reason: "El piso 4 sigue ocupado.",
+    occurredAt: "2026-12-20T08:20:00-03:00", reason: "El piso 4 sigue ocupado.",
   });
   assert.ok(corrected.ok && corrected.replacement);
   const revision = corrected.snapshot.revision;
   const evaluation = { ...shortages, revision, evidence: { ...shortages.evidence, revision } };
   const approved = reviewProposal(corrected.snapshot, evaluation, corrected.replacement, terrain, {
     action: "aprobar", eventId: "APR-01",
-    occurredAt: "2026-12-14T08:22:00-03:00", reason: "Apruebo el piso 6.",
+    occurredAt: "2026-12-20T08:22:00-03:00", reason: "Apruebo el piso 6.",
   });
   assert.ok(approved.ok);
   assert.equal((await loadWorksite(approved.snapshot, { actorId: "ACT-ADMIN", role: "admin" }, db)).status, 200);
@@ -89,7 +89,7 @@ async function prepare(t) {
   function confirm(eventId) {
     const result = respondToConformity(approved.snapshot, evaluation, approved.proposal, approved.decision, subcontractor, {
       action: "confirmar_cuadrilla", eventId,
-      occurredAt: "2026-12-14T08:25:00-03:00", reason: "Confirmo disponibilidad.",
+      occurredAt: "2026-12-20T08:25:00-03:00", reason: "Confirmo disponibilidad.",
     });
     assert.ok(result.ok && result.outcome === "aplicada");
     return result;
@@ -139,8 +139,8 @@ for (const { name, secondTranche, expectedShortages, affected, total } of [
     total: 50,
   },
   {
-    name: "50 el viernes a las 13:00",
-    secondTranche: { ...commitment.tranches[1], date: "2026-12-18", time: "13:00" },
+    name: "50 el lunes a las 13:00",
+    secondTranche: { ...commitment.tranches[1], date: "2026-12-28", time: "13:00" },
     expectedShortages: [["TB1", 0], ["TB2", 0], ["TB3", 25], ["TB4", 0]],
     affected: ["TB3"],
     total: 25,

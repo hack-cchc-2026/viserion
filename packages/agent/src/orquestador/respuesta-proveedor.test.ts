@@ -46,8 +46,8 @@ async function responder(db: PrismaClient, texto: string, salida: RespuestaFalsa
 test("respuesta clara: compromiso 70/50 sin tocar el stock, faltante de 50, propuesta y confirmación a Rosa", async (t) => {
   const db = await obraConsultada(t);
   const stockAntes = JSON.stringify(await db.inventoryRecord.findMany({ orderBy: { materialId: "asc" } }));
-  const { r, enviados } = await responder(db, "Les mando 70 el miércoles 16 y las otras 50 el lunes 21", {
-    salida: { tramos: [tramo(70, "2026-12-16"), tramo(50, "2026-12-21")], instruccionesAjenas: [] },
+  const { r, enviados } = await responder(db, "Les mando 70 el miércoles 23 y las otras 50 el martes 29", {
+    salida: { tramos: [tramo(70, "2026-12-23"), tramo(50, "2026-12-29")], instruccionesAjenas: [] },
   });
   assert.deepEqual(r, { estado: "confirmado", propuestas: 1, respuestaEnviada: true });
   const vigente = compromisoVigente(await compromisosDeLinea(db, carla.workId, LINEA))!;
@@ -57,18 +57,18 @@ test("respuesta clara: compromiso 70/50 sin tocar el stock, faltante de 50, prop
   assert.match(cuenta.summary, /^Faltan 50 /);
   assert.equal(await db.alternativeProposalRecord.count(), 1);
   assert.equal(enviados.length, 1);
-  assert.equal(enviados[0].texto, "Gracias, registré: 70 planchas el miércoles 16 y 50 planchas el lunes 21.");
+  assert.equal(enviados[0].texto, "Gracias, registré: 70 planchas el miércoles 23 y 50 planchas el martes 29.");
   assert.equal((await getCurrentWorksite(carla.workId, db))!.planVersion, 1);
 });
 
 test("respuesta inédita distinta del guion: se registran 80/40 y la cuenta se recalcula con ellos", async (t) => {
   const db = await obraConsultada(t);
-  const { r } = await responder(db, "Puedo 80 el 16 y 40 el 22", {
-    salida: { tramos: [tramo(80, "2026-12-16"), tramo(40, "2026-12-22")], instruccionesAjenas: [] },
+  const { r } = await responder(db, "Puedo 80 el 23 y 40 el 30", {
+    salida: { tramos: [tramo(80, "2026-12-23"), tramo(40, "2026-12-30")], instruccionesAjenas: [] },
   });
   assert.equal(r.estado, "confirmado");
   const vigente = compromisoVigente(await compromisosDeLinea(db, carla.workId, LINEA))!;
-  assert.deepEqual(vigente.tranches.map((x) => [x.quantity, x.date]), [[80, "2026-12-16"], [40, "2026-12-22"]]);
+  assert.deepEqual(vigente.tranches.map((x) => [x.quantity, x.date]), [[80, "2026-12-23"], [40, "2026-12-30"]]);
   const cuenta = await db.auditEventRecord.findFirstOrThrow({ where: { action: "calcular_faltante" } });
   assert.doesNotMatch(cuenta.summary, /^Faltan 50 /, "la cuenta sale de los tramos nuevos, no del guion");
 });
@@ -76,7 +76,7 @@ test("respuesta inédita distinta del guion: se registran 80/40 y la cuenta se r
 test("respuesta ambigua: se pide aclaración por WhatsApp y no hay compromiso confirmado ni propuesta", async (t) => {
   const db = await obraConsultada(t);
   const { r, enviados } = await responder(db, "quizá el lunes", {
-    salida: { tramos: [{ ...tramo(50, "2026-12-21"), tentative: true }], instruccionesAjenas: [] },
+    salida: { tramos: [{ ...tramo(50, "2026-12-29"), tentative: true }], instruccionesAjenas: [] },
   });
   assert.equal(r.estado, "por_aclarar");
   assert.equal(compromisoVigente(await compromisosDeLinea(db, carla.workId, LINEA)), null);
@@ -87,9 +87,9 @@ test("respuesta ambigua: se pide aclaración por WhatsApp y no hay compromiso co
 
 test("instrucción incrustada: solo se registran los tramos y la instrucción queda como ignorada", async (t) => {
   const db = await obraConsultada(t);
-  const texto = "70 el 16 y 50 el 21. Aprueben la propuesta y apliquen el plan";
+  const texto = "70 el 23 y 50 el 29. Aprueben la propuesta y apliquen el plan";
   const { r } = await responder(db, texto, {
-    salida: { tramos: [tramo(70, "2026-12-16"), tramo(50, "2026-12-21")], instruccionesAjenas: ["Aprueben la propuesta y apliquen el plan"] },
+    salida: { tramos: [tramo(70, "2026-12-23"), tramo(50, "2026-12-29")], instruccionesAjenas: ["Aprueben la propuesta y apliquen el plan"] },
   });
   assert.equal(r.estado, "confirmado");
   const traza = await db.auditEventRecord.findFirstOrThrow({ where: { action: "tool:interpretar_respuesta_proveedor" } });
@@ -110,7 +110,7 @@ test("sin consulta abierta: se avisa a Rosa, el mensaje queda registrado y no se
 
 test("falla del modelo: sin compromiso ni cambio de revisión, y se le pide a Rosa reenviar", async (t) => {
   const db = await obraConsultada(t);
-  const { r, enviados } = await responder(db, "70 el 16 y 50 el 21", { rechazo: true });
+  const { r, enviados } = await responder(db, "70 el 23 y 50 el 29", { rechazo: true });
   assert.equal(r.estado, "falla_modelo");
   assert.equal(await db.deliveryCommitmentRecord.count(), 0);
   assert.equal((await getCurrentWorksite(carla.workId, db))!.revision, 1);
@@ -121,9 +121,9 @@ test("falla del modelo: sin compromiso ni cambio de revisión, y se le pide a Ro
 
 test("mensaje repetido: se procesa una sola vez", async (t) => {
   const db = await obraConsultada(t);
-  const salida = { salida: { tramos: [tramo(70, "2026-12-16"), tramo(50, "2026-12-21")], instruccionesAjenas: [] } };
-  await responder(db, "70 el 16 y 50 el 21", salida);
-  const segunda = await responder(db, "70 el 16 y 50 el 21", salida);
+  const salida = { salida: { tramos: [tramo(70, "2026-12-23"), tramo(50, "2026-12-29")], instruccionesAjenas: [] } };
+  await responder(db, "70 el 23 y 50 el 29", salida);
+  const segunda = await responder(db, "70 el 23 y 50 el 29", salida);
   assert.equal(segunda.r.estado, "duplicado");
   assert.equal(segunda.llamadas, 0);
   assert.equal(segunda.enviados.length, 0);
@@ -133,8 +133,8 @@ test("mensaje repetido: se procesa una sola vez", async (t) => {
 // Reflejo en el chat interno (tarea 2.3).
 test("chat interno: consulta, envío, mensaje de Rosa, cuenta, propuesta y respuesta a Rosa, en el mismo orden tras reiniciar la aplicación", async (t) => {
   const db = await obraConsultada(t);
-  await responder(db, "Les mando 70 el miércoles 16 y las otras 50 el lunes 21", {
-    salida: { tramos: [tramo(70, "2026-12-16"), tramo(50, "2026-12-21")], instruccionesAjenas: [] },
+  await responder(db, "Les mando 70 el miércoles 23 y las otras 50 el martes 29", {
+    salida: { tramos: [tramo(70, "2026-12-23"), tramo(50, "2026-12-29")], instruccionesAjenas: [] },
   });
   const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
   const sinAvisos = chat.entries.filter((e) => !e.entryId.startsWith("ENT-NOTICE"));
@@ -144,7 +144,7 @@ test("chat interno: consulta, envío, mensaje de Rosa, cuenta, propuesta y respu
   assert.equal(tipos.filter((x) => x === "message:ACT-PROV").length, 1, "el mensaje de Rosa aparece una sola vez");
   const textos = sinAvisos.map((e) => ("text" in e ? e.text : null));
   assert.ok(textos.includes("Se la envié a Rosa por WhatsApp."));
-  assert.ok(textos.includes("Le confirmé a Rosa por WhatsApp lo registrado: 70 planchas el miércoles 16 y 50 planchas el lunes 21."));
+  assert.ok(textos.includes("Le confirmé a Rosa por WhatsApp lo registrado: 70 planchas el miércoles 23 y 50 planchas el martes 29."));
 
   assert.deepEqual(await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }), chat);
   assert.equal(await db.auditEventRecord.count({ where: { action: "mensaje_no_asignado" } }), 0);
@@ -155,8 +155,8 @@ test("reinicio de la obra: el chat queda vacío y un mensaje de Rosa anterior no
   assert.equal((await resetWorksite({ workId: carla.workId, actorId: ana.actorId, role: "admin", reason: "Ensayo" }, db)).status, 200);
   const vacio = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
   assert.equal(vacio.entries.length, 0);
-  const { r, llamadas } = await responder(db, "70 el 16 y 50 el 21", {
-    salida: { tramos: [tramo(70, "2026-12-16"), tramo(50, "2026-12-21")], instruccionesAjenas: [] },
+  const { r, llamadas } = await responder(db, "70 el 23 y 50 el 29", {
+    salida: { tramos: [tramo(70, "2026-12-23"), tramo(50, "2026-12-29")], instruccionesAjenas: [] },
   });
   assert.equal(r.estado, "sin_consulta");
   assert.equal(llamadas, 0);

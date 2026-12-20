@@ -14,22 +14,22 @@ const steps: { icon: LucideIcon; step: string; text: string }[] = [
   {
     icon: Bell,
     step: "Detecta",
-    text: "Lunes 8:00. Las 120 planchas para los tabiques del jueves y el viernes no tienen despacho confirmado. Avisa al jefe de terreno.",
+    text: "Domingo 20, 08:00. Las 120 planchas para los tabiques del jueves 24 y el lunes 28 no tienen despacho confirmado. Avisa al jefe de terreno.",
   },
   {
     icon: MessageSquare,
     step: "Pregunta",
-    text: 'Le pregunta al proveedor por la orden de compra. Él responde con sus palabras: "mando 70 el miércoles y 50 el lunes 21".',
+    text: 'Le pregunta al proveedor por la orden de compra. Él responde con sus palabras: "mando 70 el miércoles 23 y 50 el martes 29".',
   },
   {
     icon: Calculator,
     step: "Calcula",
-    text: "Calcula por día: el jueves alcanza (usa 65). El viernes faltan 50 de 55. La cuadrilla se quedaría sin trabajo.",
+    text: "El jueves 24 alcanza para los dos bloques (65 planchas). El lunes 28 faltan 50 de 55. La cuadrilla se quedaría sin trabajo.",
   },
   {
     icon: Shuffle,
     step: "Propone",
-    text: "Propone otro trabajo para ese viernes: armar la estructura del piso 6 con los perfiles que ya están en bodega.",
+    text: "Propone otro trabajo para el lunes 28: armar la estructura del piso 6 con los perfiles que ya están en bodega.",
   },
   {
     icon: CircleCheck,

@@ -10,7 +10,7 @@ const terrain = { actorId: "ACT-TERRENO", workId: evaluation.workId };
 const correction = {
   action: "corregir",
   eventId: "DEC-01",
-  occurredAt: "2026-12-14T08:20:00-03:00",
+  occurredAt: "2026-12-20T08:20:00-03:00",
   frontId: "F-P4",
   reason: "El piso 4 no se puede, faltan los eléctricos.",
 } as const;

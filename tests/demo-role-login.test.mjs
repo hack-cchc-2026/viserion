@@ -12,19 +12,19 @@ test("Simulación S3: la respuesta nueva queda atribuida a Rosa, fuera del panel
   const mensaje = {
     eventId: "EV-SIM-37",
     messageId: "MSG-SIM-37",
-    original: "Van 37 planchas el miércoles 16 y las otras 83 el lunes 21.",
-    receivedAt: "2026-12-14T08:10:00-03:00",
+    original: "Van 37 planchas el miércoles 23 y las otras 83 el martes 29.",
+    receivedAt: "2026-12-20T08:10:00-03:00",
   };
   const contexto = {
     workId: "OBRA-CASO-CERO", revision: 1, lineId: "OC-1043-L1",
     materialId: "MAT-PLANCHA-YC", supplierId: "ACT-PROV",
-    unit: "plancha", openBalance: 120, today: "2026-12-14",
+    unit: "plancha", openBalance: 120, today: "2026-12-20",
   };
   // Solo se simula la extracción. S3 valida cantidades y fechas contra el texto.
   const extraccion = {
     tramos: [
-      { quantity: 37, unit: "planchas", date: "2026-12-16", time: null, tentative: false },
-      { quantity: 83, unit: "planchas", date: "2026-12-21", time: null, tentative: false },
+      { quantity: 37, unit: "planchas", date: "2026-12-23", time: null, tentative: false },
+      { quantity: 83, unit: "planchas", date: "2026-12-29", time: null, tentative: false },
     ],
     instruccionesAjenas: [],
   };
