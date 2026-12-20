@@ -8,6 +8,7 @@ import {
   auditLogResponseSchema,
   decisionSequenceSchema,
   deliveryCommitmentSchema,
+  purchaseOrderLineSchema,
   readinessEvaluationSchema,
   receiptSchema,
   resetWorksiteRequestSchema,
@@ -35,6 +36,7 @@ test("los 6 mocks JSON del caso cero (P-TAB) cumplen el contrato v1.1", () => {
   );
   assert.equal(faltante.physicalStockOnHand, 0);
   assert.equal(faltante.totalShortageQuantity, 50);
+  assert.deepEqual(faltante.materials, []);
 
   const compromiso = deliveryCommitmentSchema.parse(
     loadMock("03-respuesta-interpretada.json"),
@@ -57,6 +59,41 @@ test("los 6 mocks JSON del caso cero (P-TAB) cumplen el contrato v1.1", () => {
   );
   assert.equal(registro.currentPlanVersion, 2);
   assert.equal(registro.agentPaused, true);
+});
+
+test("descripción técnica por requerimiento acepta texto, null y legado sin campo", () => {
+  const obra = structuredClone(loadMock("01-obra-cargada.json"));
+  obra.requirements[0].technicalDescription = "Placa ST 12.5 mm 1.20 × 2.40 m";
+  obra.requirements[1].technicalDescription = null;
+  const parsed = worksiteSnapshotSchema.parse(obra);
+
+  assert.equal(parsed.requirements[0].technicalDescription, "Placa ST 12.5 mm 1.20 × 2.40 m");
+  assert.equal(parsed.requirements[1].technicalDescription, null);
+  assert.equal(parsed.requirements[0].requirementId, "REQ-PTAB-PLANCHAS");
+  assert.equal(parsed.plan[0].requirementId, "REQ-PTAB-PLANCHAS");
+
+  const legacySnapshot = structuredClone(loadMock("01-obra-cargada.json"));
+  legacySnapshot.requirements.forEach((requirement) => delete requirement.technicalDescription);
+  const legacy = worksiteSnapshotSchema.parse(legacySnapshot);
+  assert.equal(legacy.requirements[0].technicalDescription, null);
+});
+
+test("valida el proveedor adaptado y conserva la línea sin proveedor de compra", () => {
+  const withSupplier = purchaseOrderLineSchema.parse({
+    workId: "OBRA-TEST", orderId: "OC-1", orderStatus: "aprobada", lineId: "OC-1-L1",
+    materialId: "MAT-1", unit: "plancha", supplierId: "PROV-1", supplierName: "Distribuidora Sintética",
+    executorId: "ACT-SUB", deadlineOwnerId: "ACT-TERRENO", ordered: 20, received: 0,
+    allocations: [{ requirementId: "REQ-1", quantity: 10 }],
+  });
+  const withoutSupplier = purchaseOrderLineSchema.parse({
+    workId: "OBRA-TEST", orderId: null, orderStatus: "sin_oc", lineId: null,
+    materialId: "MAT-2", unit: "kg", supplierId: null, supplierName: null,
+    executorId: "ACT-SUB", deadlineOwnerId: "ACT-TERRENO", ordered: 0, received: 0,
+    allocations: [],
+  });
+
+  assert.equal(withSupplier.supplierName, "Distribuidora Sintética");
+  assert.equal(withoutSupplier.supplierName, null);
 });
 
 test("bloqueo HU-1: rechaza una fila que apunta a otra obra", () => {

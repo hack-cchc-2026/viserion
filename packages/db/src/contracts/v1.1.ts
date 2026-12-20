@@ -123,6 +123,7 @@ export interface MaterialRequirement {
   workItemId: string;
   materialId: string;
   materialName: string;
+  technicalDescription: string | null;
   unit: string;
   consumptionPerUnit: number;
   suppliedBy: SuppliedBy;
@@ -164,6 +165,7 @@ export interface PurchaseOrderLine {
   materialId: string;
   unit: string;
   supplierId: string | null;
+  supplierName?: string | null;
   executorId: string;
   deadlineOwnerId: string;
   ordered: number;
@@ -306,6 +308,20 @@ export interface WorkItemRestriction {
   reason: string;
 }
 
+export interface MaterialReadiness {
+  requirementId: string;
+  materialId: string;
+  materialName: string;
+  technicalDescription: string | null;
+  unit: string;
+  suppliedBy: SuppliedBy;
+  readiness: ReadinessStatus;
+  totalShortageQuantity: number;
+  shortages: BlockShortage[];
+  concurrentDemands: ConcurrentDemand[];
+  restrictions: WorkItemRestriction[];
+}
+
 export interface ReadinessEvaluation {
   contractVersion: typeof CONTRACT_VERSION;
   workId: string;
@@ -316,6 +332,7 @@ export interface ReadinessEvaluation {
   progress: number | null;
   deviation: number | null;
   physicalStockOnHand: number | null;
+  materials: MaterialReadiness[];
   totalShortageQuantity: number;
   shortages: BlockShortage[];
   concurrentDemands?: ConcurrentDemand[];

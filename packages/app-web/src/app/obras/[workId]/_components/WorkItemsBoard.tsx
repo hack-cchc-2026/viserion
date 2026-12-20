@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import type { WorkItemCardView, WorkItemStatus } from "./work-item-view";
+import { quantityWithUnit } from "@/lib/format/text";
 
 const KIND_ICON: Record<WorkItemCardView["kind"], LucideIcon> = {
   paint: PaintRoller,
@@ -118,6 +119,50 @@ function WorkItemCard({ item }: { item: WorkItemCardView }) {
           </div>
         )}
       </dl>
+
+      <ul aria-label="Materiales requeridos" className="mb-4 space-y-3">
+        {item.materials.map((material) => {
+          const materialStatus = STATUS_STYLE[material.status];
+          const MaterialStatusIcon = materialStatus.icon;
+          return (
+            <li key={material.requirementId} className="rounded-xl border border-texto/10 bg-superficie p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h4 className="font-semibold">{material.name}</h4>
+                  <p className="mt-0.5 text-sm text-texto/75">{material.description}</p>
+                </div>
+                <span className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold ${materialStatus.className}`}>
+                  <MaterialStatusIcon className="size-3.5" aria-hidden />
+                  {materialStatus.label}
+                </span>
+              </div>
+              <p className="mt-2 lw-tabular text-sm">
+                Requerido: {quantityWithUnit(material.required, material.unit)} · Faltante: {material.shortage === null ? "Por verificar" : quantityWithUnit(material.shortage, material.unit)}
+              </p>
+              {material.purchaseOrders.length > 0 ? (
+                <ul className="mt-2 space-y-1 text-sm text-texto/75" aria-label={`Compras de ${material.name}`}>
+                  {material.purchaseOrders.map((order, index) => (
+                    <li key={`${order.orderId}-${index}`}>
+                      {order.orderId} · {order.orderStatus} · {order.supplierName ?? "Proveedor pendiente"} · Recibido {quantityWithUnit(order.received, material.unit)} de {quantityWithUnit(order.ordered, material.unit)}
+                    </li>
+                  ))}
+                </ul>
+              ) : material.supplyOwner ? (
+                <p className="mt-2 text-sm text-texto/75">
+                  Suministra el subcontratista: {material.supplyOwner}. Aviso a bodega: {material.receiptNotice === "sent" ? "enviado" : "pendiente"}.
+                </p>
+              ) : (
+                <p className="mt-2 text-sm text-lw-amber">Compra propia sin OC vinculada.</p>
+              )}
+              {material.evidence.length > 0 && (
+                <ul className="mt-2 space-y-1 text-xs text-texto/75" aria-label={`Evidencia de ${material.name}`}>
+                  {material.evidence.map((evidence, index) => <li key={`${material.requirementId}-evidence-${index}`}>{evidence}</li>)}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
 
       <details className="group mt-auto border-t border-texto/10 pt-1">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm text-texto/75 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">

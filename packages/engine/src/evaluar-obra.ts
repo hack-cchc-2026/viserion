@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION, type ReadinessEvaluation, type WorkItemRestriction } from "@reagenda/db/contracts";
+import { CONTRACT_VERSION, type ReadinessEvaluation, type ReadinessStatus, type WorkItemRestriction } from "@reagenda/db/contracts";
 import { calcularCobertura } from "./cobertura.ts";
 import type { EntradaEvaluacionObra } from "./entrada-evaluacion-obra";
 
@@ -55,6 +55,54 @@ export const evaluarObra = ({ obra, entregasPorRequerimiento, avisosRecepcionCon
     const evidenciaIncierta = obra.evidence.verificationStatus !== "verificado" ||
       saldos.some((saldo) => saldo.libre === null || saldo.libre < 0 || !Number.isFinite(saldo.libre));
     const evaluaciones = evidenciaIncierta ? [] : coberturas;
+    const materiales = saldos.map(({ requerimiento, libre }) => {
+      const materialIncierto = obra.evidence.verificationStatus !== "verificado" || libre === null || libre < 0 || !Number.isFinite(libre);
+      const evaluacion = !materialIncierto && libre !== null
+        ? calcularCobertura({
+          requerimiento,
+          asignaciones: asignaciones.filter((asignacion) => asignacion.requirementId === requerimiento.requirementId),
+          stockLibre: libre,
+          entregas: entregasPorRequerimiento[requerimiento.requirementId] ?? [],
+        })
+        : null;
+      const materialShortages = evaluacion?.bloques ?? [];
+      const materialConcurrentDemands = evaluacion?.demandasSimultaneas ?? [];
+      const materialShortage = evaluacion?.faltanteTotal ?? 0;
+      const materialReadiness: ReadinessStatus = materialIncierto || !evaluacion ? "por_verificar" : materialShortage > 0 ? "rojo" :
+        materialShortages.some((bloque) => bloque.coveredByProjection > 0) ? "amarillo" : "verde";
+      const materialRestrictions: WorkItemRestriction[] = [];
+      const firstMaterialShortage = materialShortages.find((block) => block.shortageQuantity > 0);
+      if (firstMaterialShortage) {
+        materialRestrictions.push({
+          restrictionId: `FALTANTE-${obra.workId}-${partida.workItemId}-${requerimiento.requirementId}-${requerimiento.materialId}-R${obra.revision}`,
+          type: "faltante_por_bloque", ownerRole: "site_manager",
+          ownerId: obra.actors.find((actor) => actor.role === "site_manager")?.actorId ?? null,
+          status: "abierta",
+          reason: `Faltan ${materialShortage} ${requerimiento.unit} de ${requerimiento.materialName} desde ${firstMaterialShortage.date} a las ${firstMaterialShortage.startTime}.`,
+        });
+      }
+      if (materialIncierto) {
+        materialRestrictions.push({
+          restrictionId: `DATO-INCIERTO-${obra.workId}-${partida.workItemId}-${requerimiento.requirementId}-${requerimiento.materialId}-R${obra.revision}`,
+          type: obra.evidence.verificationStatus === "conflicto" ? "conflicto_evidencia" : "dato_desconocido",
+          ownerRole: "site_manager", ownerId: obra.actors.find((actor) => actor.role === "site_manager")?.actorId ?? null,
+          status: "en_aclaracion", reason: `El saldo de ${requerimiento.materialName} o la evidencia requieren verificación antes de certificar cobertura.`,
+        });
+      }
+      return {
+        requirementId: requerimiento.requirementId,
+        materialId: requerimiento.materialId,
+        materialName: requerimiento.materialName,
+        technicalDescription: requerimiento.technicalDescription,
+        unit: requerimiento.unit,
+        suppliedBy: requerimiento.suppliedBy,
+        readiness: materialReadiness,
+        totalShortageQuantity: materialShortage,
+        shortages: materialShortages,
+        concurrentDemands: materialConcurrentDemands,
+        restrictions: materialRestrictions,
+      };
+    });
     const bloques = evaluaciones.flatMap((evaluacion) => evaluacion.bloques);
     const concurrentDemands = evaluaciones.flatMap((evaluacion) => evaluacion.demandasSimultaneas);
     const faltante = evaluaciones.reduce((total, evaluacion) => total + evaluacion.faltanteTotal, 0);
@@ -106,6 +154,10 @@ export const evaluarObra = ({ obra, entregasPorRequerimiento, avisosRecepcionCon
       }
       return [];
     });
+    for (const material of materiales) {
+      material.restrictions.push(...restrictionsBase.filter((restriction) =>
+        restriction.restrictionId.includes(`-${material.materialId}-R`)));
+    }
     const datoIncierto: WorkItemRestriction = {
       restrictionId: `DATO-INCIERTO-${obra.workId}-${partida.workItemId}-R${obra.revision}`,
       type: obra.evidence.verificationStatus === "conflicto" ? "conflicto_evidencia" : "dato_desconocido",
@@ -129,7 +181,7 @@ export const evaluarObra = ({ obra, entregasPorRequerimiento, avisosRecepcionCon
       revision: obra.revision, evaluatedAt: obra.simulatedNow, readiness,
       progress: progreso?.progress ?? null, deviation: progreso?.deviation ?? null,
       physicalStockOnHand: saldos.length === 1 ? saldos[0].inventario?.onHand ?? null : null,
-      totalShortageQuantity: faltante, shortages: bloques, concurrentDemands, restrictions,
+      totalShortageQuantity: faltante, shortages: bloques, concurrentDemands, materials: materiales, restrictions,
       evidence: { ...obra.evidence, source: "motor_reglas_s1", sourceRecordId: `EVAL-${partida.workItemId}-R${obra.revision}` },
     }];
   });

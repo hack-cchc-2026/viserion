@@ -528,6 +528,7 @@ async function writeWorksiteOperationalData(
         workItemId: req.workItemId,
         materialId: req.materialId,
         materialName: req.materialName,
+        technicalDescription: req.technicalDescription,
         unit: req.unit,
         consumptionPerUnit: req.consumptionPerUnit,
         suppliedBy: req.suppliedBy,
@@ -571,6 +572,9 @@ async function writeWorksiteOperationalData(
   }
 
   if (snapshot.purchaseOrderLines.length > 0) {
+    const supplierNames = new Map(snapshot.actors
+      .filter((actor) => actor.role === "supplier")
+      .map((actor) => [actor.actorId, actor.organization]));
     const supplierIds = [
       ...new Set(
         snapshot.purchaseOrderLines
@@ -592,7 +596,7 @@ async function writeWorksiteOperationalData(
       await tx.supplier.createMany({
         data: newSupplierIds.map((supplierId) => ({
           supplierId,
-          supplierName: supplierId,
+          supplierName: supplierNames.get(supplierId) ?? supplierId,
         })),
       });
     }
@@ -759,7 +763,7 @@ export async function getCurrentWorksite(
       crews: { orderBy: { crewId: "asc" } },
       requirements: { orderBy: { requirementId: "asc" } },
       assignments: { orderBy: [{ date: "asc" }, { startTime: "asc" }, { assignmentId: "asc" }] },
-      purchaseOrderLines: { orderBy: { lineKey: "asc" } },
+      purchaseOrderLines: { include: { supplier: true }, orderBy: { lineKey: "asc" } },
       receipts: { orderBy: { deliveryId: "asc" } },
       inventory: { orderBy: { materialId: "asc" } },
     },
@@ -810,6 +814,7 @@ export async function getCurrentWorksite(
     workItemId: row.workItemId,
     materialId: row.materialId,
     materialName: row.materialName,
+    technicalDescription: row.technicalDescription,
     unit: row.unit,
     consumptionPerUnit: row.consumptionPerUnit,
     suppliedBy: row.suppliedBy as SuppliedBy,
@@ -855,6 +860,7 @@ export async function getCurrentWorksite(
       materialId: row.materialId,
       unit: row.unit,
       supplierId: row.supplierId,
+      supplierName: row.supplier?.supplierName ?? null,
       executorId: row.executorId,
       deadlineOwnerId: row.deadlineOwnerId,
       ordered: row.ordered,

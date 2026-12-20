@@ -1,6 +1,8 @@
-workId,requirementId,workItemId,materialId,materialName,unit,consumptionPerUnit,suppliedBy
-OBRA-CASO-CERO,REQ-PTAB-PLANCHAS,P-TAB,MAT-PLANCHA-YC,Planchas de yeso-cartón,plancha,1,constructora
-OBRA-CASO-CERO,REQ-PTAB-PERFILES,P-TAB,MAT-PERFIL-MET,Perfiles metálicos (montantes y canales),perfil,1,constructora
-OBRA-CASO-CERO,REQ-PCER-CERAMICA,P-CER,MAT-CERAMICA,Cerámica baño,m2,1,constructora
-OBRA-CASO-CERO,REQ-PPIN-PINTURA,P-PIN,MAT-PINTURA,Pintura muros,litro,1,subcontratista
-OBRA-CASO-CERO,REQ-PMOL-MOLDURA,P-MOL,MAT-MOLDURA,Moldura,m,1,constructora
+workId,requirementId,workItemId,materialId,materialName,technicalDescription,unit,consumptionPerUnit,suppliedBy
+OBRA-CASO-CERO,REQ-PTAB-PLANCHAS,P-TAB,MAT-PLANCHA-YC,Planchas de yeso-cartón,Placa ST 12.5 mm 1.20 × 2.40 m,plancha,1,constructora
+OBRA-CASO-CERO,REQ-PTAB-PERFILES,P-TAB,MAT-PERFIL-MET,Perfiles metálicos (montantes y canales),Perfil galvanizado 60 × 38 × 0.85 mm,perfil,1,constructora
+OBRA-CASO-CERO,REQ-PTAB-TORNILLOS,P-TAB,MAT-TORNILLO,Tornillos punta fina,Tornillo punta fina fosfatado 6 × 1 pulgada,unidad,24,constructora
+OBRA-CASO-CERO,REQ-PCER-CERAMICA,P-CER,MAT-CERAMICA,Cerámica baño,Cerámico muro esmaltado 30 × 60 cm,m2,1,constructora
+OBRA-CASO-CERO,REQ-PCER-FRAGUE,P-CER,MAT-FRAGUE,Fragüe gris,Fragüe cementicio gris para junta de 2–5 mm,kg,0.4,constructora
+OBRA-CASO-CERO,REQ-PPIN-PINTURA,P-PIN,MAT-PINTURA,Pintura muros,Pintura látex lavable blanca interior,litro,1,subcontratista
+OBRA-CASO-CERO,REQ-PMOL-MOLDURA,P-MOL,MAT-MOLDURA,Moldura,Moldura MDF prepintada 70 mm,m,1,constructora

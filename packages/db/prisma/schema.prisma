@@ -173,9 +173,10 @@ model MaterialRequirement {
   workId             String
   requirementId      String
   workItemId         String
-  materialId         String
-  materialName       String
-  unit               String
+  materialId           String
+  materialName         String
+  technicalDescription String?
+  unit                 String
   consumptionPerUnit Float
   suppliedBy         String
   work               Work   @relation(fields: [workId], references: [workId], onDelete: Cascade)
@@ -261,10 +262,10 @@ model PurchaseOrderLine {
 }
 
 model Supplier {
-  supplierId String @id
-  supplierName String
-  address String?
-  phone String?
+  supplierId         String @id
+  supplierName       String
+  address            String?
+  phone              String?
   purchaseOrderLines PurchaseOrderLine[]
 }
 

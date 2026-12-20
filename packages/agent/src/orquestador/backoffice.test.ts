@@ -152,7 +152,7 @@ test("bandeja: tras revisar muestra la propuesta por aprobar y el faltante con s
   assert.equal(shortage.status, "short");
   assert.equal(shortage.pending, true);
   assert.equal(shortage.title, "Faltan 50 planchas para P-TAB");
-  assert.equal(shortage.summary, "B1 y B2, lunes 28 desde las 08:00. Stock físico: 0.");
+  assert.equal(shortage.summary, "B1 y B2, lunes 28 desde las 08:00. Stock físico: sin dato.");
   assert.equal(shortage.action, "open_chat");
   assert.deepEqual(shortage.evidence, [
     { label: "Respuesta de Rosa", value: "70 el miércoles 23 y 50 el martes 29" },

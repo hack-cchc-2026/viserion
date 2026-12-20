@@ -60,6 +60,11 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
     }),
     getDailyProgressSummaries(workId, snapshot.simulatedNow.slice(0, 10)),
   ]);
+  const supplierNames = new Map(snapshot.purchaseOrderLines
+    .filter((line): line is typeof line & { supplierId: string; supplierName: string } =>
+      line.supplierId !== null && Boolean(line.supplierName))
+    .map((line) => [line.supplierId, line.supplierName]));
+  const actorNames = new Map(snapshot.actors.map((actor) => [actor.actorId, actor.personaName]));
   const progresoPorPartida = Object.fromEntries(progressSummaries.map((item) => [item.workItemId, {
     progress: item.progress,
     deviation: item.deviation,
@@ -82,6 +87,15 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
         dailyPlannedQuantity: progress.dailyPlannedQuantity ?? null,
         plannedProgress: progress.plannedProgress ?? null,
         executedQuantity: progress.executedQuantity ?? null,
+      },
+      {
+        purchaseOrderLines: snapshot.purchaseOrderLines,
+        supplierNames,
+        assignments: snapshot.plan.filter((assignment) => assignment.workItemId === evaluation.workItemId),
+        requirements: snapshot.requirements,
+        crews: snapshot.crews,
+        actorNames,
+        receiptNotices: avisosRecepcionConfirmados,
       },
     );
   });

@@ -10,8 +10,18 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../.."),
-  transpilePackages: ["@reagenda/db", "@reagenda/agent", "@reagenda/engine"],
-  serverExternalPackages: ["better-sqlite3", "@prisma/adapter-better-sqlite3"],
+  serverExternalPackages: ["@prisma/client", "better-sqlite3", "@prisma/adapter-better-sqlite3"],
+  webpack(config, { isServer }) {
+    if (isServer) {
+      config.externals.push({ "better-sqlite3": "commonjs better-sqlite3" });
+    }
+    config.module.rules.push({
+      test: /globals\.css$/,
+      enforce: "pre",
+      use: [{ loader: "@tailwindcss/turbopack" }],
+    });
+    return config;
+  },
   turbopack: {
     root: path.join(__dirname, "../.."),
     rules: {

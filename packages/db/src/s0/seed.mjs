@@ -57,6 +57,13 @@ try {
 
   const existing = await getCurrentWorksite(CASO_CERO_WORK_ID, prisma);
   const csvSnapshot = loadCasoCeroFromCsvDir();
+  for (const actor of csvSnapshot.actors.filter(({ role }) => role === "supplier")) {
+    await prisma.supplier.upsert({
+      where: { supplierId: actor.actorId },
+      create: { supplierId: actor.actorId, supplierName: actor.organization },
+      update: { supplierName: actor.organization },
+    });
+  }
 
   if (!existing || forceReload) {
     const res = await loadWorksite(

@@ -131,6 +131,7 @@ export function loadCasoCeroFromCsvDir(
     workItemId: row.workItemId,
     materialId: row.materialId,
     materialName: row.materialName,
+    technicalDescription: row.technicalDescription || null,
     unit: row.unit,
     consumptionPerUnit: Number(row.consumptionPerUnit),
     suppliedBy: row.suppliedBy as SuppliedBy,

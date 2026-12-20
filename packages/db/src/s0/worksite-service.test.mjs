@@ -82,9 +82,9 @@ test("Plan 1.3 positivo: carga CSV sintético de P-TAB como versión 1 y reconst
   try {
     const csvSnapshot = loadCasoCeroFromCsvDir();
     assert.equal(csvSnapshot.workId, CASO_CERO_WORK_ID);
-    assert.equal(csvSnapshot.actors.length, 7);
+    assert.equal(csvSnapshot.actors.length, 9);
     assert.equal(csvSnapshot.workItems.length, 4);
-    assert.equal(csvSnapshot.plan.length, 8);
+    assert.equal(csvSnapshot.plan.length, 10);
     assert.equal(csvSnapshot.candidateActivities.length, 2);
 
     const loadRes = await loadWorksite(
@@ -103,11 +103,23 @@ test("Plan 1.3 positivo: carga CSV sintético de P-TAB como versión 1 y reconst
     assert.equal(persisted.planVersion, 1);
     assert.equal(persisted.simulatedNow, "2026-12-20T08:00:00-03:00");
     assert.ok(persisted.plan.every(({ date }) => date > persisted.simulatedNow.slice(0, 10)));
-    assert.equal(persisted.plan.map((a) => a.assignmentId).join(","), "MOL0,MOL1,PIN1,TB1,TB2,TB3,TB4,CER1");
+    assert.deepEqual(persisted.plan.map((a) => a.assignmentId).sort(), [
+      "CER-FRAGUE-1", "CER1", "MOL0", "MOL1", "PIN1", "TB-TORN-1", "TB1", "TB2", "TB3", "TB4",
+    ]);
+    assert.equal(persisted.requirements.find((item) => item.requirementId === "REQ-PTAB-PERFILES").technicalDescription, "Perfil galvanizado 60 × 38 × 0.85 mm");
+    assert.equal(persisted.requirements.find((item) => item.requirementId === "REQ-PTAB-TORNILLOS").unit, "unidad");
+    assert.equal(persisted.requirements.filter((item) => item.workItemId === "P-TAB").length, 3);
+    assert.equal(persisted.requirements.filter((item) => item.workItemId === "P-CER").length, 2);
     assert.equal(persisted.inventory.find((i) => i.materialId === "MAT-PLANCHA-YC")?.onHand, 0);
     assert.equal(persisted.inventory.find((i) => i.materialId === "MAT-PERFIL-MET")?.onHand, 380);
+    assert.equal(persisted.inventory.find((i) => i.materialId === "MAT-TORNILLO")?.onHand, 840);
+    assert.equal(persisted.inventory.find((i) => i.materialId === "MAT-FRAGUE")?.onHand, 24);
     assert.equal(persisted.fronts.find((f) => f.frontId === "F-P4")?.released, true);
     assert.equal(persisted.fronts.find((f) => f.frontId === "F-P6")?.released, true);
+
+    assert.equal((await loadWorksite(csvSnapshot, { actorId: "ACT-ADMIN", role: "admin" }, client)).ok, true);
+    assert.equal(await client.materialRequirement.count({ where: { workId: CASO_CERO_WORK_ID } }), csvSnapshot.requirements.length);
+    assert.equal(await client.workAssignment.count({ where: { workId: CASO_CERO_WORK_ID, isCandidate: false } }), csvSnapshot.plan.length);
   } finally {
     await cleanup();
   }
@@ -137,6 +149,42 @@ test("Plan 2.2: revisión persistida avisa una vez a terreno, respeta pausa y no
   }
 });
 
+test("S0 proyecta proveedor por línea sin perder líneas múltiples ni inventar proveedor", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    const loaded = await loadWorksite(loadCasoCeroFromCsvDir(), { actorId: "ACT-ADMIN", role: "admin" }, client);
+    assert.equal(loaded.ok, true);
+    await client.supplier.create({ data: { supplierId: "ACT-PROV-ALT", supplierName: "Ferretería Alternativa" } });
+    await client.purchaseOrderLine.createMany({
+      data: [
+        {
+          workId: CASO_CERO_WORK_ID, lineKey: "OC-ALT-L1", orderId: "OC-ALT", orderStatus: "aprobada",
+          lineId: "OC-ALT-L1", materialId: "MAT-PLANCHA-YC", unit: "plancha", supplierId: "ACT-PROV-ALT",
+          executorId: "ACT-SUB-TB", deadlineOwnerId: "ACT-TERRENO", ordered: 10, received: 0,
+          allocationsJson: JSON.stringify([{ requirementId: "REQ-PTAB-PLANCHAS", quantity: 10 }]),
+        },
+        {
+          workId: CASO_CERO_WORK_ID, lineKey: "SIN_OC:MAT-PLANCHA-YC:test", orderId: null, orderStatus: "sin_oc",
+          lineId: null, materialId: "MAT-PLANCHA-YC", unit: "plancha", supplierId: null,
+          executorId: "ACT-SUB-TB", deadlineOwnerId: "ACT-TERRENO", ordered: 0, received: 0,
+          allocationsJson: JSON.stringify([{ requirementId: "REQ-PTAB-PLANCHAS", quantity: 10 }]),
+        },
+      ],
+    });
+
+    const current = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
+    const lines = current.purchaseOrderLines.filter((line) =>
+      line.allocations.some((allocation) => allocation.requirementId === "REQ-PTAB-PLANCHAS"));
+    assert.equal(lines.length, 3);
+    assert.deepEqual(lines.filter((line) => line.orderId !== null).map((line) => line.supplierName).sort(), [
+      "Distribuidora Planchas Sur", "Ferretería Alternativa",
+    ]);
+    assert.equal(lines.find((line) => line.orderId === null).supplierName, null);
+  } finally {
+    await cleanup();
+  }
+});
+
 test("S0 → S1: las cuatro partidas cargadas se evalúan sin convertir promesas en stock", async () => {
   const { client, cleanup } = createTempDb();
   try {
@@ -158,12 +206,58 @@ test("S0 → S1: las cuatro partidas cargadas se evalúan sin convertir promesas
     assert.equal(evaluations.find((item) => item.workItemId === "P-CER").restrictions[0].type, "sin_oc");
     assert.equal(evaluations.find((item) => item.workItemId === "P-PIN").restrictions[0].type, "sin_aviso_recepcion");
     assert.equal(evaluations.find((item) => item.workItemId === "P-PIN").restrictions.some((item) => item.type === "sin_oc"), false);
-    assert.equal(evaluations.find((item) => item.workItemId === "P-TAB").physicalStockOnHand, 0);
+    assert.equal(evaluations.find((item) => item.workItemId === "P-TAB").physicalStockOnHand, null);
+    const ptabMaterials = evaluations.find((item) => item.workItemId === "P-TAB").materials;
+    assert.deepEqual(ptabMaterials.map((item) => [item.requirementId, item.readiness]), [
+      ["REQ-PTAB-PLANCHAS", "rojo"],
+      ["REQ-PTAB-TORNILLOS", "verde"],
+    ]);
+    const pcerMaterials = evaluations.find((item) => item.workItemId === "P-CER").materials;
+    assert.deepEqual(pcerMaterials.map((item) => [item.requirementId, item.readiness]), [
+      ["REQ-PCER-CERAMICA", "rojo"],
+      ["REQ-PCER-FRAGUE", "verde"],
+    ]);
     assert.equal((await getCurrentWorksite(CASO_CERO_WORK_ID, client)).inventory.find((item) =>
       item.materialId === "MAT-PLANCHA-YC").onHand, 0);
   } finally {
     await cleanup();
   }
+});
+
+test("S1 separa incertidumbre y faltantes por material sin mezclar unidades", () => {
+  const snapshot = loadCasoCeroFromCsvDir();
+  snapshot.inventory.find((item) => item.materialId === "MAT-TORNILLO").onHand = null;
+  const evaluations = evaluarObra({ obra: snapshot, entregasPorRequerimiento: {} });
+  const ptab = evaluations.find((item) => item.workItemId === "P-TAB");
+  assert.equal(ptab.materials.find((item) => item.requirementId === "REQ-PTAB-TORNILLOS").readiness, "por_verificar");
+  assert.equal(ptab.materials.find((item) => item.requirementId === "REQ-PTAB-PLANCHAS").readiness, "rojo");
+  assert.equal(ptab.readiness, "por_verificar");
+  assert.equal(ptab.materials.find((item) => item.requirementId === "REQ-PTAB-TORNILLOS").totalShortageQuantity, 0);
+});
+
+test("S1 conserva estados proyectados y demanda simultánea en su material y unidad", () => {
+  const projectedSnapshot = loadCasoCeroFromCsvDir();
+  const projected = evaluarObra({
+    obra: projectedSnapshot,
+    entregasPorRequerimiento: {
+      "REQ-PTAB-PLANCHAS": [{ disponibleDesde: "2026-12-24T00:00", cantidad: 120 }],
+    },
+  });
+  const projectedPlates = projected.find((item) => item.workItemId === "P-TAB").materials
+    .find((item) => item.requirementId === "REQ-PTAB-PLANCHAS");
+  assert.equal(projectedPlates.readiness, "amarillo");
+  assert.equal(projectedPlates.totalShortageQuantity, 0);
+  assert.equal(projectedPlates.shortages.reduce((sum, block) => sum + block.coveredByProjection, 0), 120);
+
+  const concurrentSnapshot = loadCasoCeroFromCsvDir();
+  const firstBlock = concurrentSnapshot.plan.find((item) => item.assignmentId === "TB1");
+  concurrentSnapshot.plan.push({ ...firstBlock, assignmentId: "TB1-SECOND", aliasId: "A1-B" });
+  const concurrent = evaluarObra({ obra: concurrentSnapshot, entregasPorRequerimiento: {} });
+  const concurrentPlates = concurrent.find((item) => item.workItemId === "P-TAB").materials
+    .find((item) => item.requirementId === "REQ-PTAB-PLANCHAS");
+  assert.equal(concurrentPlates.concurrentDemands[0].unit, "plancha");
+  assert.ok(concurrentPlates.concurrentDemands[0].shortageQuantity > 0);
+  assert.equal(concurrentPlates.concurrentDemands[0].allocationStatus, "pendiente_terreno");
 });
 
 test("Plan 1.3 bloqueo HU-1: rechaza fila de otra obra y conserva intacta la versión 1 previa", async () => {
@@ -301,8 +395,9 @@ test("OpenSpec 1.3: stock desconocido y cero observado se conservan distintos en
     assert.equal(paint.physicalStockOnHand, null);
     assert.equal(paint.readiness, "por_verificar");
     assert.ok(paint.restrictions.some(({ type }) => type === "dato_desconocido"));
-    assert.equal(ceramics.physicalStockOnHand, 0);
+    assert.equal(ceramics.physicalStockOnHand, null);
     assert.equal(ceramics.readiness, "rojo");
+    assert.equal(ceramics.materials.find((item) => item.requirementId === "REQ-PCER-CERAMICA").readiness, "rojo");
   } finally {
     await cleanup();
   }

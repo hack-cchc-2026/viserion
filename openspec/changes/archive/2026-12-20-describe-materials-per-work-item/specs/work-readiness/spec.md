@@ -25,6 +25,10 @@ El sistema SHALL mostrar avance, estado, motivo y evidencia de las partidas en l
 - **WHEN** el requerimiento es suministrado por un subcontratista y vence el plazo sin aviso de recepción a bodega
 - **THEN** el material aparece con el detalle del faltante de aviso y el responsable de suministro, sin inventar una OC ni un proveedor de compra.
 
-#### Scenario: Descripción o saldo desconocido
-- **WHEN** un material requerido no tiene una descripción técnica informada o su saldo de inventario es desconocido
-- **THEN** el sistema identifica el dato pendiente para ese material, conserva `null` como desconocido y no lo presenta como cero ni como material cubierto.
+#### Scenario: Descripción técnica pendiente
+- **WHEN** un material requerido no tiene descripción técnica informada
+- **THEN** la tarjeta muestra «Detalle pendiente» y conserva el estado preventivo que resulte de la evidencia disponible.
+
+#### Scenario: Saldo de inventario desconocido
+- **WHEN** el saldo de inventario de un material requerido es desconocido
+- **THEN** la tarjeta muestra el material como por verificar y no presenta el saldo desconocido como cero ni certifica cobertura.
