@@ -8,7 +8,7 @@
     "./contracts": "./src/contracts/index.ts",
     "./s0": "./src/s0/index.ts",
     "./s1": "./src/s1/index.ts",
-    "./s4": "./src/s4/persist-conformity.ts"
+    "./s4": "./src/s4/index.ts"
   },
   "scripts": {
     "postinstall": "prisma generate",
@@ -16,7 +16,7 @@
     "push": "prisma db push",
     "seed": "node src/s0/seed.mjs",
     "studio": "prisma studio",
-    "test": "node --test src/s0/worksite-service.test.mjs src/s4/persist-conformity.test.mjs",
+    "test": "node --test src/s0/worksite-service.test.mjs src/s4/persist-conformity.test.mjs src/s4/persist-review.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
