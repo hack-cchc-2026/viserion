@@ -14,7 +14,7 @@ Notas para quien implemente:
 
 ## 1. Canal de WhatsApp mediante Kapso
 
-- [ ] 1.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: ninguno.** Cliente de Kapso.
+- [x] 1.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: ninguno.** Cliente de Kapso.
   - Crear `packages/agent/src/canales/kapso.ts` con `enviarWhatsApp`, `verificarFirmaKapso`, `leerMensajeEntrante` y `proveedorPorNumero` (design.md, decisión 2), con `fetch` inyectable y sin dependencias nuevas.
   - Exportarlos desde [index.ts](../../../packages/agent/src/index.ts).
   - Agregar los nombres `KAPSO_*` y `LEADWAY_RESPUESTAS_GUIONADAS` a `.env.example` sin valores.
@@ -25,6 +25,8 @@ Notas para quien implemente:
   - firma válida, inválida y ausente;
   - lectura de un mensaje de texto y omisión de otros tipos;
   - normalización del número.
+
+  **Evidencia (2026-12-20):** `packages/agent/src/canales/kapso.ts` y `kapso.test.ts` (6 pruebas sin red; 125 en `agent`), typecheck, lint y build en verde. Envío real con `pnpm --filter @reagenda/agent probar:kapso` al Sandbox de WhatsApp de Oscar: Kapso aceptó el mensaje y devolvió un id `wamid…`.
 - [ ] 1.2 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 1.1.** Enviar la consulta y apagar el guion por defecto.
   - En [revisar.ts](../../../packages/agent/src/orquestador/revisar.ts), agregar `respuestasGuionadas?: boolean` (por defecto `false`); en `/api/reviews`, activarlo solo con `LEADWAY_RESPUESTAS_GUIONADAS=true`.
   - Pasar `true` en las pruebas que dependen del guion y en `scripts/ensayo-api.ts`.
