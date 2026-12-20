@@ -1,0 +1,150 @@
+// «Revisar ahora» y chat reconstruido contra SQLite real (base temporal con el esquema de S0)
+// y un cliente falso del modelo: sin red ni costo. Escenarios «Revisión repetida», pausa (RN18),
+// contingencia ante falla del modelo, «Reconstrucción» tras reinicio y reinicio de obra.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type Anthropic from "@anthropic-ai/sdk";
+import { createPrismaClient, type PrismaClient } from "@reagenda/db";
+import type { ReadinessEvaluation, WorksiteSnapshot } from "@reagenda/db/contracts";
+import { getCurrentWorksite, loadWorksite, resetWorksite } from "@reagenda/db/s0";
+import { construirConversacion } from "./conversacion.ts";
+import { revisarObra } from "./revisar.ts";
+import obraCargada from "../../../db/src/contracts/mocks/caso-cero-ptab/01-obra-cargada.json" with { type: "json" };
+import faltanteEsperado from "../../../db/src/contracts/mocks/caso-cero-ptab/02-faltante-por-bloque.json" with { type: "json" };
+import respuestaInterpretada from "../../../db/src/contracts/mocks/caso-cero-ptab/03-respuesta-interpretada.json" with { type: "json" };
+
+const dbDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../db");
+const admin = { actorId: "ACT-ADMIN", role: "admin" as const };
+const carla = { actorId: "ACT-TERRENO", role: "site_manager" as const, workId: "OBRA-CASO-CERO" };
+
+// Salida grabada del modelo para el texto del guion (mock 03).
+const salidaRosa = {
+  tramos: [
+    { quantity: 70, unit: "planchas", date: "2026-12-16", time: null, tentative: false },
+    { quantity: 50, unit: "planchas", date: "2026-12-21", time: null, tentative: false },
+  ],
+  instruccionesAjenas: [],
+};
+
+function modelo(respuesta: { stop_reason: string; parsed_output: unknown } = { stop_reason: "end_turn", parsed_output: salidaRosa }) {
+  const estado = { llamadas: 0 };
+  const cliente = { beta: { messages: { parse: async () => (estado.llamadas++, respuesta) } } } as unknown as Anthropic;
+  return { cliente, estado };
+}
+
+async function obraTemporal(t: { after: (fn: () => Promise<void>) => void }) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "leadway-orq-"));
+  const url = `file:${path.join(dir, "prueba.db")}`;
+  execFileSync(path.join(dbDir, "node_modules/.bin/prisma"), ["db", "push"], { cwd: dbDir, env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" });
+  const clientes: PrismaClient[] = [];
+  const abrir = () => {
+    const c = createPrismaClient(url);
+    clientes.push(c);
+    return c;
+  };
+  t.after(async () => {
+    for (const c of clientes) await c.$disconnect();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const db = abrir();
+  assert.equal((await loadWorksite(obraCargada as WorksiteSnapshot, admin, db)).status, 200);
+  return { db, abrir };
+}
+
+const resumen = (e: { kind: string; occurredAt: string; authorId?: string }) => `${e.occurredAt.slice(11, 16)} ${e.kind}${e.authorId ? `:${e.authorId}` : ""}`;
+
+test("revisar: consulta a Rosa, interpreta su respuesta, calcula la cuenta y propone; el chat lo muestra en orden", async (t) => {
+  const { db } = await obraTemporal(t);
+  const { cliente, estado } = modelo();
+  const r = await revisarObra({ db, cliente, actor: carla });
+  assert.deepEqual(r, { ok: true, consultas: 1, compromisos: 1, propuestas: 1 });
+  assert.equal(estado.llamadas, 1);
+  assert.equal((await getCurrentWorksite(carla.workId, db))!.revision, 2, "la respuesta abre la revisión 2");
+
+  const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
+  assert.deepEqual(chat.entries.map(resumen), ["08:00 message:agent", "08:15 message:ACT-PROV", "08:16 shortage", "08:16 proposal"]);
+  const [aviso, rosa, cuenta, propuesta] = chat.entries;
+  assert.match(aviso.kind === "message" ? aviso.text : "", /^Las 120 planchas de P-TAB .* Le pregunto a Rosa por la OC-1043\.$/);
+  assert.equal(rosa.kind === "message" && rosa.text, respuestaInterpretada.original);
+  assert.ok(cuenta.kind === "shortage" && propuesta.kind === "proposal");
+  // El compromiso y la cuenta coinciden con los ejemplos de S0 (mocks 03 y 02).
+  assert.deepEqual(cuenta.commitment, respuestaInterpretada);
+  const esperado = faltanteEsperado as ReadinessEvaluation;
+  const bloques = (e: ReadinessEvaluation) => e.shortages.map((b) => [b.assignmentId, b.coveredByStock, b.coveredByProjection, b.shortageQuantity]);
+  assert.deepEqual(bloques(cuenta.evaluation), bloques(esperado));
+  assert.equal(cuenta.evaluation.revision, 2);
+  assert.match(cuenta.text, /viernes 18 faltan 50 planchas/);
+  assert.equal(propuesta.proposal.recommendedFrontId, "F-P4");
+  assert.deepEqual(propuesta.proposal.affectedAssignments, ["TB3", "TB4"]);
+  assert.equal(propuesta.proposal.status, "propuesta");
+  assert.equal(chat.planVersion, 1, "revisar no cambia el plan");
+});
+
+test("revisión repetida: no repite consulta, respuesta, cuenta ni propuesta, y no vuelve a llamar al modelo", async (t) => {
+  const { db } = await obraTemporal(t);
+  const { cliente, estado } = modelo();
+  await revisarObra({ db, cliente, actor: carla });
+  const antes = await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId });
+  assert.deepEqual(await revisarObra({ db, cliente, actor: carla }), { ok: true, consultas: 0, compromisos: 0, propuestas: 0 });
+  assert.equal(estado.llamadas, 1);
+  assert.deepEqual(await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }), antes);
+});
+
+test("en pausa no consulta ni llama al modelo, responde 409 y deja el bloqueo visible (RN18)", async (t) => {
+  const { db } = await obraTemporal(t);
+  await db.work.update({ where: { workId: carla.workId }, data: { agentPaused: true } });
+  const { cliente, estado } = modelo();
+  const r = await revisarObra({ db, cliente, actor: carla });
+  assert.equal(!r.ok && r.status, 409);
+  assert.equal(estado.llamadas, 0);
+  assert.equal(await db.deliveryCommitmentRecord.count(), 0);
+  const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
+  assert.equal(chat.agentPaused, true);
+  assert.deepEqual(chat.entries.map((e) => (e.kind === "message" ? e.text : e.kind)), ["Consulta por OC-1043-L1 no enviada: agente en pausa."]);
+});
+
+test("falla del modelo: 503, no guarda compromiso ni sube la revisión; al reintentar completa sin repetir la consulta", async (t) => {
+  const { db } = await obraTemporal(t);
+  const caido = modelo({ stop_reason: "refusal", parsed_output: null });
+  const r = await revisarObra({ db, cliente: caido.cliente, actor: carla });
+  assert.equal(!r.ok && r.status, 503);
+  assert.equal(await db.deliveryCommitmentRecord.count(), 0);
+  assert.equal((await getCurrentWorksite(carla.workId, db))!.revision, 1);
+  const bien = modelo();
+  assert.deepEqual(await revisarObra({ db, cliente: bien.cliente, actor: carla }), { ok: true, consultas: 0, compromisos: 1, propuestas: 1 });
+  assert.equal(await db.auditEventRecord.count({ where: { category: "consulta" } }), 1);
+});
+
+test("respuesta ambigua: no cambia la revisión ni propone, y el chat dice que lo confirmado no cambia", async (t) => {
+  const { db } = await obraTemporal(t);
+  const ambigua = modelo({ stop_reason: "end_turn", parsed_output: { tramos: [{ ...salidaRosa.tramos[0], tentative: true }], instruccionesAjenas: [] } });
+  assert.deepEqual(await revisarObra({ db, cliente: ambigua.cliente, actor: carla }), { ok: true, consultas: 1, compromisos: 1, propuestas: 0 });
+  assert.equal((await getCurrentWorksite(carla.workId, db))!.revision, 1);
+  const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
+  assert.equal(chat.entries.length, 3);
+  assert.match(chat.entries[2].kind === "message" ? chat.entries[2].text : "", /^No tomé la respuesta de Rosa: .* Lo confirmado no cambia\.$/);
+});
+
+test("reconstrucción: tras reiniciar la aplicación el chat es el mismo; tras reiniciar la obra queda vacío y se puede revisar de nuevo", async (t) => {
+  const { db, abrir } = await obraTemporal(t);
+  await revisarObra({ db, cliente: modelo().cliente, actor: carla });
+  const antes = await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId });
+  assert.deepEqual(await construirConversacion({ db: abrir(), workId: carla.workId, viewerActorId: carla.actorId }), antes);
+
+  assert.equal((await resetWorksite({ workId: carla.workId, ...admin, reason: "Ensayo" }, db)).status, 200);
+  assert.deepEqual((await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!.entries, []);
+  assert.deepEqual(await revisarObra({ db, cliente: modelo().cliente, actor: carla }), { ok: true, consultas: 1, compromisos: 1, propuestas: 1 });
+});
+
+test("solo administración y terreno revisan; una obra sin cargar responde 404", async (t) => {
+  const { db } = await obraTemporal(t);
+  const rosa = await revisarObra({ db, cliente: modelo().cliente, actor: { actorId: "ACT-PROV", role: "supplier", workId: carla.workId } });
+  assert.equal(!rosa.ok && rosa.status, 403);
+  const otra = await revisarObra({ db, cliente: modelo().cliente, actor: { ...carla, workId: "OBRA-NO-EXISTE" } });
+  assert.equal(!otra.ok && otra.status, 404);
+});

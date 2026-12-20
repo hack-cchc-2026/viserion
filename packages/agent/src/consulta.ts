@@ -70,6 +70,14 @@ export function claveConsulta(workId: string, lineId: string, revision: number):
   return `consulta:${workId}:${lineId}:r${revision}`;
 }
 
+// «jueves 17 y viernes 18»: días del plan que usan el material de la línea.
+function diasDeUso(obra: WorksiteSnapshot, linea: PurchaseOrderLine): string {
+  const requerimientos = new Set(linea.allocations.map((a) => a.requirementId));
+  const dias = [...new Set(obra.plan.filter((p) => requerimientos.has(p.requirementId)).map((p) => p.date))].sort();
+  const textos = dias.map((d) => fechaLegible(d).replace(/ de \S+$/, ""));
+  return textos.length > 1 ? `${textos.slice(0, -1).join(", ")} y ${textos.at(-1)}` : (textos[0] ?? "");
+}
+
 function primerBloque(obra: WorksiteSnapshot, linea: PurchaseOrderLine): WorkAssignment | undefined {
   const requerimientos = new Set(linea.allocations.map((a) => a.requirementId));
   return obra.plan
@@ -197,7 +205,9 @@ export function prepararConsulta({ obra, lineId, clavesEnviadas, compromisoConfi
       workItemId,
       clave,
       "consultar_proveedor",
-      `Consulta a ${proveedor.personaName} por ${pendiente} ${linea.unit} de ${lineId}, requeridas desde el ${bloque.date} ${bloque.startTime}.`,
+      // El resumen es también el aviso que ve terreno en su chat.
+      `Las ${pendiente} ${unidad} de ${workItemId} que se usan el ${diasDeUso(obra, linea)} no tienen despacho confirmado. ` +
+        `Le pregunto a ${proveedor.personaName} por la ${linea.orderId ?? `línea ${lineId}`}.`,
       null,
     ),
   };

@@ -119,3 +119,9 @@ export async function interpretarRespuesta(
   const salida = await extraerTramos(cliente, mensaje, contexto, opciones);
   return validarCompromiso(mensaje, contexto, salida);
 }
+
+// Cliente del servidor. Sin ANTHROPIC_API_KEY devuelve null para que la ruta responda 503
+// sin intentar la llamada (contingencia de plan 1.5).
+export function crearClienteModelo(): Anthropic | null {
+  return process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+}
