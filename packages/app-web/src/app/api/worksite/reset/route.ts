@@ -2,7 +2,7 @@ import { CASO_CERO_WORK_ID, resetWorksite } from "@reagenda/db/s0";
 import { connection, type NextRequest } from "next/server";
 import { z } from "zod";
 import { canonicalRoleSchema } from "@/lib/contracts/v1.1.schemas";
-import { resolveWorksiteAdmin } from "@/lib/s0/actor-context";
+import { resolveWorksiteAdmin } from "@/lib/auth/api-guards";
 
 const resetBodySchema = z.object({
   workId: z.string().min(1).default(CASO_CERO_WORK_ID),

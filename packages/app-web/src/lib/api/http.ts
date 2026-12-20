@@ -1,7 +1,8 @@
 import type { z } from "zod";
 import { apiErrorSchema } from "@/lib/contracts/api-error.schemas";
 
-export const API_MOCKS_ENABLED = process.env.NEXT_PUBLIC_API_MOCKS === "true";
+export const API_MOCKS_ENABLED =
+  process.env.NEXT_PUBLIC_API_MOCKS === "true" && process.env.NODE_ENV !== "production";
 
 export class ApiError extends Error {
   constructor(

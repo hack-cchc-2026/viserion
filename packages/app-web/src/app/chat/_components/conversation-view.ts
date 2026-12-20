@@ -1,4 +1,4 @@
-import type { ActorDirectoryEntry, AlternativeProposal, BlockShortage } from "@reagenda/db/contracts";
+import type { AlternativeProposal, BlockShortage } from "@reagenda/db/contracts";
 import type { BlockStatus } from "@/components/status/BlockStatusBadge";
 import type { ControlItem } from "@/components/work-items/ControlList";
 import type { ProposalOption } from "@/components/work-items/ProposalOptionsDialog";
@@ -18,10 +18,6 @@ export function authorOf(conversation: Conversation, authorId: string): Author {
   const actor = conversation.actors.find((item) => item.actorId === authorId);
   if (authorId === conversation.viewerActorId) return { kind: "self", name: actor?.personaName ?? "Tú" };
   return { kind: "person", name: actor?.personaName ?? "Persona sin identificar", roleLabel: actor?.roleLabel ?? "" };
-}
-
-export function viewerOf(conversation: Conversation): ActorDirectoryEntry | undefined {
-  return conversation.actors.find((item) => item.actorId === conversation.viewerActorId);
 }
 
 function frontName(conversation: Conversation, frontId: string | null) {

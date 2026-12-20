@@ -1,8 +1,8 @@
+import "server-only";
 import type { NextRequest } from "next/server";
 import type { CanonicalRole } from "@reagenda/db/contracts";
 import { getDemoSessionAccount } from "@reagenda/db/s0";
-
-export const DEMO_SESSION_COOKIE = "leadway_session";
+import { DEMO_SESSION_COOKIE } from "./session";
 
 export async function resolveWorksiteAdmin(
   request: NextRequest,

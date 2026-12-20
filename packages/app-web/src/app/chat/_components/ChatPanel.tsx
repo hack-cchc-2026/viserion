@@ -2,7 +2,6 @@
 
 import { Fragment } from "react";
 import { ConversationEntryView } from "./ConversationEntryView";
-import { viewerOf } from "./conversation-view";
 import { ChatLog } from "@/components/conversation/ChatLog";
 import { DateDivider } from "@/components/conversation/ChatMessage";
 import { MessageComposer } from "@/components/conversation/MessageComposer";
@@ -10,11 +9,12 @@ import { Notice } from "@/components/status/Notice";
 import { useProposalDecision, useSendMessage } from "@/hooks/use-chat-mutations";
 import type { Conversation } from "@/lib/contracts/conversation.schemas";
 import { fullDay, localDateOf } from "@/lib/format/dates";
+import { useSessionViewer } from "@/lib/auth/session-context";
 
 export function ChatPanel({ conversation }: { conversation: Conversation }) {
   const sendMessage = useSendMessage();
   const decision = useProposalDecision();
-  const canAct = viewerOf(conversation)?.role === "site_manager";
+  const canAct = useSessionViewer().role === "site_manager";
   const paused = conversation.agentPaused;
   const error = decision.error ?? sendMessage.error;
 

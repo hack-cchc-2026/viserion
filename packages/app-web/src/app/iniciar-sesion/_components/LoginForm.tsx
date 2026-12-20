@@ -6,7 +6,7 @@ import { Notice } from "@/components/status/Notice";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { signIn } from "./actions";
+import { signIn } from "@/lib/auth/actions";
 
 const INITIAL_STATE = { email: "", error: null, invalidCredentials: false };
 const FIELD_CLASS = "h-12 rounded-md border-texto/50 px-3 md:text-base";

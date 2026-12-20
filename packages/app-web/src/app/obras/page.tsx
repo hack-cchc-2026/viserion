@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { prisma } from "@reagenda/db";
 import { SessionHeader } from "@/components/access/SessionHeader";
 import { Button } from "@/components/ui/button";
-import { readSession } from "@/lib/s0/session";
-import { SignOutButton } from "../iniciar-sesion/sign-out-button";
+import { SignOutButton } from "@/components/access/SignOutButton";
+import { requireSession } from "@/lib/auth/guards";
 import { Suspense } from "react";
 
 async function WorksitesPageContent() {
-  const { account } = await readSession();
-  if (!account) redirect("/iniciar-sesion?sesion=terminada");
+  const account = await requireSession();
 
   const work = await prisma.work.findUnique({
     where: { workId: account.workId },
