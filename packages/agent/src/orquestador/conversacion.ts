@@ -172,7 +172,14 @@ export async function construirConversacion({
   }));
   const correcciones = new Map<string, DecisionRecord>();
   for (const d of decisiones) {
-    entradas.push({ entryId: `ENT-${d.eventId}`, kind: "message", occurredAt: d.occurredAt, authorId: d.actorId, text: d.reason });
+    // Si la decisión salió de un mensaje del chat (corrección por herramienta), ese mensaje ya muestra el
+    // motivo: no se repite. Se reconoce porque lo último que escribió alguien antes de la decisión fue
+    // un mensaje de la misma persona, sin respuesta del agente entre medio.
+    const previo = eventos.filter((e) => Date.parse(e.occurredAt) <= Date.parse(d.occurredAt)).at(-1);
+    const vinoDelChat = previo?.action === "mensaje_usuario" && previo.actorId === d.actorId;
+    if (!vinoDelChat) {
+      entradas.push({ entryId: `ENT-${d.eventId}`, kind: "message", occurredAt: d.occurredAt, authorId: d.actorId, text: d.reason });
+    }
     const fila = d.proposalId ? porId.get(d.proposalId) : undefined;
     if (d.action === "corregir") {
       correcciones.set(d.eventId, d);

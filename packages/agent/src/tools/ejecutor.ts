@@ -18,6 +18,7 @@ import {
   type ModoEjecucionAgente,
   type RegistroInvocacionTool,
 } from "./contexto.ts";
+import { partidaEnFoco } from "./foco.ts";
 
 export const MAX_ITERACIONES_AGENTE = 8;
 
@@ -181,7 +182,7 @@ export async function ejecutarAgenteConHerramientas({
   });
 
   if (obra.control.agentPaused) {
-    const workItemId = obra.workItems[0]?.workItemId ?? "P-TAB";
+    const workItemId = await partidaEnFoco(db, obra);
     await registrarTrazaTool(ctx, {
       obra,
       tool: "notificar_usuarios",
@@ -218,7 +219,7 @@ export async function ejecutarAgenteConHerramientas({
         obra: (await getCurrentWorksite(actor.workId, db)) ?? obra,
         tool: "notificar_usuarios",
         category: "control",
-        workItemId: obra.workItems[0]?.workItemId ?? "P-TAB",
+        workItemId: await partidaEnFoco(db, obra),
         outcome: "limite_iteraciones",
         summary: `Bucle detenido al alcanzar el tope de ${maxIterations} pasos.`,
         reason: "Tope de pasos alcanzado sin cierre final.",

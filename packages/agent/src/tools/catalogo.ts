@@ -40,6 +40,7 @@ import {
   notificarUsuariosSchema,
   redistribuirCargaSchema,
 } from "./schemas.ts";
+import { partidaPendiente, siguienteInstante } from "./foco.ts";
 
 class ConflictoTransaccion extends Error {}
 
@@ -134,7 +135,7 @@ async function calcularEvaluacionDePartida(
 function partidaDeLinea(obra: WorksiteSnapshot, lineId: string): string {
   const linea = obra.purchaseOrderLines.find((l) => l.lineId === lineId);
   const req = linea && obra.requirements.find((r) => linea.allocations.some((a) => a.requirementId === r.requirementId));
-  return req?.workItemId ?? obra.workItems[0]?.workItemId ?? "P-TAB";
+  return req?.workItemId ?? partidaPendiente(obra);
 }
 
 export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
@@ -468,30 +469,32 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         return { status: "bloqueada_pausa" as const, workItemId, planVersion: obra.planVersion };
       }
 
+      // Revisión de Oscar para Nico: el cargo se revisa antes que la evaluación, para registrar el motivo real (RN13).
+      if (blockedFrontId && ctx.actor.role !== "site_manager") {
+        await registrarTrazaTool(ctx, {
+          obra,
+          tool: "redistribuir_carga",
+          category: "control",
+          workItemId,
+          proposalId: proposalId ?? null,
+          outcome: "bloqueada_rol",
+          summary: `Corrección de frente ${blockedFrontId} denegada para rol ${ctx.actor.role}.`,
+          reason: "Solo el jefe de terreno puede corregir una propuesta (RN13).",
+          blocked: true,
+        });
+        return {
+          status: "bloqueada_rol" as const,
+          reason: "Solo el jefe de terreno puede corregir una propuesta.",
+          planVersion: obra.planVersion,
+        };
+      }
+
       const evaluacion = await calcularEvaluacionDePartida(ctx.db, obra, workItemId);
       if (!evaluacion) {
         return { status: "sin_evaluacion" as const, workItemId, planVersion: obra.planVersion };
       }
 
       if (blockedFrontId) {
-        if (ctx.actor.role !== "site_manager") {
-          await registrarTrazaTool(ctx, {
-            obra,
-            tool: "redistribuir_carga",
-            category: "control",
-            workItemId,
-            proposalId: proposalId ?? null,
-            outcome: "bloqueada_rol",
-            summary: `Corrección de frente ${blockedFrontId} denegada para rol ${ctx.actor.role}.`,
-            reason: "Solo el jefe de terreno puede corregir una propuesta (RN13).",
-            blocked: true,
-          });
-          return {
-            status: "bloqueada_rol" as const,
-            reason: "Solo el jefe de terreno puede corregir una propuesta.",
-            planVersion: obra.planVersion,
-          };
-        }
 
         const fila = proposalId
           ? await ctx.db.alternativeProposalRecord.findFirst({
@@ -507,7 +510,10 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
 
         const propuestaVigente = deserializarPropuesta(fila);
         const eventId = `EVT-CORR-${propuestaVigente.proposalId}-${blockedFrontId}`;
-        const occurredAt = sumarMinutos(evaluacion.evaluatedAt, 5);
+        // Revisión de Oscar para Nico: la corrección queda después del mensaje de terreno que la pidió.
+        const minimo = sumarMinutos(evaluacion.evaluatedAt, 5);
+        const siguiente = await siguienteInstante(ctx.db, obra);
+        const occurredAt = Date.parse(siguiente) > Date.parse(minimo) ? siguiente : minimo;
         const reviewed = reviewProposal(
           obra,
           evaluacion,
@@ -683,7 +689,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
       const fila = await ctx.db.alternativeProposalRecord.findFirst({
         where: { workId: obra.workId, proposalId },
       });
-      const workItemId = fila?.workItemId ?? obra.workItems[0]?.workItemId ?? "P-TAB";
+      const workItemId = fila?.workItemId ?? partidaPendiente(obra);
 
       if (obra.control.agentPaused) {
         await registrarTrazaTool(ctx, {

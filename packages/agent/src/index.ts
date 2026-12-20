@@ -53,6 +53,7 @@ export {
   type NombreHerramienta,
   type RegistroInvocacionTool,
 } from "./tools/contexto.ts";
+export { partidaEnFoco, partidaPendiente, siguienteInstante } from "./tools/foco.ts";
 export { ESQUEMAS_HERRAMIENTAS } from "./tools/schemas.ts";
 export { crearHerramientasAgente } from "./tools/catalogo.ts";
 export {

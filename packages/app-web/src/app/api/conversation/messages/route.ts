@@ -3,6 +3,8 @@ import {
   crearModelo,
   ejecutarAgenteConHerramientas,
   modeloConfigurado,
+  partidaEnFoco,
+  siguienteInstante,
 } from "@reagenda/agent";
 import { prisma } from "@reagenda/db";
 import { getCurrentWorksite } from "@reagenda/db/s0";
@@ -77,9 +79,11 @@ export async function POST(request: NextRequest) {
   }
 
   const text = parsedInput.data.text;
-  const userOccurredAt = new Date().toISOString();
+  // Revisión de Oscar para Nico: reloj simulado de la obra y partida en foco (P-TAB en el caso cero),
+  // no la hora real ni `obra.workItems[0]` (que es P-CER).
+  const userOccurredAt = await siguienteInstante(prisma, obra);
   const userEventId = `EVT-MSG-${randomUUID().slice(0, 8).toUpperCase()}`;
-  const workItemId = obra.workItems[0]?.workItemId ?? "P-TAB";
+  const workItemId = await partidaEnFoco(prisma, obra);
 
   await prisma.auditEventRecord.create({
     data: {
@@ -160,7 +164,7 @@ export async function POST(request: NextRequest) {
     .filter(Boolean)
     .join(" ");
 
-  const agentOccurredAt = new Date(Date.parse(userOccurredAt) + 1000).toISOString();
+  const agentOccurredAt = await siguienteInstante(prisma, obra);
   const agentEventId = `EVT-AG-${randomUUID().slice(0, 8).toUpperCase()}`;
   const obraFinal = (await getCurrentWorksite(workId, prisma)) ?? obra;
 
