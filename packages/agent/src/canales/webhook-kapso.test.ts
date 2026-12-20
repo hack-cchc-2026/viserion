@@ -13,13 +13,13 @@ const cuerpo = (from: string, id = "wamid.IN-1") =>
   JSON.stringify({ message: { id, from, type: "text", timestamp: "1734200000", text: { body: "70 el 16 y 50 el 21" } }, phone_number_id: "123" });
 const firmar = (c: string) => createHmac("sha256", SECRETO).update(c).digest("hex");
 
-function llamar(db: Awaited<ReturnType<typeof temporaryWorksite>>, c: string, opciones: { firma?: string | null; evento?: string } = {}) {
+function llamar(db: Awaited<ReturnType<typeof temporaryWorksite>>, c: string, opciones: { firma?: string | null; evento?: string | null } = {}) {
   const procesados: MensajeDeProveedor[] = [];
   const respuesta = atenderWebhookKapso({
     db,
     cuerpoCrudo: c,
     firma: opciones.firma === undefined ? firmar(c) : opciones.firma,
-    evento: opciones.evento ?? "whatsapp.message.received",
+    evento: "evento" in opciones ? (opciones.evento ?? null) : "whatsapp.message.received",
     secreto: SECRETO,
     env,
     procesar: async (m) => {
@@ -84,4 +84,38 @@ test("nÃºmero desconocido: queda como mensaje no asignado, sin procesar ni el nÃ
   const repetido = await llamar(db, cuerpo("56900000999", "wamid.NA-1")).respuesta;
   assert.equal(repetido.cuerpo.resultado, "duplicado");
   assert.equal(await db.auditEventRecord.count({ where: { action: "mensaje_no_asignado" } }), 1);
+});
+
+const mensajeV2 = (id: string, texto: string) => ({
+  message: { id, from: "+56911112222", type: "text", timestamp: "1734200000", text: { body: texto } },
+  conversation: { phone_number: "+56911112222" },
+  phone_number_id: "123",
+});
+
+test("entrega agrupada (buffering): procesa cada mensaje en orden aunque falte la cabecera del evento", async (t) => {
+  const db = await temporaryWorksite(t);
+  const c = JSON.stringify({
+    type: "whatsapp.message.received",
+    batch: true,
+    data: [mensajeV2("wamid.B-1", "70 el 16"), mensajeV2("wamid.B-2", "y 50 el 21")],
+    batch_info: { size: 2 },
+  });
+  const { respuesta, procesados } = llamar(db, c, { evento: null });
+  const r = await respuesta;
+  assert.deepEqual([r.status, r.cuerpo.resultado], [200, "recibido"]);
+  await r.tarea!();
+  assert.deepEqual(procesados.map((m) => [m.messageId, m.texto]), [["wamid.B-1", "70 el 16"], ["wamid.B-2", "y 50 el 21"]]);
+});
+
+test("webhook de tipo Meta: lee entry[].changes[].value.messages[] sin cabecera de evento", async (t) => {
+  const db = await temporaryWorksite(t);
+  const c = JSON.stringify({
+    object: "whatsapp_business_account",
+    entry: [{ changes: [{ field: "messages", value: { messages: [{ id: "wamid.M-1", from: "56911112222", type: "text", text: { body: "70 el 16 y 50 el 21" } }] } }] }],
+  });
+  const { respuesta, procesados } = llamar(db, c, { evento: null });
+  const r = await respuesta;
+  assert.deepEqual([r.status, r.cuerpo.resultado], [200, "recibido"]);
+  await r.tarea!();
+  assert.deepEqual(procesados, [{ actorId: "ACT-PROV", texto: "70 el 16 y 50 el 21", messageId: "wamid.M-1" }]);
 });

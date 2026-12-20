@@ -21,6 +21,18 @@ export async function POST(request: NextRequest) {
     procesar: (mensaje) =>
       procesarRespuestaProveedor({ db: prisma, modelo: crearModelo(), enviar: enviarPorWhatsApp, ...mensaje }),
   });
-  if (resultado.tarea) after(resultado.tarea);
+  // Sin número ni texto: solo el resultado, para diagnosticar entregas en producción.
+  console.info(`[webhook-kapso] ${resultado.status} ${resultado.cuerpo.resultado}`);
+  const tarea = resultado.tarea;
+  if (tarea) {
+    after(async () => {
+      try {
+        await tarea();
+        console.info("[webhook-kapso] respuesta del proveedor procesada");
+      } catch (error) {
+        console.error("[webhook-kapso] falló el procesamiento:", error instanceof Error ? error.message : "error desconocido");
+      }
+    });
+  }
   return Response.json(resultado.cuerpo, { status: resultado.status });
 }
