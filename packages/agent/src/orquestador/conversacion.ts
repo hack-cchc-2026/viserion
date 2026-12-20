@@ -25,6 +25,7 @@ import type { Compromiso } from "../compromiso.ts";
 import { compromisosDeLinea } from "../persistencia.ts";
 import { evaluarLinea } from "./evaluacion.ts";
 import { sumarMinutos } from "./reloj.ts";
+import { limpiarTextoPlano } from "../tools/ejecutor.ts";
 
 export const AUTOR_AGENTE = "agent";
 
@@ -115,6 +116,20 @@ export async function construirConversacion({
     orderBy: { occurredAt: "asc" },
   });
   for (const e of eventos) {
+    if (e.action === "respuesta_agente") {
+      // Omitimos registros legados de resumen redundante al final de «Revisar ahora».
+      if (e.eventId.startsWith("EVT-REV-TOOLS-")) continue;
+      const textoLimpio = limpiarTextoPlano(e.summary);
+      if (!textoLimpio) continue;
+      entradas.push({
+        entryId: `ENT-${e.eventId}`,
+        kind: "message",
+        occurredAt: e.occurredAt,
+        authorId: AUTOR_AGENTE,
+        text: textoLimpio,
+      });
+      continue;
+    }
     entradas.push({
       entryId: `ENT-${e.eventId}`,
       kind: "message",

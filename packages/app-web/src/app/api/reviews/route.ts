@@ -7,6 +7,8 @@ import { reviewResponseSchema } from "@/lib/contracts/conversation.schemas";
 const countEntries = async (workId: string, viewerActorId: string) =>
   (await construirConversacion({ db: prisma, workId, viewerActorId }))?.entries.length ?? 0;
 
+export const maxDuration = 30;
+
 /** «Revisar ahora»: S3 consulta e interpreta, S1 calcula y S4 propone (coordinate-material-shortage 2.1). */
 export async function POST(request: NextRequest) {
   await connection();

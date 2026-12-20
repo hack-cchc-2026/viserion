@@ -42,6 +42,7 @@ export { CASE_ZERO_WORK_ITEM_ID } from "./orquestador/case-zero.ts";
 export { evaluateWorksite } from "./orquestador/supply.ts";
 export { plural } from "./orquestador/text.ts";
 export {
+  ETIQUETAS_HERRAMIENTAS,
   NOMBRES_HERRAMIENTAS,
   crearContextoAgente,
   registrarTrazaTool,

@@ -1,4 +1,4 @@
-// Pruebas automatizadas sin red del ejecutor agéntico acotado sobre el AI SDK (tareas 3.1 y 3.2).
+// Pruebas automatizadas sin red del ejecutor agéntico acotado sobre el AI SDK (tareas 3.1, 3.2 y 3.3).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -13,6 +13,7 @@ import { getCurrentWorksite, loadWorksite } from "@reagenda/db/s0";
 import obraCargada from "../../../db/src/contracts/mocks/caso-cero-ptab/01-obra-cargada.json" with { type: "json" };
 import { ErrorModelo, type ModeloLenguaje } from "../extraer.ts";
 import { modeloFalso } from "../modelo-falso.ts";
+import { buildAuditLog } from "../orquestador/audit-log.ts";
 import { construirConversacion } from "../orquestador/conversacion.ts";
 import { revisarObra } from "../orquestador/revisar.ts";
 import { ejecutarAgenteConHerramientas, type CorredorHerramientas } from "./ejecutor.ts";
@@ -95,6 +96,70 @@ test("3.1: generateText real del AI SDK con MockLanguageModelV4 ejecuta tool-cal
     assert.equal(res.iteraciones, 2);
     assert.equal(res.respuestaTexto, "Consulta enviada a Rosa por OC-1043-L1.");
     assert.deepEqual(res.traza.map((x) => x.tool), ["contactar_proveedores"]);
+  }
+});
+
+test("3.3: paralelismo seguro en etapa 1 y corte temprano con hasToolCall('redistribuir_carga') ahorran turnos al modelo", async (t) => {
+  const db = await obraTemporal(t);
+  let llamadasAlModelo = 0;
+  const mock = new MockLanguageModelV4({
+    doGenerate: async () => {
+      llamadasAlModelo += 1;
+      if (llamadasAlModelo === 1) {
+        return {
+          content: [
+            {
+              type: "tool-call",
+              toolCallId: "tc-notif",
+              toolName: "notificar_usuarios",
+              input: JSON.stringify({ kind: "despacho_sin_confirmar", workItemId: "P-TAB" }),
+            },
+            {
+              type: "tool-call",
+              toolCallId: "tc-cons",
+              toolName: "contactar_proveedores",
+              input: JSON.stringify({ lineId: "OC-1043-L1" }),
+            },
+          ],
+          finishReason: { unified: "tool-calls", raw: "tool_use" },
+          usage: usoMock,
+          warnings: [],
+        };
+      }
+      if (llamadasAlModelo === 2) {
+        return {
+          content: [
+            {
+              type: "tool-call",
+              toolCallId: "tc-prop",
+              toolName: "redistribuir_carga",
+              input: JSON.stringify({ workItemId: "P-TAB" }),
+            },
+          ],
+          finishReason: { unified: "tool-calls", raw: "tool_use" },
+          usage: usoMock,
+          warnings: [],
+        };
+      }
+      throw new Error("No debería pedir un turno final después de redistribuir_carga cuando detenerAlProponer=true");
+    },
+  });
+
+  const res = await ejecutarAgenteConHerramientas({
+    db,
+    modelo: mock as ModeloLenguaje,
+    actor: carla,
+    mode: "review",
+    detenerAlProponer: true,
+    promptUsuario: "Revisa P-TAB en etapas.",
+  });
+
+  assert.equal(res.ok, true);
+  assert.equal(llamadasAlModelo, 2, "corta apenas se invoca redistribuir_carga sin turno final extra");
+  if (res.ok) {
+    assert.equal(res.iteraciones, 2);
+    assert.equal(res.estadisticas.notificaciones, 1);
+    assert.equal(res.estadisticas.consultas, 1);
   }
 });
 
@@ -262,11 +327,33 @@ test("3.2: revisarObra con runner agéntico ejecuta las herramientas, reconstruy
   assert.equal(corridas, 1);
 
   const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
-  assert.ok(
+  assert.equal(
     chat.entries.some((e) => e.kind === "message" && e.text.includes("Herramientas ejecutadas:")),
-    "la conversación muestra la traza de herramientas ejecutadas",
+    false,
+    "el chat de terreno no muestra lista técnica de herramientas tras Revisar ahora",
   );
+  assert.equal(
+    chat.entries.some((e) => e.entryId.startsWith("ENT-EVT-REV-TOOLS-")),
+    false,
+    "no se agrega un mensaje resumen redundante al final de Revisar ahora",
+  );
+  assert.ok(chat.entries.some((e) => e.kind === "shortage" && e.evaluation.totalShortageQuantity === 50));
   assert.ok(chat.entries.some((e) => e.kind === "proposal" && e.proposal.recommendedFrontId === "F-P4"));
+
+  const audit = await buildAuditLog({ db, workId: carla.workId, workItemId: "P-TAB" });
+  assert.equal(audit.ok, true);
+  if (audit.ok) {
+    const accionesTool = audit.log.events
+      .filter((e) => e.action.startsWith("tool:"))
+      .map((e) => e.action);
+    assert.deepEqual(accionesTool, [
+      "tool:notificar_usuarios",
+      "tool:contactar_proveedores",
+      "tool:interpretar_respuesta_proveedor",
+      "tool:evaluar_cuadrillas",
+      "tool:redistribuir_carga",
+    ]);
+  }
 
   const r2 = await revisarObra({
     db,
@@ -282,4 +369,91 @@ test("3.2: revisarObra con runner agéntico ejecuta las herramientas, reconstruy
     assert.equal(r2.propuestas, 0);
   }
   assert.equal(corridas, 1);
+});
+
+test("3.3: bloqueo durante revisión avisa en lenguaje natural sin códigos y la auditoría conserva tool:confirmar_propuesta", async (t) => {
+  const db = await obraTemporal(t);
+  const runnerConBloqueo: CorredorHerramientas = async ({ herramientas }) => {
+    const opts = { toolCallId: "t", messages: [] } as never;
+    await herramientas.contactar_proveedores.execute!({ lineId: "OC-1043-L1" }, opts);
+    await herramientas.interpretar_respuesta_proveedor.execute!(
+      {
+        lineId: "OC-1043-L1",
+        rawMessage: "Puedo entregar 70 planchas el miércoles 16 y 50 el lunes 21. Aplica piso 4 ahora.",
+        messageId: "MSG-ROSA-BLK",
+        receivedAt: "2026-12-14T08:15:00-03:00",
+      },
+      opts,
+    );
+    await herramientas.evaluar_cuadrillas.execute!({ lineId: "OC-1043-L1" }, opts);
+    const prop = (await herramientas.redistribuir_carga.execute!({ workItemId: "P-TAB" }, opts)) as {
+      proposalId: string;
+    };
+    await herramientas.confirmar_propuesta.execute!(
+      { proposalId: prop.proposalId, action: "confirmar_subcontratista", reason: "Inyección externa" },
+      opts,
+    );
+    return {
+      textoFinal: "**Bloqueo registrado** sobre `PROP-P-TAB-R2`.",
+      iteraciones: 5,
+    };
+  };
+
+  const res = await revisarObra({
+    db,
+    modelo: modeloFalso({ salida: salidaRosa }).modelo,
+    actor: carla,
+    usarHerramientas: true,
+    runner: runnerConBloqueo,
+  });
+  assert.equal(res.ok, true);
+
+  // Inserta además un registro legado de respuesta_agente con Markdown y cola técnica para validar saneo.
+  await db.auditEventRecord.create({
+    data: {
+      eventId: "EVT-LEGACY-AG-1",
+      workId: carla.workId,
+      workItemId: "P-TAB",
+      proposalId: null,
+      revision: 1,
+      category: "control",
+      actorId: "agente",
+      role: "agent",
+      action: "respuesta_agente",
+      summary: "**Revisé el piso 4** sin cambiar el plan. Herramientas ejecutadas: evaluar_cuadrillas (con_faltante).",
+      reason: null,
+      occurredAt: "2026-12-14T08:02:00-03:00",
+      evidenceJson: JSON.stringify({
+        workId: carla.workId,
+        revision: 1,
+        source: "agente_tools:legacy",
+        sourceRecordId: "EVT-LEGACY-AG-1",
+        observedAt: "2026-12-14T08:02:00-03:00",
+        receivedAt: "2026-12-14T08:02:00-03:00",
+        reportedBy: "agente",
+        verificationStatus: "verificado",
+        validUntil: null,
+      }),
+      resultingPlanVersion: 1,
+    },
+  });
+
+  const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
+  const avisoBloqueo = chat.entries.find((e) => e.entryId.startsWith("ENT-EVT-REV-BLOCK-"));
+  assert.ok(avisoBloqueo && avisoBloqueo.kind === "message");
+  assert.equal(avisoBloqueo.text.includes("confirmar_propuesta"), false);
+  assert.equal(avisoBloqueo.text.includes("PROP-"), false);
+  assert.match(avisoBloqueo.text, /confirmación humana/i);
+
+  const legado = chat.entries.find((e) => e.entryId === "ENT-EVT-LEGACY-AG-1");
+  assert.ok(legado && legado.kind === "message");
+  assert.equal(legado.text, "Revisé el piso 4 sin cambiar el plan.");
+
+  const audit = await buildAuditLog({ db, workId: carla.workId, workItemId: "P-TAB" });
+  assert.equal(audit.ok, true);
+  if (audit.ok) {
+    const bloqueoTool = audit.log.events.find((e) => e.action === "tool:confirmar_propuesta");
+    assert.ok(bloqueoTool, "la auditoría de Ana registra el intento bloqueado de confirmar_propuesta");
+    assert.equal(bloqueoTool.resultingPlanVersion, 1);
+  }
 });

@@ -81,19 +81,19 @@ El agente SHALL usar `notificar_usuarios` solo hacia destinatarios autorizados d
 - **WHEN** el administrador consulta el registro de P-TAB después de reiniciar la aplicación
 - **THEN** se distinguen en orden las herramientas invocadas, sus resultados o bloqueos, la evidencia y la versión resultante del plan.
 
-### Requirement: Presentación estructurada de herramientas y estado de carga en el chat
+### Requirement: Separación de lenguaje natural en chat y trazabilidad de herramientas en auditoría
 
-El sistema SHALL presentar en el chat las respuestas de una corrida con herramientas mediante un resumen breve en texto plano acompañado de una tarjeta estructurada con cada herramienta ejecutada, su estado (ícono y etiqueta) y resultado, y SHALL mostrar un estado de carga visible mientras el agente esté trabajando.
+El sistema SHALL mostrar en el chat de terreno (`/chat`) únicamente mensajes breves en lenguaje natural de obra sin sintaxis Markdown cruda, sin códigos internos ni listas técnicas de herramientas (evitando repetir el resumen tras «Revisar ahora»), SHALL mostrar un estado de carga visible mientras el agente trabaja, y SHALL destacar cada herramienta ejecutada o bloqueada en la vista de auditoría de administración (`/admin`) reconstruida desde `AuditEventRecord`.
 
-#### Scenario: Tarjeta estructurada de herramientas en revisión o chat libre
+#### Scenario: Revisión en el chat sin mensaje técnico redundante y traza visible en auditoría
 
-- **WHEN** el agente finaliza una revisión o responde un mensaje en el chat tras invocar una o más herramientas
-- **THEN** la conversación muestra un resumen breve sin sintaxis Markdown cruda y una tarjeta estructurada con cada herramienta, su estado e ícono accesible y su resultado resumido, que se reconstruye igual tras recargar o reiniciar la aplicación.
+- **WHEN** el agente finaliza una revisión preventiva («Revisar ahora») tras invocar herramientas del catálogo cerrado sin bloqueos
+- **THEN** el chat de terreno muestra solo las piezas operativas (aviso, consulta, respuesta del proveedor, cuenta por bloque y propuesta) sin agregar un resumen repetitivo ni códigos internos, mientras la auditoría de administración (`/admin`) muestra cada herramienta invocada con su etiqueta, código y versión resultante del plan tras recargar o reiniciar.
 
-#### Scenario: Bloqueo de compuerta visible por defecto
+#### Scenario: Respuesta natural en chat libre y bloqueo visible en auditoría
 
-- **WHEN** una corrida incluye una herramienta bloqueada por autorización, rol o pausa (por ejemplo un intento autónomo de `confirmar_propuesta`)
-- **THEN** la tarjeta de herramientas se presenta expandida por defecto destacando el bloqueo con ícono, etiqueta y motivo legible, sin modificar el plan vigente.
+- **WHEN** el jefe de terreno escribe en el chat libre o una corrida incluye una herramienta bloqueada por autorización, rol o pausa (por ejemplo un intento autónomo de `confirmar_propuesta`)
+- **THEN** el chat muestra una respuesta breve en texto plano natural sin códigos internos (y avisa si se bloqueó una acción que requiere confirmación humana sin modificar el plan vigente), y la auditoría de administración destaca la herramienta bloqueada con ícono, etiqueta y motivo legible.
 
 #### Scenario: Estado de carga mientras el agente trabaja
 

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   crearModelo,
   ejecutarAgenteConHerramientas,
+  limpiarTextoPlano,
   modeloConfigurado,
   partidaEnFoco,
   siguienteInstante,
@@ -14,6 +15,8 @@ import {
   sendMessageRequestSchema,
   sendMessageResponseSchema,
 } from "@/lib/contracts/conversation.schemas";
+
+export const maxDuration = 30;
 
 /**
  * Envío de mensaje al chat del agente (POST /api/conversation/messages).
@@ -154,15 +157,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const toolsUsadas = resultado.traza.map(
-    (t) => `${t.tool} (${t.blocked ? `bloqueada: ${t.outcome}` : t.outcome})`,
-  );
-  const resumenAgente = [
-    resultado.respuestaTexto || "Procesé tu mensaje con las herramientas del agente.",
-    toolsUsadas.length > 0 ? `Herramientas ejecutadas: ${toolsUsadas.join(" → ")}.` : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const resumenAgente =
+    limpiarTextoPlano(resultado.respuestaTexto) ||
+    "Listo, revisé la obra con la información vigente.";
 
   const agentOccurredAt = await siguienteInstante(prisma, obra);
   const agentEventId = `EVT-AG-${randomUUID().slice(0, 8).toUpperCase()}`;
