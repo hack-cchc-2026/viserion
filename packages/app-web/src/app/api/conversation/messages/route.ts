@@ -19,7 +19,10 @@ import { saveMessage } from "@/lib/chat/save-message";
 
 export const maxDuration = 30;
 
-/** Envío de mensaje interno o ejecución agéntica según el cargo autenticado. */
+/**
+ * Envío de mensaje al chat del agente (POST /api/conversation/messages).
+ * Conecta el composer de `/chat` con el bucle agéntico acotado sobre el AI SDK de Vercel.
+ */
 export async function POST(request: NextRequest) {
   await connection();
   const resolved = await resolveChatActor(request);
