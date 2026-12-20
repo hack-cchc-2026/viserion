@@ -8,7 +8,7 @@ Obtener una respuesta trazable del responsable del suministro antes del consumo.
 
 ### Requirement: Consulta anticipada
 
-El agente SHALL consultar una sola vez por línea y revisión pendiente al responsable identificado en su bandeja del chat interno.
+El agente SHALL consultar una sola vez por línea y revisión pendiente al responsable identificado en su bandeja del chat interno mediante la herramienta `contactar_proveedores`.
 
 #### Scenario: Revisión repetida
 
@@ -22,7 +22,7 @@ El agente SHALL consultar una sola vez por línea y revisión pendiente al respo
 
 ### Requirement: Interpretación de compromisos
 
-El sistema SHALL conservar el mensaje original y aceptar solo tramos validados por línea, cantidad, unidad y fecha inequívoca y hora cuando se indique, sin aumentar existencias.
+El sistema SHALL conservar el mensaje original y aceptar, mediante la herramienta `interpretar_respuesta_proveedor` validada deterministamente, solo tramos validados por línea, cantidad, unidad y fecha inequívoca y hora cuando se indique, sin aumentar existencias.
 
 #### Scenario: Respuesta parcial
 

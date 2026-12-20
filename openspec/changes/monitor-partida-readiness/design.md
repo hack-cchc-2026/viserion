@@ -18,7 +18,7 @@ La [primera entrega de cuatro horas](../../../docs/PLAN-MVP-CASO-CERO.md#tasks) 
 |---|---|
 | S0 (coordinación) → S1 (vigilancia) | Revisión de obra con asignaciones, requerimientos, líneas de OC, recepciones, stock, reservas, responsables y evidencia. S1 arranca con el ejemplo sintético acordado en el plan 1.2 y verifica por API con la revisión cargada en 1.3. |
 | S3 (coordinación) → S1 | Tramos confirmados vinculados a la línea de OC y al mensaje original. La interpretación del texto en vivo y las aclaraciones son de S3. |
-| S1 → S4 (coordinación) | Evaluación por partida y revisión con faltantes por `assignmentId`, restricciones y evidencia. S4 comprueba frentes elegibles y coordina la corrección y la doble conformidad antes de versionar el plan. |
+| S1 → S4 (coordinación) | Evaluación por partida y revisión con faltantes por `assignmentId`, restricciones y evidencia. S4 comprueba frentes elegibles y coordina la corrección y la doble conformidad antes de versionar el plan. En el agente con herramientas acotadas propuesto en [coordinación](../coordinate-material-shortage/design.md), `evaluar_cuadrillas` envuelve el cálculo de S1 y `notificar_usuarios` consume `InternalNotice`. |
 | S6 y S7 → S1 | Avisos del subcontratista para la proyección y parte diario para el avance. Se integran con el P0 completo. |
 
 S1 toma partidas dentro de la ventana configurable (14 días de ejemplo). Por material, asignar el stock libre por hora de inicio y proyectar aparte los tramos pendientes. Una recepción sustituye la parte recibida de su compromiso. Comparar con cantidad programada × consumo por unidad. No duplicar el agregado diario. Para P-TAB el consumo de prueba es una plancha por unidad.

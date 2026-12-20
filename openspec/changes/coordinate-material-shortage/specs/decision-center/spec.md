@@ -71,3 +71,27 @@ El sistema SHALL permitir al administrador de obra configurar y pausar al agente
 
 - **WHEN** un proveedor intenta reanudar el agente
 - **THEN** se deniega la acción y se mantiene la pausa.
+
+### Requirement: Herramientas acotadas del agente
+
+El agente SHALL operar mediante un catálogo cerrado de seis herramientas (`contactar_proveedores`, `interpretar_respuesta_proveedor`, `evaluar_cuadrillas`, `redistribuir_carga`, `confirmar_propuesta` y `notificar_usuarios`) ejecutadas con compuertas deterministas, límite de iteraciones y registro auditable por invocación.
+
+#### Scenario: Ejecución autónoma y trazable en revisión
+
+- **WHEN** se dispara una revisión de P-TAB con la obra activa y sin pausa
+- **THEN** el agente invoca herramientas del catálogo acotado para consultar al proveedor, interpretar su respuesta validada, evaluar cobertura por bloque, proponer redistribución y notificar avisos preventivos, registrando cada invocación y su resultado en SQLite sin modificar el plan ni el stock.
+
+#### Scenario: Corrección de terreno mediante redistribución
+
+- **WHEN** Carla informa que el piso 4 está bloqueado por eléctricos
+- **THEN** la herramienta `redistribuir_carga` invalida la propuesta anterior, avanza la revisión operativa y recalcula el piso 6 si es viable, conservando el plan en versión 1 y registrando la invocación.
+
+#### Scenario: Bloqueo de confirmación sin autorización humana verificada
+
+- **WHEN** el modelo invoca `confirmar_propuesta` de forma autónoma o influido por una instrucción incrustada en un mensaje externo sin aprobación vigente del jefe de terreno ni conformidad verificada del subcontratista
+- **THEN** la compuerta de servidor rechaza la ejecución, registra el bloqueo y conserva la versión vigente del plan y las reservas sin cambios.
+
+#### Scenario: Pausa, tope de iteraciones o fallo del modelo
+
+- **WHEN** el agente está en pausa, alcanza el límite máximo de iteraciones o el proveedor del modelo devuelve un error o timeout
+- **THEN** el bucle se detiene con un resultado controlado, registra el bloqueo o error y preserva intactos la obra, el plan vigente, el stock y las bandejas de salida.

@@ -454,7 +454,16 @@ Guía para arquitectura y desarrollo: cada acción cae en una sola columna.
 | Completar o inventar un parte diario | | | ✔ |
 | Actuar estando en pausa | | | ✔ |
 
-**Qué hace la IA y qué hace el código.** El modelo de lenguaje solo redacta mensajes y convierte texto libre en datos. Las cuentas, los permisos y las reglas los ejecuta código con pruebas. Así un error del modelo no puede mover el plan.
+**Qué hace la IA, qué hacen sus herramientas y qué hace el código.** El modelo de lenguaje redacta mensajes, interpreta texto libre y, en la propuesta del caso cero [R] ([`coordinate-material-shortage`](../openspec/changes/coordinate-material-shortage/design.md)), opera mediante un bucle acotado (`maxSteps`) sobre un catálogo cerrado de seis herramientas explícitas que envuelven las funciones deterministas del sistema. Las cuentas, las validaciones, los permisos de servidor y la pausa siguen ejecutándose en código con pruebas, de modo que un error o una inyección al modelo nunca puede alterar el stock ni mover el plan.
+
+| Herramienta del agente [R] | Qué ejecuta en código | Autonomía y compuerta |
+|---|---|---|
+| `contactar_proveedores` | Consulta deduplicada al proveedor por línea y revisión (S3) | Autónoma (`RN9`, `RN11`, `RN18`) |
+| `interpretar_respuesta_proveedor` | Extracción de texto libre + validación determinista de tramos (S3) | Autónoma; exige respaldo en el texto, ignora instrucciones ajenas y no sube stock (`RN4`, `RN10`, `RN18`) |
+| `evaluar_cuadrillas` | Cálculo puro de cobertura y déficit por bloque horario (S1) | Autónoma de solo cálculo (`RN2`–`RN5`, `RN19`–`RN21`) |
+| `redistribuir_carga` | Búsqueda de frente elegible y **recalculado ante corrección de terreno en paso 5** (S4) | Autónoma solo para proponer/recalcular; nunca cambia Plan v1 ni sustituye material (`RN12`, `RN15`, `RN16`, `RN18`) |
+| `confirmar_propuesta` | Persistencia transaccional de aprobación de terreno, conformidad de subcontratista y Plan v2 (S4) | **Compuerta humana en servidor:** ignora identidad enviada por el modelo; exige sesión/conformidad verificada de terreno y subcontratista y `agentPaused = false` (`RN13`, `RN14`, `RN15`, `RN18`) |
+| `notificar_usuarios` | Avisos internos deduplicados a destinatarios válidos según F3 (S1/S5) | Autónoma para alertas preventivas; condicionada a doble conformidad para cambios de plan (`RN9`, `RN11`, `RN14`, `RN18`) |
 
 ## 8. Reglas de negocio
 
@@ -697,7 +706,7 @@ El material de los eléctricos y de terminaciones no forma parte del caso cero.
 
 En la demo, las EETT, la cubicación, el programa semanal, las OC, las guías de despacho y la nómina de cuadrillas son archivos CSV con datos inventados. Los mensajes del chat se escriben en vivo dentro de la aplicación.
 
-**Primera entrega de cuatro horas [R].** [Coordinación](../openspec/changes/coordinate-material-shortage/design.md) carga y valida los datos sintéticos estructurados de P-TAB en S0. [Vigilancia](../openspec/changes/monitor-partida-readiness/design.md) consume esa revisión con el contrato v1.1 y prueba por API el cálculo y el aviso a terreno por OC-1043 al pulsar «Revisar ahora». El aviso se deduplica por revisión y respeta la pausa. S3 valida los compromisos del proveedor y S1 entrega los faltantes por bloque a S4, que coordina la alternativa y las conformidades. El tablero queda para después de H4 y el análisis de adjuntos se propone para S10.
+**Primera entrega de cuatro horas [R].** [Coordinación](../openspec/changes/coordinate-material-shortage/design.md) carga y valida los datos sintéticos estructurados de P-TAB en S0. [Vigilancia](../openspec/changes/monitor-partida-readiness/design.md) consume esa revisión con el contrato v1.1 y prueba por API el cálculo y el aviso a terreno por OC-1043 al pulsar «Revisar ahora». El aviso se deduplica por revisión y respeta la pausa. Para demostrar el patrón agéntico en el caso cero, [coordinación](../openspec/changes/coordinate-material-shortage/design.md) propone además envolver S3, S1, S4 y los avisos en seis herramientas explícitas (`contactar_proveedores`, `interpretar_respuesta_proveedor`, `evaluar_cuadrillas`, `redistribuir_carga` incluida la corrección del paso 5, `confirmar_propuesta` con compuerta humana de servidor y `notificar_usuarios`) dentro de un bucle acotado con traza auditable en S5 (`AuditEventRecord`), pendiente de implementación (plan `2.6`). El tablero queda para después de H4 y el análisis de adjuntos se propone para S10.
 
 **Búsqueda de frente en el motor (plan 3.1).** Con la evaluación de ejemplo de TB3 y TB4, el motor recomienda el piso 4 porque sus dos bloques requieren 180 perfiles frente a 200 del piso 6. Si el piso 4 figura bloqueado en los datos de entrada, recomienda el piso 6 si cumple las condiciones. Ante empate, requerimientos distintos o falta de un frente viable, entrega los motivos a terreno. La búsqueda conserva el plan y el stock. La [prueba de integración local](../packages/db/src/s4/persist-conformity.test.mjs) carga P-TAB en SQLite, pasa los compromisos sintéticos por el adaptador de S3 y alimenta S4 con la salida real de cobertura de S1. Con el segundo tramo sin hora, afecta TB3 y TB4 (50 planchas faltantes). Con entrega a las 13:00 del viernes, afecta solo TB3 (25 faltantes). Ambas propuestas conservan el plan v1. Quedan pendientes la conexión a la aplicación, la prueba por API y la aceptación de Seba.
 
@@ -755,7 +764,7 @@ flowchart LR
 
 Especialidad: agentes, IA y modelos de lenguaje.
 
-1. Nuestro flujo es fijo y el modelo solo redacta e interpreta texto. ¿Eso se defiende como «agente» ante el jurado, o conviene que el modelo elija la siguiente acción entre herramientas acotadas, como en el prototipo de chat?
+1. Para el caso cero se propone [R] pasar del flujo fijo a un agente con un catálogo cerrado de seis herramientas acotadas (`contactar_proveedores`, `interpretar_respuesta_proveedor`, `evaluar_cuadrillas`, `redistribuir_carga`, `confirmar_propuesta` con compuerta humana de servidor y `notificar_usuarios`) y traza en S5. ¿Cómo calibrar `maxSteps`, prompts y validación de compuertas para demostrar autonomía real sin arriesgar la demo en vivo?
 2. Para convertir una respuesta libre en cantidad, fecha y hora, ¿cómo decidimos de forma confiable cuándo abstenerse y pedir aclaración?
 3. ¿Cuál es el mínimo conjunto de pruebas creíble para la interpretación en un día? ¿Cuántos mensajes y qué casos?
 4. El texto del proveedor o del subcontratista es entrada no confiable. ¿Qué defensa mínima recomiendas contra instrucciones escondidas en el mensaje?
@@ -845,6 +854,7 @@ El [diseño de coordinación](../openspec/changes/coordinate-material-shortage/d
 | `progress-tracking` | El agente SHALL recordar al jefe de terreno un parte diario no cargado a la hora límite y MUST NOT tratar el avance faltante como cero. | HU-12 |
 | `decision-center` | El sistema SHALL permitir al dueño pausar al agente y MUST NOT enviar, proponer ni aplicar acciones mientras dure la pausa. | HU-9 |
 | `decision-center` | El sistema SHALL mostrar el registro agrupado por partida. | HU-10 |
+| `decision-center` | El agente SHALL operar mediante seis herramientas acotadas (`contactar_proveedores`, `interpretar_respuesta_proveedor`, `evaluar_cuadrillas`, `redistribuir_carga`, `confirmar_propuesta` con compuerta humana de servidor y `notificar_usuarios`), con límite de iteraciones, traza auditable y detención segura ante pausa o fallo del modelo. | Plan 2.6 (`coordinate-material-shortage`) |
 
 ## 15. Historias de usuario
 
@@ -948,7 +958,9 @@ La fuente es [arquitectura/reagenda.json](arquitectura/diagrama/reagenda.json) y
 | El motor calcula **cobertura por bloque, avance y frentes** | D2 |
 | La bandeja pasa a **tablero de partidas y bandejas por rol** | D2, D5 |
 
-**No cambia:** el flujo fijo de ocho pasos, la separación entre IA (texto a datos) y motor (cuentas), ni el punto donde decide una persona.
+| `orq` e `interp` evolucionan a un **bucle agéntico acotado con seis herramientas explícitas** (`contactar_proveedores`, `interpretar_respuesta_proveedor`, `evaluar_cuadrillas`, `redistribuir_carga`, `confirmar_propuesta` y `notificar_usuarios`) sobre `@anthropic-ai/sdk` con traza en S5 [R] | Propuesta del caso cero (`coordinate-material-shortage`, plan `2.6`) |
+
+**No cambia:** la separación entre la capa agéntica (razonamiento, texto y selección entre herramientas acotadas) y el motor determinista (cuentas, validaciones y permisos), la compuerta humana obligatoria antes de versionar el plan (`RN13`, `RN14`), ni la pausa (`RN18`).
 
 **Diagrama interactivo.** El de [prototypes](../prototypes/arquitectura.html) está regenerado desde [reagenda.json](arquitectura/diagrama/reagenda.json) y refleja estos cambios. Para comprobarlo: `node docs/arquitectura/sincronizar.mjs --check`.
 
@@ -1060,3 +1072,4 @@ Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). 
 | 2026-12-19 | Se ordenan `add-demo-role-login` y `add-case-zero-backoffice` como incrementos independientes: el primero entrega sesión y protección de servidor; el segundo integra selector y panel por rol (§4 y §14). |
 | 2026-12-19 | Se actualiza el acuerdo del contrato de `coordinate-material-shortage` y `monitor-partida-readiness`: Prisma es la referencia de persistencia y los esquemas de intercambio definen su validación; `requirementId` y `specialty` se adoptan para S0 y S1. Se documentan las diferencias de representación y la comprobación pendiente de pertenencia a la partida (§14). Sin cambio de alcance funcional. |
 | 2026-12-19 | `coordinate-material-shortage` conecta S3 al chat por API: «Revisar ahora» consulta a Rosa, interpreta su respuesta, calcula la cuenta con S1 y guarda la propuesta de S4. La conversación se reconstruye desde SQLite. Simulación explícita [R]: el proveedor no tiene sesión, así que la respuesta del guion de Rosa pasa por el intérprete real; el campo para otras respuestas se propone aparte. Decisiones, mensajes libres y bandeja siguen con datos de prueba. |
+| 2026-12-19 | `coordinate-material-shortage` incorpora al plan del caso cero (plan `2.6`, tarea OpenSpec `2.4`) la propuesta [R] de agente con bucle acotado sobre `@anthropic-ai/sdk` y seis herramientas explícitas: `contactar_proveedores`, `interpretar_respuesta_proveedor` (validada deterministamente), `evaluar_cuadrillas`, `redistribuir_carga` (incluyendo la corrección de terreno del paso 5), `confirmar_propuesta` (compuerta humana obligatoria verificada por servidor) y `notificar_usuarios`, con traza en `AuditEventRecord` (§7, §10.1, §12, §14 y §17). Pendiente de implementación; las compuertas `RN4`, `RN9`–`RN16` y `RN18` se mantienen en código. Además se retira a Vichi de las fases de desarrollo y pruebas técnicas del [plan del caso cero](PLAN-MVP-CASO-CERO.md) y de `coordinate-material-shortage/tasks.md` para evitar bloqueos, manteniendo su foco en producto y pitch. |
