@@ -1,8 +1,8 @@
 import { CASO_CERO_WORK_ID, resetWorksite } from "@reagenda/db/s0";
-import { connection } from "next/server";
+import { connection, type NextRequest } from "next/server";
 import { z } from "zod";
 import { canonicalRoleSchema } from "@/lib/contracts/v1.1.schemas";
-import { resolveServerActor } from "@/lib/s0/actor-context";
+import { resolveWorksiteAdmin } from "@/lib/s0/actor-context";
 
 const resetBodySchema = z.object({
   workId: z.string().min(1).default(CASO_CERO_WORK_ID),
@@ -11,7 +11,7 @@ const resetBodySchema = z.object({
   reason: z.string().min(1).default("Reinicio a versión 1 para ensayo de demo"),
 });
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   await connection();
 
   let rawBody: unknown;
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const resolved = await resolveServerActor(request, {
+  const resolved = await resolveWorksiteAdmin(request, {
     actorId: parsed.data.actorId,
     role: parsed.data.role,
     workId: parsed.data.workId,
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
   }
 
   const result = await resetWorksite({
-    workId: parsed.data.workId,
+    workId: resolved.actor.workId,
     actorId: resolved.actor.actorId,
     role: resolved.actor.role,
     reason: parsed.data.reason,

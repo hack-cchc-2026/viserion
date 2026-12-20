@@ -4,7 +4,7 @@ Leadway es un agente inteligente que monitorea proactivamente las partidas de un
 
 Monorepo de desarrollo de Leadway para la Hack CChC 2026 (18–20 de diciembre, Santiago). El equipo Viserion eligió el **Track 2 · Agentes para la obra** el 19 de diciembre de 2026. El README inicial declaraba cadena de valor. La [definición funcional](docs/DEFINICION-FUNCIONAL.md) reúne producto, decisiones, slices y demo.
 
-**Estado inicial** · Sin producto implementado en este repositorio. El MVP propuesto busca anticipar una entrega parcial y acordar con terreno otra actividad para la cuadrilla.
+**Estado local** · La demo incluye acceso por rol y carga de la obra sintética. El MVP propuesto busca anticipar una entrega parcial y acordar con terreno otra actividad para la cuadrilla.
 
 ## Para empezar
 
@@ -43,15 +43,26 @@ Workspace de pnpm 12 con Node 24. Sin Turborepo: los paquetes se consumen como c
 
 `packages/engine` (motor) y `packages/agent` (intérprete) se crean cuando arranquen esos slices.
 
+### Demo con Docker Compose
+
+Ejecuta `docker compose up --build --wait` y abre [Leadway](http://localhost:4820). Para cambiar el puerto local define `LEADWAY_PORT`. El servicio web aplica el esquema Prisma y carga P-TAB con sus seis cuentas antes de iniciar Next. SQLite usa `/data/reagenda.db` en el volumen `leadway-data`. La carga automática se activa con `LEADWAY_SEED_DEMO=1` en Compose.
+
+En la portada, elige "Iniciar sesión". Solo Ana y Carla pueden entrar. Sus credenciales sintéticas están en [las cuentas de S0](packages/db/src/s0/demo-accounts.ts). Úsalas solo para la demo local. Las contraseñas se almacenan en texto plano.
+
+`GET /api/health` confirma la conexión. `docker compose down` conserva el volumen. Al volver a iniciar, la carga respeta la obra existente y las credenciales modificadas. **`docker compose down -v` elimina la base del proyecto.**
+
+### Desarrollo sin Docker
+
+Estos comandos usan un archivo SQLite independiente del volumen de Compose.
+
 ```sh
 cp .env.example .env
 pnpm install
-pnpm db:push          # crea data/reagenda.db con el esquema actual
-pnpm dev              # http://localhost:4820
+pnpm db:push
+pnpm db:seed
+pnpm dev
 pnpm typecheck && pnpm lint && pnpm build
 ```
-
-Con Docker: `docker compose up --build` levanta la app en el puerto 4820 con la base en un volumen. `docker compose down -v` borra la base y vuelve al punto de partida. `GET /api/health` confirma la conexión a SQLite.
 
 **Producción** · https://leadway.donkelab.es corre siempre un tag `vX.Y.Z`. Un push a `main` solo corre CI. Para publicar, `git tag vX.Y.Z && git push origin vX.Y.Z`. Para volver atrás, `ssh coolify leadway-deploy pin <tag anterior>`. Detalle en [infra/coolify](infra/coolify/README.md).
 

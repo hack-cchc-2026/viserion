@@ -10,7 +10,7 @@ type ReviewCommand = {
   eventId: string;
   occurredAt: string;
   reason: string;
-} & ({ action: "corregir"; frontId: string } | { action: "rechazar" } | { action: "aprobar" });
+} & ({ action: "corregir"; frontId: string } | { action: "rechazar" } | { action: "aprobar"; frontId?: string });
 
 type ReviewResult =
   | { ok: false; status: 403 | 409 | 422; reason: string }
@@ -109,8 +109,12 @@ export function reviewProposal(
     };
   }
   if (command.action === "aprobar") {
-    // OBS-OSCAR-2: con empate esto responde «el frente cambió» aunque no cambió nada. Ver src/aceptacion-s4.test.ts.
-    if (!revalidateProposedFront(snapshot, evaluation, proposal)) {
+    const frontId = command.frontId ?? proposal.recommendedFrontId;
+    if (!frontId || !proposal.alternatives.some((item) => item.eligible && item.frontId === frontId)) {
+      return { ok: false, status: 422, reason: "Terreno debe elegir un frente viable de la propuesta." };
+    }
+    const selected = { ...proposal, recommendedFrontId: frontId };
+    if (!revalidateProposedFront(snapshot, evaluation, selected)) {
       return { ok: false, status: 409, reason: "El frente o el faltante cambió. Se requiere una nueva propuesta." };
     }
     const crew = findAffectedCrew(snapshot, proposal);
@@ -122,7 +126,7 @@ export function reviewProposal(
     }
     return {
       ok: true, snapshot, decision, replacement: null, reasons: [reason],
-      proposal: { ...proposal, status: "espera_conformidad" },
+      proposal: { ...selected, status: "espera_conformidad" },
       conformityRequest: {
         actorId: subcontractor.actorId,
         workId: snapshot.workId,

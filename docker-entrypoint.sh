@@ -9,5 +9,8 @@ if [ -d prisma/migrations ]; then
 else
   node node_modules/prisma/build/index.js db push
 fi
+if [ "${LEADWAY_SEED_DEMO:-0}" = "1" ]; then
+  node src/s0/seed.mjs
+fi
 cd /app
 exec "$@"

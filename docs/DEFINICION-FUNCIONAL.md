@@ -161,7 +161,9 @@ Estos perfiles orientan el diseño de la experiencia de usuario [H]. El jefe de 
 
 **Qué toma el diseño de estos perfiles.** Cada rol ve su propio horizonte: el administrador ve el avance por partida y lo que escaló; el jefe de terreno ve la semana, bloque por bloque; el capataz o subcontratista recibe una pregunta concreta por chat, sin pantallas que aprender.
 
-**Acceso del caso cero [R].** Se propone una cuenta persistente en SQLite por rol canónico y acceso de panel solo para `admin` (Ana) y `site_manager` (Carla). Administración ve el historial de P-TAB y sus controles. Terreno ve su bandeja y decisiones de propuesta. Los otros cuatro roles no pueden iniciar sesión en el panel. [Acceso por rol](../openspec/changes/add-demo-role-login/proposal.md) y [backoffice](../openspec/changes/add-case-zero-backoffice/proposal.md).
+**Acceso del caso cero [R].** La demo dispone de una cuenta persistente en SQLite por rol canónico, con correo electrónico sintético único y contraseña sintética. Solo `admin` (Ana) y `site_manager` (Carla) pueden iniciar sesión con las credenciales de su cuenta. El primer incremento, [acceso por rol](../openspec/changes/archive/2026-12-19-add-demo-role-login/proposal.md), termina con la sesión autenticada y protege las API disponibles de lectura, carga y reinicio de obra, reservadas a administración. El segundo incremento, [backoffice](../openspec/changes/add-case-zero-backoffice/proposal.md), propone el selector de obra y las vistas por rol: historial y controles para administración, bandeja y decisiones de propuesta para terreno. La autorización de pausa y aprobación se verifica al implementar las operaciones de `coordinate-material-shortage`.
+
+El comportamiento verificado del primer incremento se registra en la [especificación vigente de acceso por rol](../openspec/specs/demo-role-access/spec.md). El cambio `add-demo-role-login` se archivó tras sincronizar su especificación vigente. La pausa, la aprobación de propuestas, el selector y el panel conservan el estado de propuesta de sus respectivos cambios.
 
 ## 5. Mapa general de flujos
 
@@ -508,7 +510,7 @@ Guía para arquitectura y desarrollo: cada acción cae en una sola columna.
 | S5 | Registro por partida y pausa | Seba | Vichi | H8 | Pendiente |
 | S6 | Aviso de recepción del subcontratista a bodega | Oscar | Nico | H8 | Pendiente |
 | S7 | Parte diario y avance | Nico | Mike | H8 | Pendiente |
-| — | Base de la interfaz: navegación, selector de rol, chat y bandeja a partir del [prototipo](../prototypes/reagenda-chat.html) | Mike | Todos | H2 | Pendiente |
+| — | Base de la interfaz: navegación, chat y bandeja a partir del [prototipo](../prototypes/reagenda-chat.html). Para el caso cero [R], el acceso por sesión determina el rol y el selector permite elegir la obra autorizada (§4). | Mike | Todos | H2 | Pendiente |
 | — | Guion, prueba ciega, aceptación de cada slice y pitch | Vichi | Equipo | H7 | Pendiente |
 
 **Champions** [D4]. No construyen por capas: cuidan que un tema sea coherente entre slices.
@@ -703,6 +705,10 @@ En la demo, las EETT, la cubicación, el programa semanal, las OC, las guías de
 
 **Doble conformidad (plan 3.3).** Con el mismo ejemplo, la lógica prepara la solicitud para el subcontratista de la cuadrilla TB tras la aprobación de terreno. Su confirmación vigente genera la versión 2 con TB3 y TB4 en la estructura del piso 6. Cada bloque conserva su horario y queda con 100 perfiles reservados. Una confirmación repetida sobre el estado aplicado deja la versión 2. Si el subcontratista declina, terreno recibe el aviso para la bandeja y el plan se conserva. Las pruebas cubren la lógica. La entrega del aviso y el guardado en SQLite dependen de la integración con el registro y la bandeja.
 
+**Aceptación de S4.** Si hay empate, terreno elige un frente viable antes de aprobar. Una pausa bloquea incluso el reintento de una confirmación ya aplicada. El guardado en SQLite de la conformidad se probó con dos confirmaciones de la misma propuesta en espera: solo una actualiza la versión, las reservas y el registro, y una pausa antes de guardar conserva la versión anterior. Queda por conectar ese guardado al flujo desde la bandeja y el cálculo real.
+
+**Incremento inicial de S1.** Existe un núcleo de cálculo aislado para asignaciones no simultáneas y entregas con fecha de disponibilidad ya normalizada. Su integración con los datos de obra y compromisos, el aviso y el tablero siguen pendientes. El reparto de demanda simultánea requiere una ampliación posterior del contrato S1 → S4; mientras tanto el núcleo detiene el cálculo ante ese caso.
+
 **Variaciones que ensaya el equipo** (paso 3): las mismas de §10. Si el proveedor escribe «quizá el lunes», el agente pide aclaración y no cambia nada.
 
 **Resultado medible del caso** (son números del ejemplo, no ahorros de una obra):
@@ -803,15 +809,15 @@ Ningún flujo original se elimina. Once quedan dentro de cinco flujos base y uno
 | `coordinate-material-shortage` | P0 · existe | S0, S3, S4, S5 | Ajustar: partida y asignaciones por bloque en plan, evaluación y registro; dueño según D1; responsables por slice según D4; chat propio y SQLite según D5 y D6 |
 | `monitor-partida-readiness` | P0 · propuesto | S1, S2, S6 | Cobertura por bloque y aviso a terreno por despacho sin confirmar en el caso cero. El P0 completo incluye tablero, aviso por OC faltante y aviso de recepción del subcontratista. Usa la pausa de S5. |
 | `record-daily-progress` | P0 · nuevo | S7 | Parte diario, avance, desviación, recordatorio |
-| [`add-demo-role-login`](../openspec/changes/add-demo-role-login/proposal.md) | P0 propuesto [R] | Acceso transversal | Cuentas, sesiones y permisos de demostración |
-| [`add-case-zero-backoffice`](../openspec/changes/add-case-zero-backoffice/proposal.md) | P0 propuesto [R] | Interfaz | Vistas de P-TAB para administración y terreno |
+| [`add-demo-role-login`](../openspec/changes/archive/2026-12-19-add-demo-role-login/proposal.md) | P0 archivado [R] | Acceso transversal | Pantalla de inicio con correo electrónico y contraseña, sesiones y permisos en las API actuales de lectura, carga y reinicio de obra |
+| [`add-case-zero-backoffice`](../openspec/changes/add-case-zero-backoffice/proposal.md) | P0 propuesto [R] | Interfaz | Selección de la obra autorizada y vistas de P-TAB para administración y terreno |
 | `reconcile-dispatch-receipts` | P1 · nuevo | S8, S9 | Guía contra OC, stock por verificar, aviso al prevencionista |
 | [`ingest-worksite-documents`](../openspec/changes/ingest-worksite-documents/proposal.md) | P2 · propuesto [R] | S10 | Sugerencias documentales revisadas por oficina técnica y entregadas como borrador a S0. Depende de acordar con S0 la identidad y la versión del archivo. |
 | `reassess-design-change` · `track-partida-closeout` | P2 | S11–S12 | Después del evento |
 
 El [diseño de coordinación](../openspec/changes/coordinate-material-shortage/design.md) recoge D5 y D6. El chat usa bandejas internas y el registro persiste en SQLite con Prisma.
 
-**Cambios al contrato v1 → v1.1** (requieren acuerdo de quien produce y quien consume). Los nombres siguen la tabla de [asignaciones de trabajo](ASIGNACIONES-DE-TRABAJO.md#modelo-conceptual). Ojo: `workId` ya existe en el contrato v1 y es la obra; `workItemId` es la partida.
+**Contrato v1 → v1.1.** El acuerdo toma como referencia de persistencia [schema.prisma](../packages/db/prisma/schema.prisma) y como validación de intercambio [v1.1.schemas.ts](../packages/app-web/src/lib/contracts/v1.1.schemas.ts); el [diseño de coordinación](../openspec/changes/coordinate-material-shortage/design.md) relaciona ambos y señala los datos sin modelo. Las ampliaciones se acuerdan entre quien produce y quien consume. Los nombres siguen la tabla de [asignaciones de trabajo](ASIGNACIONES-DE-TRABAJO.md#modelo-conceptual). `workId` es la obra; `workItemId` es la partida. La pertenencia del requerimiento a la partida de la asignación está pendiente de verificar.
 
 | Intercambio | Campo nuevo | Para qué |
 |---|---|---|
@@ -1031,6 +1037,9 @@ Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). 
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-19 | Se archiva `add-demo-role-login` tras verificar sus cinco tareas y sincronizar `demo-role-access` (§4 y §14). |
+| 2026-12-19 | Se sincroniza `add-demo-role-login` en `openspec/specs/demo-role-access/` con cuentas sintéticas, sesión, formulario y permisos de las API existentes (§4 y §14). El cambio sigue abierto. |
+| 2026-12-19 | `add-demo-role-login` limita la autorización de 2.1 a las API existentes de lectura, carga y reinicio. La pausa y aprobación quedan en `coordinate-material-shortage` (§4 y §14). |
 | 2026-12-19 | Primera versión consolidada a partir de las mentorías del 18 y 19 de diciembre, el cambio `coordinate-material-shortage` y la arquitectura vigente. |
 | 2026-12-19 | Se actualizan las responsabilidades de nueve usuarios, se precisan los avisos de recepción y se incorporan seis perfiles de usuario en la sección 4. |
 | 2026-12-19 | Se ratifican D1–D8. Track 2. Desarrollo por slices con dueño y champions. Chat propio en lugar de Telegram. SQLite con Prisma. Cálculo por asignación de trabajo de bloque horario. Entran al P0 el parte diario (F5, S7) y el aviso de recepción del subcontratista (S6). Modelo de dominio alineado con el diagrama y con las asignaciones de trabajo. |
@@ -1045,3 +1054,7 @@ Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). 
 | 2026-12-19 | Se actualiza `coordinate-material-shortage` según el plan del caso cero (§10.1 y §14). La tarea 2.1 de S3 se divide en dos etapas: en las primeras cuatro horas, la consulta a Rosa y la validación de compromisos se prueban por API con salidas grabadas y prueba ciega; el desfase, el responsable incierto y la vista en pantalla quedan para después de H4. Se agrega el escenario «Dato ausente del mensaje». Los huecos del contrato Compromiso se acuerdan en 1.2. |
 | 2026-12-19 | En `coordinate-material-shortage`, S3 alinea su salida con `DeliveryCommitment` del contrato v1.1 de S0 (motivo en `clarificationReason`; instrucciones ignoradas al registro de S5) y propone `claude-sonnet-5-5` para la extracción, configurable por entorno [R]. Un fallo del modelo no se trata como respuesta ambigua del proveedor. Sin cambio de alcance. |
 | 2026-12-19 | `coordinate-material-shortage` implementa la búsqueda de frentes de P-TAB (plan 3.1, §10.1). Para frentes viables con el mismo requerimiento, prioriza el de menor consumo cuando el mínimo es único. La integración con S1 y las conformidades siguen pendientes. |
+| 2026-12-19 | `add-demo-role-login` propone identificar cada cuenta por un correo electrónico sintético único y usar correo electrónico y contraseña para iniciar sesión en el panel (§4 y §14). |
+| 2026-12-19 | `add-demo-role-login` y `add-case-zero-backoffice` proponen una primera pantalla de ingreso y un selector que exige elegir la obra autorizada antes de abrir el panel del rol (§4 y §14). |
+| 2026-12-19 | Se ordenan `add-demo-role-login` y `add-case-zero-backoffice` como incrementos independientes: el primero entrega sesión y protección de servidor; el segundo integra selector y panel por rol (§4 y §14). |
+| 2026-12-19 | Se actualiza el acuerdo del contrato de `coordinate-material-shortage` y `monitor-partida-readiness`: Prisma es la referencia de persistencia y los esquemas de intercambio definen su validación; `requirementId` y `specialty` se adoptan para S0 y S1. Se documentan las diferencias de representación y la comprobación pendiente de pertenencia a la partida (§14). Sin cambio de alcance funcional. |

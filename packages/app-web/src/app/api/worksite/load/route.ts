@@ -1,11 +1,11 @@
 import { loadCasoCeroFromCsvDir, loadWorksite } from "@reagenda/db/s0";
-import { connection } from "next/server";
+import { connection, type NextRequest } from "next/server";
 import { z } from "zod";
 import {
   canonicalRoleSchema,
   worksiteSnapshotSchema,
 } from "@/lib/contracts/v1.1.schemas";
-import { resolveServerActor } from "@/lib/s0/actor-context";
+import { resolveWorksiteAdmin } from "@/lib/s0/actor-context";
 
 const loadRequestBodySchema = z.union([
   z.object({
@@ -21,7 +21,7 @@ const loadRequestBodySchema = z.union([
   }),
 ]);
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   await connection();
 
   let rawBody: unknown;
@@ -40,6 +40,7 @@ export async function POST(request: Request) {
     mode: z.enum(["caso-cero-csv", "snapshot"]).optional(),
     actorId: z.string().min(1).optional(),
     role: canonicalRoleSchema.optional(),
+    workId: z.string().min(1).optional(),
     snapshot: z.unknown().optional(),
   });
 
@@ -66,10 +67,10 @@ export async function POST(request: Request) {
         ? (envelope.data.snapshot as { workId: string }).workId
         : undefined;
 
-  const resolved = await resolveServerActor(request, {
+  const resolved = await resolveWorksiteAdmin(request, {
     actorId: envelope.data.actorId,
     role: envelope.data.role,
-    workId: snapshotWorkId,
+    workId: envelope.data.workId ?? snapshotWorkId,
   });
 
   if (!resolved.ok) {
@@ -77,6 +78,10 @@ export async function POST(request: Request) {
       { ok: false, error: resolved.error },
       { status: resolved.status },
     );
+  }
+
+  if (snapshotWorkId !== undefined && snapshotWorkId !== resolved.actor.workId) {
+    return Response.json({ ok: false, error: "No tienes acceso a esta operación." }, { status: 403 });
   }
 
   if (envelope.data.mode === "caso-cero-csv") {

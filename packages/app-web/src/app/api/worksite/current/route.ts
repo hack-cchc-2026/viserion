@@ -1,10 +1,15 @@
-import { CASO_CERO_WORK_ID, getCurrentWorksite, listDemoAccounts } from "@reagenda/db/s0";
-import { connection } from "next/server";
+import { getCurrentWorksite, listDemoAccounts } from "@reagenda/db/s0";
+import { connection, type NextRequest } from "next/server";
+import { resolveWorksiteAdmin } from "@/lib/s0/actor-context";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   await connection();
-  const { searchParams } = new URL(request.url);
-  const workId = searchParams.get("workId") ?? CASO_CERO_WORK_ID;
+  const resolved = await resolveWorksiteAdmin(request);
+  if (!resolved.ok) {
+    return Response.json({ ok: false, error: resolved.error }, { status: resolved.status });
+  }
+
+  const { workId } = resolved.actor;
 
   const snapshot = await getCurrentWorksite(workId);
   if (!snapshot) {

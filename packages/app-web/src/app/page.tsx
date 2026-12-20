@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Link from "next/link";
 import {
   Bell,
   Calculator,
@@ -8,7 +8,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AppVersion } from "@/components/admin/AppVersion";
-import { ThemeToggle } from "@/components/actions/ThemeToggle";
+import { LeadwayHeader } from "@/components/LeadwayHeader";
 
 const steps: { icon: LucideIcon; step: string; text: string }[] = [
   {
@@ -49,12 +49,11 @@ const faqs = [
 export default function Home() {
   return (
     <div className="flex min-h-full flex-1 flex-col bg-fondo text-texto">
-      <header className="flex items-center gap-2.5 px-6 py-5 sm:px-12">
-        <Image src="/marca/leadway-isotipo-light-v1.svg" alt="" width={28} height={28} priority className="dark:hidden" />
-        <Image src="/marca/leadway-isotipo-dark-v1.svg" alt="" width={28} height={28} priority className="hidden dark:block" />
-        <span className="font-display text-lg font-extrabold tracking-tight">Leadway</span>
-        <ThemeToggle />
-      </header>
+      <LeadwayHeader>
+        <Link href="/iniciar-sesion" className="inline-flex min-h-12 items-center rounded-full border border-texto/15 px-4 text-sm font-medium hover:bg-superficie focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lw-teal">
+          Iniciar sesión
+        </Link>
+      </LeadwayHeader>
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-24 px-6 py-16 sm:px-12">
         <section>

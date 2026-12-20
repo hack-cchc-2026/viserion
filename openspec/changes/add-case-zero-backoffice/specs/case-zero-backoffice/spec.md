@@ -6,13 +6,27 @@ Da a administración y terreno una entrada sencilla a las tareas del caso cero s
 
 ## ADDED Requirements
 
+### Requirement: Selección de obra
+
+El selector SHALL mostrar únicamente la obra autorizada por la sesión y requerir una selección explícita antes de abrir el panel. El servidor SHALL validar la obra solicitada antes de mostrar sus datos.
+
+#### Scenario: Obra autorizada
+
+- **WHEN** Ana o Carla inicia sesión y la obra del caso cero está disponible
+- **THEN** el selector muestra esa obra como única opción y, al elegirla, abre el panel de su rol.
+
+#### Scenario: Obra ajena o no disponible
+
+- **WHEN** se solicita una obra ajena o la obra autorizada no está disponible
+- **THEN** la aplicación informa la denegación o el estado vacío correspondiente sin abrir el panel ni devolver datos de obra.
+
 ### Requirement: Entrada y navegación
 
 El panel SHALL mostrar la identidad y obra activas y solo las vistas autorizadas por la sesión.
 
 #### Scenario: Navegación de cada rol
 
-- **WHEN** Ana y Carla abren el panel con sus cuentas
+- **WHEN** Ana y Carla eligen la obra autorizada con sus respectivas sesiones
 - **THEN** Ana encuentra historial y controles y Carla encuentra su bandeja y propuestas.
 
 #### Scenario: Vista ajena

@@ -1,30 +1,10 @@
 // Aceptación de Oscar para la lógica de S4 (plan 3.2 y 3.3; tareas 3.x de coordinate-material-shortage).
 // Recorre el guion del caso cero contra el spec decision-center y agrega los casos que conectan con S3.
-// Solo usa las funciones públicas del motor y los mocks de S0. No modifica la lógica de Nico.
+// Usa las funciones públicas del motor y los mocks de S0.
 //
 // RESULTADO (Oscar, 2026-12-19): ACEPTADA CON OBSERVACIONES. El guion del caso cero cumple.
-// Nico: revisar con tu agente las tres observaciones. Cada una está marcada en tu código con
-// «OBS-OSCAR-n»; búscalas con `grep -rn OBS-OSCAR packages/engine`. Las pruebas `todo` al final
-// de este archivo describen el comportamiento esperado: hoy fallan sin romper la suite.
-//
-// OBS-OSCAR-1 (importante, integración) — conformity.ts, rama «aplicada».
-//   Dos confirmaciones de Luis que leen la misma propuesta en `espera_conformidad` devuelven
-//   ambas «aplicada» con planVersion 2. Es esperable en una función pura, pero el esquema no lo
-//   impide (AlternativeProposalRecord y DecisionEventRecord no tienen restricción para esto).
-//   Esperado: al guardar, el servidor actualiza la propuesta solo si sigue en
-//   `espera_conformidad` (updateMany con ese estado en el where) y aborta la transacción si
-//   cambió 0 filas. Así se cumple «se crea una sola versión» del escenario Confirmación.
-//
-// OBS-OSCAR-2 (media, sin efecto en el caso cero) — alternatives.ts (empate) y
-//   proposal-review.ts (aprobar). Con dos frentes viables de igual consumo no hay
-//   recommendedFrontId y «aprobar» no recibe frente, así que la aprobación siempre falla con
-//   «El frente o el faltante cambió», que es engañoso. Esperado: permitir que terreno elija un
-//   frente viable al aprobar o, como mínimo, responder que debe elegir entre las alternativas.
-//
-// OBS-OSCAR-3 (menor) — conformity.ts, «ya_aplicada» antes de revisar la pausa.
-//   Una confirmación repetida en pausa responde «ya_aplicada» y no deja el bloqueo. El
-//   escenario «Revisión o mensaje en pausa» pide registrar el bloqueo. Esperado: revisar la
-//   pausa antes de «ya_aplicada» (409) para que el servidor registre el bloqueo.
+// OBS-OSCAR-1 se verifica con SQLite en packages/db/src/s4/persist-conformity.test.mjs.
+// OBS-OSCAR-2 y OBS-OSCAR-3 se verifican al final de este archivo.
 //
 // Nota para la integración con S1: tras cada corrección de terreno o cambio del compromiso de
 // S3, el orquestador debe pedir a S1 una evaluación de la revisión nueva; estas pruebas la
@@ -184,22 +164,36 @@ test("funciones puras: ninguna modifica la obra, la evaluación ni la propuesta 
   assert.deepEqual({ obra: a.obra, evaluacion: a.evaluacion, propuesta: a.propuesta, aprobacion: a.aprobacion as DecisionRecord }, copia);
 });
 
-// ---- Observaciones pendientes de Nico (fallan como `todo`, no rompen la suite) ----
-
-test("OBS-OSCAR-2: con empate, terreno puede aprobar eligiendo o recibe que debe elegir", { todo: "OBS-OSCAR-2, revisar Nico" }, () => {
+test("OBS-OSCAR-2: con empate, terreno debe elegir y la confirmación conserva su elección", () => {
   const obra = obraInicial();
   obra.candidateActivities = obra.candidateActivities.map((c) => ({ ...c, plannedQuantity: 90 }));
   const propuesta = proposeAlternative(obra, evaluacionInicial, "PROP-EMPATE")!;
   assert.equal(propuesta.recommendedFrontId, null);
-  const r = reviewProposal(obra, evaluacionInicial, propuesta, carla, { action: "aprobar", ...cmd("DEC-02", 22, "Elijo el piso 6.") });
-  assert.ok(r.ok || /elegir/i.test(r.reason), `respuesta actual: ${!r.ok ? r.reason : "ok"}`);
+  const command = { action: "aprobar" as const, ...cmd("DEC-02", 22, "Elijo el piso 6.") };
+  const sinEleccion = reviewProposal(obra, evaluacionInicial, propuesta, carla, command);
+  assert.ok(!sinEleccion.ok);
+  assert.equal(sinEleccion.status, 422);
+  assert.match(sinEleccion.reason, /elegir/i);
+  const invalida = reviewProposal(obra, evaluacionInicial, propuesta, carla, { ...command, frontId: "F-P99" });
+  assert.ok(!invalida.ok && invalida.status === 422);
+  const aprobada = reviewProposal(obra, evaluacionInicial, propuesta, carla, { ...command, frontId: "F-P6" });
+  assert.ok(aprobada.ok);
+  assert.equal(aprobada.proposal.recommendedFrontId, "F-P6");
+  assert.equal(aprobada.snapshot.planVersion, 1);
+  const r = respondToConformity(obra, evaluacionInicial, aprobada.proposal, aprobada.decision, luis, {
+    action: "confirmar_cuadrilla", ...cmd("DEC-03", 25, "Confirmo."),
+  });
+  assert.ok(r.ok && r.outcome === "aplicada");
+  assert.equal(r.snapshot.plan.find((b) => b.assignmentId === "TB3")?.frontId, "F-P6");
 });
 
-test("OBS-OSCAR-3: una confirmación repetida en pausa queda bloqueada, no «ya_aplicada»", { todo: "OBS-OSCAR-3, revisar Nico" }, () => {
+test("OBS-OSCAR-3: una confirmación repetida en pausa queda bloqueada", () => {
   const a = hastaAprobacion();
   const r = respondToConformity(a.obra, a.evaluacion, a.propuesta, a.aprobacion, luis, { action: "confirmar_cuadrilla", ...cmd("DEC-03", 25, "Confirmo.") });
   assert.ok(r.ok && r.outcome === "aplicada");
   const pausada = { ...r.snapshot, control: { ...r.snapshot.control, agentPaused: true } };
   const repetida = respondToConformity(pausada, recalculoS1(r.snapshot.revision), r.proposal, a.aprobacion, luis, { action: "confirmar_cuadrilla", ...cmd("DEC-04", 30, "Confirmo de nuevo.") });
   assert.equal(!repetida.ok && repetida.status, 409);
+  assert.ok(!repetida.ok);
+  assert.match(repetida.reason, /pausa/);
 });

@@ -38,11 +38,14 @@ const {
   CASO_CERO_SIMULATED_NOW,
   CASO_CERO_WORK_ID,
   DEMO_ACCOUNTS_SEED,
+  createDemoSession,
+  getDemoSessionAccount,
   getCurrentWorksite,
   listDemoAccounts,
   loadCasoCeroFromCsvDir,
   loadWorksite,
   resetWorksite,
+  revokeDemoSession,
   seedDemoAccounts,
 } = await import("./index.ts");
 
@@ -144,15 +147,18 @@ test("add-demo-role-login 1.1: carga repetida de 6 cuentas sin duplicados y sin 
     const firstSeed = await seedDemoAccounts(client);
     assert.equal(firstSeed.length, 6);
     assert.equal(DEMO_ACCOUNTS_SEED.length, 6);
+    assert.equal(new Set(firstSeed.map(({ email }) => email)).size, 6);
+    assert.ok(firstSeed.every(({ email }) => email.endsWith("@leadway.test")));
 
-    // Simula cambio de credencial en una cuenta existente
+    // Simula la cuenta de S0 con el identificador anterior y una contraseña cambiada.
     await client.demoAccount.update({
-      where: { username: "ana" },
-      data: { password: "custom-password-preserved" },
+      where: { email: "ana@leadway.test" },
+      data: { email: "ana", password: "custom-password-preserved" },
     });
 
     const secondSeed = await seedDemoAccounts(client);
     assert.equal(secondSeed.length, 6);
+    assert.deepEqual(secondSeed, firstSeed);
 
     const listed = await listDemoAccounts(client);
     assert.equal(listed.length, 6);
@@ -163,7 +169,7 @@ test("add-demo-role-login 1.1: carga repetida de 6 cuentas sin duplicados y sin 
     assert.equal("password" in listed[0], false);
 
     const anaRow = await client.demoAccount.findUnique({
-      where: { username: "ana" },
+      where: { email: "ana@leadway.test" },
     });
     assert.equal(anaRow?.password, "custom-password-preserved");
   } finally {
@@ -178,10 +184,10 @@ test("Plan 1.3 + add-demo-role-login 1.1: reinicio por admin restaura v1 y prese
     await loadWorksite(initial, { actorId: "ACT-ADMIN", role: "admin" }, client);
 
     const anaAccount = await client.demoAccount.findUniqueOrThrow({
-      where: { username: "ana" },
+      where: { email: "ana@leadway.test" },
     });
     const carlaAccount = await client.demoAccount.findUniqueOrThrow({
-      where: { username: "carla" },
+      where: { email: "carla@leadway.test" },
     });
 
     await client.demoSession.createMany({
@@ -270,6 +276,62 @@ test("Plan 1.3 + add-demo-role-login 1.1: reinicio por admin restaura v1 y prese
     // Cuentas y sesiones intactas tras reinicio
     assert.equal(await client.demoAccount.count(), 6);
     assert.equal(await client.demoSession.count(), 2);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("Acceso demo: solo Ana y Carla crean sesiones y el cierre invalida la sesión", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    await seedDemoAccounts(client);
+
+    for (const seed of DEMO_ACCOUNTS_SEED) {
+      const session = await createDemoSession(seed.email, seed.password, undefined, client);
+      if (seed.role === "admin" || seed.role === "site_manager") {
+        assert.ok(session);
+        assert.deepEqual(await getDemoSessionAccount(session.id, client), {
+          actorId: seed.actorId,
+          role: seed.role,
+          workId: seed.workId,
+          personaName: seed.personaName,
+          roleLabel: seed.roleLabel,
+        });
+
+        await revokeDemoSession(session.id, client);
+        await revokeDemoSession(session.id, client);
+        assert.equal(await getDemoSessionAccount(session.id, client), null);
+      } else {
+        assert.equal(session, null);
+      }
+    }
+
+    assert.equal(await createDemoSession("ana@leadway.test", "incorrecta", undefined, client), null);
+    assert.equal(await createDemoSession("desconocido@leadway.test", "incorrecta", undefined, client), null);
+    assert.equal(await client.demoSession.count(), 2);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("Acceso demo: renovar invalida la sesión anterior y una sesión vencida se rechaza", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    await seedDemoAccounts(client);
+    const admin = DEMO_ACCOUNTS_SEED.find(({ role }) => role === "admin");
+    assert.ok(admin);
+    const first = await createDemoSession(admin.email, admin.password, undefined, client);
+    assert.ok(first);
+    const renewed = await createDemoSession(admin.email, admin.password, first.id, client);
+    assert.ok(renewed);
+    assert.notEqual(renewed.id, first.id);
+    assert.equal(await getDemoSessionAccount(first.id, client), null);
+
+    await client.demoSession.update({
+      where: { id: renewed.id },
+      data: { expiresAt: new Date(0) },
+    });
+    assert.equal(await getDemoSessionAccount(renewed.id, client), null);
   } finally {
     await cleanup();
   }
