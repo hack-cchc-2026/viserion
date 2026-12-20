@@ -19,7 +19,12 @@ export async function POST(request: NextRequest) {
   }
   const { actorId, workId, role } = resolved.actor;
   const before = await countEntries(workId, actorId);
-  const result = await revisarObra({ db: prisma, modelo, actor: { actorId, role, workId } });
+  const result = await revisarObra({
+    db: prisma,
+    modelo,
+    actor: { actorId, role, workId },
+    usarHerramientas: true,
+  });
   if (!result.ok) return Response.json({ ok: false, error: result.error }, { status: result.status });
 
   const newEntries = Math.max(0, (await countEntries(workId, actorId)) - before);

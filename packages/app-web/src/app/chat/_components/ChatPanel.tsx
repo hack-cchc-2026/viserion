@@ -2,8 +2,9 @@
 
 import { Fragment } from "react";
 import { ConversationEntryView } from "./ConversationEntryView";
+import { AgentWorkingMessage } from "@/components/conversation/AgentWorkingMessage";
 import { ChatLog } from "@/components/conversation/ChatLog";
-import { DateDivider } from "@/components/conversation/ChatMessage";
+import { ChatMessage, DateDivider } from "@/components/conversation/ChatMessage";
 import { MessageComposer } from "@/components/conversation/MessageComposer";
 import { Notice } from "@/components/status/Notice";
 import { useProposalDecision, useSendMessage } from "@/hooks/use-chat-mutations";
@@ -11,12 +12,26 @@ import type { Conversation } from "@/lib/contracts/conversation.schemas";
 import { fullDay, localDateOf } from "@/lib/format/dates";
 import { useSessionViewer } from "@/lib/auth/session-context";
 
-export function ChatPanel({ conversation }: { conversation: Conversation }) {
+export function ChatPanel({
+  conversation,
+  reviewing = false,
+}: {
+  conversation: Conversation;
+  reviewing?: boolean;
+}) {
   const sendMessage = useSendMessage();
   const decision = useProposalDecision();
   const canAct = useSessionViewer().role === "site_manager";
   const paused = conversation.agentPaused;
   const error = decision.error ?? sendMessage.error;
+  const workingMode = sendMessage.isPending
+    ? "message"
+    : reviewing
+      ? "review"
+      : decision.isPending
+        ? "decision"
+        : null;
+  const pendingUserText = sendMessage.isPending ? sendMessage.variables : null;
 
   return (
     <>
@@ -52,6 +67,8 @@ export function ChatPanel({ conversation }: { conversation: Conversation }) {
             </Fragment>
           );
         })}
+        {pendingUserText && <ChatMessage kind="self">{pendingUserText}</ChatMessage>}
+        {workingMode && <AgentWorkingMessage key={workingMode} mode={workingMode} />}
       </ChatLog>
       {error && (
         <div className="px-4 pb-2">
@@ -61,8 +78,14 @@ export function ChatPanel({ conversation }: { conversation: Conversation }) {
         </div>
       )}
       <MessageComposer
-        placeholder={paused ? "El agente está en pausa" : "Escribe a Leadway"}
-        disabled={paused || sendMessage.isPending}
+        placeholder={
+          paused
+            ? "El agente está en pausa"
+            : workingMode
+              ? "Leadway está trabajando..."
+              : "Escribe a Leadway"
+        }
+        disabled={paused || Boolean(workingMode)}
         onSend={(text) => {
           decision.reset();
           return sendMessage.mutateAsync(text);

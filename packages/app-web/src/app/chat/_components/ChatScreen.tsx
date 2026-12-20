@@ -123,7 +123,7 @@ function ChatLayout({ conversation }: { conversation: Conversation }) {
           <InboxPanel />
         </TabsContent>
         <TabsContent value="chat" forceMount className={`${panelVisibility} min-h-0 min-w-0 flex-col`}>
-          <ChatPanel conversation={conversation} />
+          <ChatPanel conversation={conversation} reviewing={review.isPending} />
         </TabsContent>
       </Tabs>
     </ScreenFrame>

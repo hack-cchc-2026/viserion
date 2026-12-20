@@ -80,3 +80,22 @@ El agente SHALL usar `notificar_usuarios` solo hacia destinatarios autorizados d
 
 - **WHEN** el administrador consulta el registro de P-TAB después de reiniciar la aplicación
 - **THEN** se distinguen en orden las herramientas invocadas, sus resultados o bloqueos, la evidencia y la versión resultante del plan.
+
+### Requirement: Presentación estructurada de herramientas y estado de carga en el chat
+
+El sistema SHALL presentar en el chat las respuestas de una corrida con herramientas mediante un resumen breve en texto plano acompañado de una tarjeta estructurada con cada herramienta ejecutada, su estado (ícono y etiqueta) y resultado, y SHALL mostrar un estado de carga visible mientras el agente esté trabajando.
+
+#### Scenario: Tarjeta estructurada de herramientas en revisión o chat libre
+
+- **WHEN** el agente finaliza una revisión o responde un mensaje en el chat tras invocar una o más herramientas
+- **THEN** la conversación muestra un resumen breve sin sintaxis Markdown cruda y una tarjeta estructurada con cada herramienta, su estado e ícono accesible y su resultado resumido, que se reconstruye igual tras recargar o reiniciar la aplicación.
+
+#### Scenario: Bloqueo de compuerta visible por defecto
+
+- **WHEN** una corrida incluye una herramienta bloqueada por autorización, rol o pausa (por ejemplo un intento autónomo de `confirmar_propuesta`)
+- **THEN** la tarjeta de herramientas se presenta expandida por defecto destacando el bloqueo con ícono, etiqueta y motivo legible, sin modificar el plan vigente.
+
+#### Scenario: Estado de carga mientras el agente trabaja
+
+- **WHEN** el usuario dispara una revisión, envía un mensaje al agente o confirma una decisión en el chat
+- **THEN** el chat muestra una burbuja de carga progresiva de Leadway (más la burbuja del mensaje enviado si corresponde) y deshabilita el envío concurrente hasta que el servidor confirme o devuelva un error controlado.

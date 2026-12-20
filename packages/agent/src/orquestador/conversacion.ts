@@ -105,7 +105,13 @@ export async function construirConversacion({
   }
 
   const eventos = await db.auditEventRecord.findMany({
-    where: { workId, category: "consulta", action: { in: ACCIONES_VISIBLES } },
+    where: {
+      workId,
+      OR: [
+        { category: "consulta", action: { in: ACCIONES_VISIBLES } },
+        { category: "control", action: { in: ["mensaje_usuario", "respuesta_agente"] } },
+      ],
+    },
     orderBy: { occurredAt: "asc" },
   });
   for (const e of eventos) {
@@ -113,7 +119,7 @@ export async function construirConversacion({
       entryId: `ENT-${e.eventId}`,
       kind: "message",
       occurredAt: e.occurredAt,
-      authorId: AUTOR_AGENTE,
+      authorId: e.action === "mensaje_usuario" ? e.actorId : AUTOR_AGENTE,
       text: e.summary,
     });
   }

@@ -41,3 +41,26 @@ export { decideProposal, type ProposalDecisionInput, type ProposalDecisionResult
 export { CASE_ZERO_WORK_ITEM_ID } from "./orquestador/case-zero.ts";
 export { evaluateWorksite } from "./orquestador/supply.ts";
 export { plural } from "./orquestador/text.ts";
+export {
+  NOMBRES_HERRAMIENTAS,
+  crearContextoAgente,
+  registrarTrazaTool,
+  type CategoriaAuditoria,
+  type ConformidadSubcontratistaVerificada,
+  type ContextoEjecucionAgente,
+  type EstadisticasEjecucionAgente,
+  type ModoEjecucionAgente,
+  type NombreHerramienta,
+  type RegistroInvocacionTool,
+} from "./tools/contexto.ts";
+export { ESQUEMAS_HERRAMIENTAS } from "./tools/schemas.ts";
+export { crearHerramientasAgente } from "./tools/catalogo.ts";
+export {
+  MAX_ITERACIONES_AGENTE,
+  SISTEMA_AGENTE,
+  ejecutarAgenteConHerramientas,
+  limpiarTextoPlano,
+  type CorredorHerramientas,
+  type OpcionesEjecutorAgente,
+  type ResultadoEjecutorAgente,
+} from "./tools/ejecutor.ts";

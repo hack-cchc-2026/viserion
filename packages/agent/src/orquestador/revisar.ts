@@ -15,11 +15,20 @@ import { compromisoVigente, decidirLlegada } from "../vigencia.ts";
 import { evaluarLinea } from "./evaluacion.ts";
 import { respuestaGuionada } from "./guion.ts";
 import { sumarMinutos } from "./reloj.ts";
+import { ejecutarAgenteConHerramientas, type CorredorHerramientas } from "../tools/ejecutor.ts";
+import type { RegistroInvocacionTool } from "../tools/contexto.ts";
 
 export type ActorRevision = { actorId: string; role: CanonicalRole; workId: string };
 
 export type ResultadoRevision =
-  | { ok: true; consultas: number; compromisos: number; propuestas: number }
+  | {
+      ok: true;
+      consultas: number;
+      compromisos: number;
+      propuestas: number;
+      traza?: RegistroInvocacionTool[];
+      respuestaTexto?: string;
+    }
   | { ok: false; status: 403 | 404 | 409 | 503; error: string };
 
 const ROLES_QUE_REVISAN: readonly CanonicalRole[] = ["admin", "site_manager"];
@@ -174,10 +183,163 @@ export function resumenEvaluacion(e: ReadinessEvaluation): string {
   return `Faltan ${e.totalShortageQuantity} ${unidad}s en ${faltantes.map((b) => b.aliasId ?? b.assignmentId).join(" y ")}.`;
 }
 
-export async function revisarObra({ db, modelo, actor }: { db: PrismaClient; modelo: ModeloLenguaje; actor: ActorRevision }): Promise<ResultadoRevision> {
+function construirPromptRevision(
+  obra: WorksiteSnapshot,
+  pendientes: Array<{ lineId: string; workItemId: string; guion?: { messageId: string; texto: string; receivedAt: string } }>,
+): string {
+  const lineasTexto = pendientes
+    .map((p) =>
+      p.guion
+        ? `- Línea ${p.lineId} (partida ${p.workItemId}). Respuesta recibida del proveedor (messageId=${p.guion.messageId}, receivedAt=${p.guion.receivedAt}):\n<mensaje>\n${p.guion.texto}\n</mensaje>`
+        : `- Línea ${p.lineId} (partida ${p.workItemId}). Sin respuesta del proveedor todavía.`,
+    )
+    .join("\n");
+
+  return [
+    `Ejecuta la revisión preventiva de la obra ${obra.workId} (revisión ${obra.revision}, plan v${obra.planVersion}, reloj ${obra.simulatedNow}).`,
+    "Ejecuta las herramientas de una en una y en este orden exacto para cada línea pendiente:",
+    "1) Emite el aviso preventivo con notificar_usuarios (kind='despacho_sin_confirmar') si corresponde.",
+    "2) Consulta al proveedor con contactar_proveedores.",
+    "3) Si hay un mensaje del proveedor en <mensaje>, pásalo literalmente a interpretar_respuesta_proveedor ANTES de evaluar cobertura.",
+    "4) Calcula la cobertura por bloque con evaluar_cuadrillas.",
+    "5) Si existe déficit, propone un frente elegible con redistribuir_carga.",
+    "Nunca invoques confirmar_propuesta durante una revisión autónoma.",
+    "",
+    "Líneas pendientes:",
+    lineasTexto,
+  ].join("\n");
+}
+
+export async function revisarObra({
+  db,
+  modelo,
+  actor,
+  usarHerramientas = false,
+  runner,
+}: {
+  db: PrismaClient;
+  modelo: ModeloLenguaje;
+  actor: ActorRevision;
+  usarHerramientas?: boolean;
+  runner?: CorredorHerramientas;
+}): Promise<ResultadoRevision> {
   if (!ROLES_QUE_REVISAN.includes(actor.role)) return { ok: false, status: 403, error: "Tu cargo no puede revisar la obra." };
   const inicial = await getCurrentWorksite(actor.workId, db);
   if (!inicial) return { ok: false, status: 404, error: `La obra ${actor.workId} aún no ha sido cargada.` };
+
+  if (usarHerramientas || runner) {
+    if (inicial.control.agentPaused) {
+      const primeraLinea = inicial.purchaseOrderLines.find((l) => l.lineId && l.ordered - l.received > 0);
+      if (primeraLinea?.lineId) {
+        try {
+          const decision = prepararConsulta({
+            obra: inicial,
+            lineId: primeraLinea.lineId,
+            clavesEnviadas: await clavesConsultadas(db, inicial.workId),
+            compromisoConfirmado: false,
+          });
+          if (decision.accion === "bloqueada") await registrarDecision(db, decision);
+        } catch (e) {
+          if (!(e instanceof ErrorConsulta)) throw e;
+        }
+      }
+      return { ok: false, status: 409, error: "El agente está en pausa. No se envió nada y quedó registrado." };
+    }
+
+    const pendientes: Array<{
+      lineId: string;
+      workItemId: string;
+      guion?: { messageId: string; texto: string; receivedAt: string };
+    }> = [];
+    const claves = await clavesConsultadas(db, inicial.workId);
+    for (const linea of inicial.purchaseOrderLines) {
+      if (!linea.lineId || linea.ordered - linea.received <= 0) continue;
+      const req = inicial.requirements.find((r) => linea.allocations.some((a) => a.requirementId === r.requirementId));
+      const workItemId = req?.workItemId ?? "P-TAB";
+      const recibidos = await compromisosDeLinea(db, inicial.workId, linea.lineId);
+      const guion = respuestaGuionada(inicial.workId, linea.lineId, linea.supplierId);
+      const yaProcesado =
+        compromisoVigente(recibidos) !== null ||
+        (guion ? recibidos.some((c) => c.evidence.sourceRecordId === guion.messageId) : false);
+      const yaConsultada = claves.has(`${inicial.workId}:${linea.lineId}:R${inicial.revision}`);
+      if (yaProcesado && (yaConsultada || recibidos.length > 0)) continue;
+      pendientes.push({
+        lineId: linea.lineId,
+        workItemId,
+        guion: guion
+          ? {
+              messageId: guion.messageId,
+              texto: guion.texto,
+              receivedAt: sumarMinutos(inicial.simulatedNow, guion.minutosDespues),
+            }
+          : undefined,
+      });
+    }
+
+    if (pendientes.length === 0) {
+      return { ok: true, consultas: 0, compromisos: 0, propuestas: 0, traza: [] };
+    }
+
+    const res = await ejecutarAgenteConHerramientas({
+      db,
+      modelo,
+      actor,
+      mode: "review",
+      promptUsuario: construirPromptRevision(inicial, pendientes),
+      runner,
+    });
+    if (!res.ok) return { ok: false, status: res.status, error: res.error };
+
+    let propuestasExtra = 0;
+    for (const p of pendientes) {
+      propuestasExtra += await evaluarYProponer(db, inicial.workId, p.lineId);
+    }
+
+    if (res.traza.length > 0) {
+      const obraFinal = (await getCurrentWorksite(inicial.workId, db)) ?? inicial;
+      const resumenTools = res.traza.map((t) => `${t.tool} (${t.outcome})`).join(" → ");
+      const occurredAt = sumarMinutos(res.traza[res.traza.length - 1].occurredAt, 1);
+      const summary = [
+        res.respuestaTexto || "Revisión preventiva ejecutada mediante el agente con herramientas.",
+        `Herramientas ejecutadas: ${resumenTools}.`,
+      ].join(" ");
+      const eventId = `EVT-REV-TOOLS-${obraFinal.workId}-R${obraFinal.revision}`;
+      await crearSiNoExiste(() =>
+        db.auditEventRecord.create({
+          data: eventoAgente(obraFinal, {
+            eventId,
+            workItemId: pendientes[0].workItemId,
+            proposalId: null,
+            revision: obraFinal.revision,
+            category: "control",
+            action: "respuesta_agente",
+            summary,
+            occurredAt,
+            evidence: {
+              workId: obraFinal.workId,
+              revision: obraFinal.revision,
+              source: `agente_tools:${res.model}`,
+              sourceRecordId: eventId,
+              observedAt: occurredAt,
+              receivedAt: occurredAt,
+              reportedBy: "agente",
+              verificationStatus: "verificado",
+              validUntil: null,
+            },
+          }),
+        }),
+      );
+    }
+
+    return {
+      ok: true,
+      consultas: res.estadisticas.consultas,
+      compromisos: res.estadisticas.compromisos,
+      propuestas: res.estadisticas.propuestas + propuestasExtra,
+      traza: res.traza,
+      respuestaTexto: res.respuestaTexto,
+    };
+  }
 
   // Aviso preventivo de S1 a terreno, una vez por tipo, obra, partida, material y revisión
   // (monitor-partida-readiness). Acordado con Seba: el chat lo muestra y S3 no lo repite.
