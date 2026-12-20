@@ -12,6 +12,17 @@ Para revisar un cambio, busca su regla o componente, sigue el intercambio entre 
 
 Usar siempre la CLI de `pnpm` en este repositorio para instalar, agregar, actualizar y quitar dependencias, así como para ejecutar scripts y binarios de los paquetes del workspace. Esta regla se aplica al trabajo local y a las automatizaciones. La versión del gestor se declara en [`package.json`](../package.json) y las dependencias resueltas se registran en [`pnpm-lock.yaml`](../pnpm-lock.yaml).
 
+## Convenciones TypeScript de `packages/app-web`
+
+Estas convenciones aplican al código TypeScript de `packages/app-web`:
+
+- Preferir un enfoque funcional e inmutable: construir flujos y pipelines descriptivos con transformaciones puras de TypeScript en vez de mutar valores de forma imperativa. Evitar bibliotecas como RxJS cuando TypeScript puro resuelva el caso.
+- Mantener las reglas de negocio centralizadas en `enum` o diccionarios tipados, evitando duplicarlas como condiciones o valores dispersos por la aplicación.
+- Definir cada `type` e `interface` en su propio archivo individual.
+- Preferir funciones flecha, incluidas las funciones exportadas, salvo que un requisito del framework o de la API indique otra forma.
+- Mantener seguridad de tipos de extremo a extremo: definir tipos propios explícitos, evitar `any` y aserciones injustificadas, y validar los datos externos en los límites del sistema.
+- Mantener la lógica de negocio en funciones claras y legibles, con nombres expresivos y pasos directos; evitar atajos o soluciones improvisadas que oculten las reglas o los errores.
+
 ## Reglas de negocio
 
 La columna de componentes indica por dónde empezar la revisión. OC significa orden de compra e ITO significa inspección técnica de obra.
