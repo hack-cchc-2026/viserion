@@ -12,9 +12,9 @@ Solo Leadway. Una fuente, dos vistas que siempre dicen lo mismo.
 ## Cambiar la arquitectura
 
 1. Edita `reagenda.json`. Cada flecha empieza con el número de su paso del caso (`"3 70 de 120"`).
-2. Corre `node docs/arquitectura/sincronizar.mjs`. Regenera `reagenda.md`.
-   Para regenerar también el HTML: `ARCHIFY=<ruta a archify.mjs> node docs/arquitectura/sincronizar.mjs`.
-3. Antes de hacer commit: `node docs/arquitectura/sincronizar.mjs --check`. Falla si el Mermaid o el HTML no reflejan el JSON y dice qué flecha o caja difiere.
+2. Corre `node docs/arquitectura/diagrama/sincronizar.mjs`. Regenera `reagenda.md`.
+   Para regenerar también el HTML: `ARCHIFY=<ruta a archify.mjs> node docs/arquitectura/diagrama/sincronizar.mjs`.
+3. Antes de hacer commit: `node docs/arquitectura/diagrama/sincronizar.mjs --check`. Falla si el Mermaid o el HTML no reflejan el JSON y dice qué flecha o caja difiere.
 
 Si cambias un paso, revisa también `steps` de Leadway en [arquitectura.html](../../../prototypes/arquitectura.html).
 

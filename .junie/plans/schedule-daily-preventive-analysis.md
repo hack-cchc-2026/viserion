@@ -73,14 +73,14 @@ graph LR
 
 # Delivery Steps
 
-### * Step 1: Actualizar el plan del caso cero y formalizar la propuesta OpenSpec
+### ✓ Step 1: Actualizar el plan del caso cero y formalizar la propuesta OpenSpec
 La documentación distingue el disparador diario real de la revisión manual y el alcance queda especificado como una propuesta OpenSpec revisable.
 - Tras resolver los conflictos actuales y revisar el índice/diff, cambiar la fila 1 de `docs/PLAN-MVP-CASO-CERO.md` para indicar el tick diario a las 07:00 y el POST que inicia el flujo.
 - Crear `openspec/changes/schedule-daily-preventive-analysis/` con propuesta, spec delta, diseño y tareas; definir el POST por lote, todos los registros `Work`, controles de pausa, duplicados, resultados parciales y dependencia de los cambios upstream.
 - Actualizar `docs/DEFINICION-FUNCIONAL.md` y su registro con el nuevo disparador pendiente, y alinear `docs/coding-and-architecture-rules.md` con el reloj BullMQ.
 - Actualizar la fuente `docs/arquitectura/diagrama/reagenda.json` y regenerar la vista Mermaid siguiendo su README; no editar vistas generadas manualmente.
 
-###   Step 2: Añadir el paquete BullMQ y su runtime Redis
+### * Step 2: Añadir el paquete BullMQ y su runtime Redis
 Un proceso scheduler ejecutable publica un lote diario en BullMQ y puede levantarse con el entorno local y de producción.
 - Crear `packages/scheduler` con manifiesto, configuración, registro de recurrencia, worker HTTP y pruebas con tiempo controlado.
 - Agregar BullMQ mediante pnpm y scripts raíz para desarrollo/operación; `pnpm-workspace.yaml` ya descubre `packages/*`, por lo que no requiere una modificación redundante.

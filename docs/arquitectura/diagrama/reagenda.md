@@ -1,20 +1,22 @@
-<!-- Generado por docs/arquitectura/sincronizar.mjs desde reagenda.json: no editar a mano. -->
+<!-- Generado por docs/arquitectura/diagrama/sincronizar.mjs desde reagenda.json: no editar a mano. -->
 # Leadway: partidas en tiempo y forma
 
 Arquitectura propuesta de Leadway. Fuente: [reagenda.json](reagenda.json). Vista interactiva: [prototypes/arquitecturas/reagenda.html](../../prototypes/arquitecturas/reagenda.html).
 
 ```mermaid
 flowchart LR
-  subgraph B0["Nuestro código · monorepo Next.js"]
+  subgraph B0["Nuestro código · monorepo pnpm"]
     bandeja[/"Tablero y bandejas<br/><small>Partidas, avance, alertas por rol</small>"/]
     chat[/"Chat propio<br/><small>Una conversación por rol</small>"/]
-    orq["Orquestador<br/><small>Bucle acotado con 6 tools; revisa pausa</small>"]
+    orq["Orquestador<br/><small>Revisión manual y diaria; pausa y compuertas humanas</small>"]
+    api-interna["API interna por lote<br/><small>POST autenticado; resultados por obra</small>"]
     motor["Motor de reglas<br/><small>Cobertura por bloque, avance y frentes</small>"]
     interp["Intérprete<br/><small>Agente con tools y validación Zod</small>"]
     canal["Canal<br/><small>Mensajería interna por rol</small>"]
     db[("SQLite<br/><small>Partidas, asignaciones, OC, stock, registro</small>")]
+    reloj["Scheduler y worker BullMQ<br/><small>Diario · 07:00 America/Santiago</small>"]
   end
-  reloj["Reloj diario 7:00<br/><small>O botón revisar</small>"]
+  redis[("Redis · BullMQ<br/><small>Cola y recurrencia, no datos de negocio</small>")]
   claude(["Claude API<br/><small>Servicio externo</small>"])
   admin(["Administrador de obra<br/><small>Dueño; configura y pausa</small>"])
   jefa(["Jefe de terreno<br/><small>Aprueba o corrige; carga el parte diario</small>"])
@@ -23,7 +25,13 @@ flowchart LR
   sub(["Subcontratista<br/><small>Confirma su cuadrilla; avisa recepciones</small>"])
   bodega(["Jefe de bodega<br/><small>Recibe el aviso de cada recepción</small>"])
   csv(["CSV sintéticos<br/><small>Obra de ejemplo, formato ERP</small>"])
-  reloj ==>|"1 revisar"| orq
+  reloj ==>|"1 07:00 encola lote"| redis
+  redis -->|"1 BullMQ entrega job"| reloj
+  reloj ==>|"1 POST autenticado por lote"| api-interna
+  api-interna -->|"1 enumera Work"| db
+  api-interna ==>|"1 analiza cada obra"| orq
+  api-interna -->|"1 resultados por workId"| reloj
+  bandeja -->|"1 Revisar ahora (manual)"| orq
   orq ==>|"1·5 calcular"| motor
   orq -->|"2 preguntar"| canal
   canal -->|"2 enviar"| chat
@@ -44,7 +52,7 @@ flowchart LR
   jefa -->|"parte diario"| bandeja
   admin ==>|"configura o pausa"| bandeja
   csv -.->|"seed"| db
-  linkStyle 15,19 stroke:#f5a524,stroke-width:3px
+  linkStyle 21,25 stroke:#f5a524,stroke-width:3px
   classDef externo stroke-dasharray:4 3
   class claude,admin,jefa,compras,prov,sub,bodega,csv externo
 ```
@@ -57,12 +65,14 @@ Leyenda: `==>` flujo principal, `-.->` carga inicial, óvalo = actor o servicio 
 |---|---|---|---|---|
 | `bandeja` | Tablero y bandejas | Partidas, avance, alertas por rol | frontend |  |
 | `chat` | Chat propio | Una conversación por rol | frontend |  |
-| `orq` | Orquestador | Bucle acotado con 6 tools; revisa pausa | backend | Route handlers de Next.js + bucle agéntico acotado (maxSteps) sobre 6 herramientas (contactar_proveedores, interpretar_respuesta_proveedor, evaluar_cuadrillas, redistribuir_carga, confirmar_propuesta con compuerta humana de servidor y notificar_usuarios). Comprueba pausa, permisos y vigencia antes de actuar y registra cada invocación. |
+| `orq` | Orquestador | Revisión manual y diaria; pausa y compuertas humanas | backend | Route handlers de Next.js delegan en packages/agent: revisión manual con sesión y revisión diaria con principal técnico de alcance limitado, ambas sobre un bucle acotado (maxSteps) de 6 herramientas. Comprueba pausa, permisos y vigencia antes de actuar; confirmar_propuesta mantiene su compuerta humana de servidor. |
+| `api-interna` | API interna por lote | POST autenticado; resultados por obra | backend | POST /api/internal/daily-analysis valida credencial de servicio y cuerpo estricto, enumera todos los registros Work y solicita su análisis secuencial. No acepta actorId ni role del request. |
 | `motor` | Motor de reglas | Cobertura por bloque, avance y frentes | backend | packages/engine: TypeScript puro con tests (Vitest). No importa la IA ni la base de datos. |
 | `interp` | Intérprete | Agente con tools y validación Zod | backend | packages/agent: Claude mediante el AI SDK de Vercel (ai + @ai-sdk/anthropic) con herramientas acotadas y salida estructurada validada por Zod. En interpretar_respuesta_proveedor la validación determinista exige respaldo en el texto y pide aclaración si es ambiguo en vez de adivinar. |
 | `canal` | Canal | Mensajería interna por rol | backend |  |
 | `db` | SQLite | Partidas, asignaciones, OC, stock, registro | database | Prisma + SQLite. Nada se sobrescribe: cada aprobación crea una versión nueva y todo queda en el registro de auditoría. El esquema queda listo para migrar a Postgres; la migración no entra en la demo. |
-| `reloj` | Reloj diario 7:00 | O botón revisar | backend |  |
+| `reloj` | Scheduler y worker BullMQ | Diario · 07:00 America/Santiago | backend | packages/scheduler registra una recurrencia estable en Redis y procesa un job global con un POST por lote. El botón Revisar ahora permanece como disparador manual independiente. |
+| `redis` | Redis · BullMQ | Cola y recurrencia, no datos de negocio | database | Estado operacional de la cola y la programación. Los resultados del lote no se persisten aquí como datos de negocio ni en una tabla de ejecuciones diaria. |
 | `claude` | Claude API | Servicio externo | external |  |
 | `admin` | Administrador de obra | Dueño; configura y pausa | external |  |
 | `jefa` | Jefe de terreno | Aprueba o corrige; carga el parte diario | external |  |
@@ -78,7 +88,13 @@ El número es el paso del caso en [prototypes/arquitectura.html](../../prototype
 
 | Paso | Desde → hacia | Qué pasa | Tipo |
 |---|---|---|---|
-| 1 | `reloj` → `orq` | revisar | emphasis |
+| 1 | `reloj` → `redis` | 07:00 encola lote | emphasis |
+| 1 | `redis` → `reloj` | BullMQ entrega job | normal |
+| 1 | `reloj` → `api-interna` | POST autenticado por lote | emphasis |
+| 1 | `api-interna` → `db` | enumera Work | normal |
+| 1 | `api-interna` → `orq` | analiza cada obra | emphasis |
+| 1 | `api-interna` → `reloj` | resultados por workId | normal |
+| 1 | `bandeja` → `orq` | Revisar ahora (manual) | normal |
 | 1·5 | `orq` → `motor` | calcular | emphasis |
 | 2 | `orq` → `canal` | preguntar | normal |
 | 2 | `canal` → `chat` | enviar | normal |
@@ -102,7 +118,7 @@ El número es el paso del caso en [prototypes/arquitectura.html](../../prototype
 
 ## Límites
 
-- **Nuestro código · monorepo Next.js**: `bandeja`, `chat`, `orq`, `motor`, `interp`, `canal`, `db`. Lo demás es externo.
+- **Nuestro código · monorepo pnpm**: `bandeja`, `chat`, `orq`, `api-interna`, `reloj`, `motor`, `interp`, `canal`, `db`. Lo demás es externo.
 
 ### Dónde se detiene
 
