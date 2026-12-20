@@ -67,9 +67,12 @@ test("revisar: consulta a Rosa, interpreta su respuesta, calcula la cuenta y pro
   assert.equal((await getCurrentWorksite(carla.workId, db))!.revision, 2, "la respuesta abre la revisión 2");
 
   const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
-  assert.deepEqual(chat.entries.map(resumen), ["08:00 message:agent", "08:15 message:ACT-PROV", "08:16 shortage", "08:16 proposal"]);
-  const [aviso, rosa, cuenta, propuesta] = chat.entries;
-  assert.match(aviso.kind === "message" ? aviso.text : "", /^Las 120 planchas de P-TAB .* Le pregunto a Rosa por la OC-1043\.$/);
+  assert.deepEqual(chat.entries.map(resumen), ["08:00 message:agent", "08:00 message:agent", "08:15 message:ACT-PROV", "08:16 shortage", "08:16 proposal"]);
+  const [aviso, consulta, rosa, cuenta, propuesta] = chat.entries;
+  // Aviso de S1 (InternalNotice) con los bloques, y luego la consulta de S3 sin repetir el aviso.
+  assert.match(aviso.kind === "message" ? aviso.text : "", /OC-1043.*sin despacho confirmado.*A1 \(TB1\)/);
+  assert.equal(consulta.kind === "message" && consulta.text, "Le pregunto a Rosa por la OC-1043: 120 planchas de P-TAB para el jueves 17 y viernes 18.");
+  assert.equal(await db.internalNotice.count(), 1);
   assert.equal(rosa.kind === "message" && rosa.text, respuestaInterpretada.original);
   assert.ok(cuenta.kind === "shortage" && propuesta.kind === "proposal");
   // El compromiso y la cuenta coinciden con los ejemplos de S0 (mocks 03 y 02).
@@ -126,8 +129,8 @@ test("respuesta ambigua: no cambia la revisión ni propone, y el chat dice que l
   assert.deepEqual(await revisarObra({ db, cliente: ambigua.cliente, actor: carla }), { ok: true, consultas: 1, compromisos: 1, propuestas: 0 });
   assert.equal((await getCurrentWorksite(carla.workId, db))!.revision, 1);
   const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
-  assert.equal(chat.entries.length, 3);
-  assert.match(chat.entries[2].kind === "message" ? chat.entries[2].text : "", /^No tomé la respuesta de Rosa: .* Lo confirmado no cambia\.$/);
+  assert.equal(chat.entries.length, 4);
+  assert.match(chat.entries[3].kind === "message" ? chat.entries[3].text : "", /^No tomé la respuesta de Rosa: .* Lo confirmado no cambia\.$/);
 });
 
 test("reconstrucción: tras reiniciar la aplicación el chat es el mismo; tras reiniciar la obra queda vacío y se puede revisar de nuevo", async (t) => {
@@ -147,4 +150,46 @@ test("solo administración y terreno revisan; una obra sin cargar responde 404",
   assert.equal(!rosa.ok && rosa.status, 403);
   const otra = await revisarObra({ db, cliente: modelo().cliente, actor: { ...carla, workId: "OBRA-NO-EXISTE" } });
   assert.equal(!otra.ok && otra.status, 404);
+});
+
+test("respuesta parcial: el compromiso no aumenta existencias, no reserva ni cambia el plan", async (t) => {
+  const { db } = await obraTemporal(t);
+  const inventario = () => db.inventoryRecord.findMany({ where: { workId: carla.workId }, orderBy: { materialId: "asc" } });
+  const antes = await inventario();
+  const planteado = await db.work.findUniqueOrThrow({ where: { workId: carla.workId }, select: { planVersion: true } });
+  assert.deepEqual(await revisarObra({ db, cliente: modelo().cliente, actor: carla }), { ok: true, consultas: 1, compromisos: 1, propuestas: 1 });
+  assert.deepEqual(await inventario(), antes, "stock físico, retiros y reservas sin cambios");
+  assert.equal(antes.find((i) => i.materialId === "MAT-PLANCHA-YC")?.onHand, 0, "las planchas siguen en cero");
+  assert.equal((await db.work.findUniqueOrThrow({ where: { workId: carla.workId } })).planVersion, planteado.planVersion);
+});
+
+test("responsable incierto: pregunta adentro a terreno, sin contactar al proveedor, sin llamar al modelo ni proponer", async (t) => {
+  const sinProveedor = structuredClone(obraCargada) as WorksiteSnapshot;
+  const linea = sinProveedor.purchaseOrderLines.find((l) => l.lineId === "OC-1043-L1")!;
+  linea.supplierId = null;
+  const dir = mkdtempSync(path.join(os.tmpdir(), "leadway-orq-"));
+  const url = `file:${path.join(dir, "prueba.db")}`;
+  execFileSync(path.join(dbDir, "node_modules/.bin/prisma"), ["db", "push"], { cwd: dbDir, env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" });
+  const db = createPrismaClient(url);
+  t.after(async () => {
+    await db.$disconnect();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  assert.equal((await loadWorksite(sinProveedor, admin, db)).status, 200);
+
+  const { cliente, estado } = modelo();
+  const r = await revisarObra({ db, cliente, actor: carla });
+  assert.deepEqual(r, { ok: true, consultas: 1, compromisos: 0, propuestas: 0 });
+  assert.equal(estado.llamadas, 0);
+  const eventos = await db.auditEventRecord.findMany({ where: { category: "consulta" } });
+  assert.deepEqual(eventos.map((e) => e.action), ["solicitar_aclaracion_interna"]);
+  assert.equal(await db.alternativeProposalRecord.count(), 0, "sin OC con proveedor no se presume faltante");
+
+  const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
+  assert.equal(chat.entries.length, 2, "aviso de S1 y pregunta interna");
+  const pregunta = chat.entries[1];
+  assert.ok(pregunta.kind === "message" && pregunta.authorId === "agent");
+  assert.match(pregunta.text, /^Carla, para la OC-1043 .* no sabemos a quién consultar el despacho\. La línea no tiene proveedor identificado\. ¿Quién es el responsable\?$/);
+  // Revisar de nuevo no repite la pregunta interna (RN9).
+  assert.deepEqual(await revisarObra({ db, cliente, actor: carla }), { ok: true, consultas: 0, compromisos: 0, propuestas: 0 });
 });

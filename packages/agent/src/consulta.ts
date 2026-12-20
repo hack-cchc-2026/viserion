@@ -156,15 +156,14 @@ export function prepararConsulta({ obra, lineId, clavesEnviadas, compromisoConfi
     const motivo = linea.supplierId
       ? `El proveedor ${linea.supplierId} no está en el directorio de la obra.`
       : "La línea no tiene proveedor identificado.";
+    // El resumen del evento es la pregunta tal como la ve terreno en el chat reconstruido.
+    const texto = `${responsable.personaName}, para la ${linea.orderId ?? "compra"} (línea ${lineId}) de ${requerimiento.materialName.toLowerCase()} no sabemos a quién consultar el despacho. ${motivo} ¿Quién es el responsable?`;
     return {
       accion: "aclarar_interno",
       clave,
       motivo,
-      mensaje: {
-        toActorId: responsable.actorId,
-        texto: `${responsable.personaName}, para la ${linea.orderId ?? "compra"} (línea ${lineId}) de ${requerimiento.materialName.toLowerCase()} no sabemos a quién consultar el despacho. ${motivo} ¿Quién es el responsable?`,
-      },
-      evento: evento(obra, workItemId, clave, "solicitar_aclaracion_interna", `Sin responsable conocido para ${lineId}.`, motivo),
+      mensaje: { toActorId: responsable.actorId, texto },
+      evento: evento(obra, workItemId, clave, "solicitar_aclaracion_interna", texto, motivo),
     };
   }
 
@@ -205,9 +204,10 @@ export function prepararConsulta({ obra, lineId, clavesEnviadas, compromisoConfi
       workItemId,
       clave,
       "consultar_proveedor",
-      // El resumen es también el aviso que ve terreno en su chat.
-      `Las ${pendiente} ${unidad} de ${workItemId} que se usan el ${diasDeUso(obra, linea)} no tienen despacho confirmado. ` +
-        `Le pregunto a ${proveedor.personaName} por la ${linea.orderId ?? `línea ${lineId}`}.`,
+      // El resumen es la consulta tal como la ve terreno. El aviso de despacho sin confirmar
+      // es de S1 (InternalNotice) y el chat lo muestra antes; aquí no se repite.
+      `Le pregunto a ${proveedor.personaName} por la ${linea.orderId ?? `línea ${lineId}`}: ` +
+        `${pendiente} ${unidad} de ${workItemId} para el ${diasDeUso(obra, linea)}.`,
       null,
     ),
   };
