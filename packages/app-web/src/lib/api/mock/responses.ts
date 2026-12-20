@@ -1,5 +1,6 @@
 import { evaluation, FIRST_PROPOSAL_ID, admin, procurement, SCENARIO_OFFSET, subcontractor, supplier, viewer, worksite } from "./fixtures";
 import { currentProposalId, proposalWithStatus, snapshot } from "./scenario";
+import type { AuditLogView } from "@/lib/contracts/admin.schemas";
 import type { Conversation } from "@/lib/contracts/conversation.schemas";
 import type { Inbox, InboxNotification } from "@/lib/contracts/inbox.schemas";
 import { joinWithAnd, plural } from "@/lib/format/text";
@@ -169,4 +170,18 @@ export function buildInbox(): Inbox {
     ...followUps,
   ];
   return { contractVersion: "1.1", workId: worksite.workId, agentPaused: state.paused, notifications };
+}
+
+export function buildAuditLog(): AuditLogView {
+  const state = snapshot();
+  return {
+    contractVersion: "1.1",
+    workId: worksite.workId,
+    workName: worksite.workName,
+    workItemId: evaluation.workItemId,
+    currentPlanVersion: state.planVersion,
+    agentPaused: state.paused,
+    actors: worksite.actors,
+    events: state.audit,
+  };
 }

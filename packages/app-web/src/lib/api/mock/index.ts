@@ -1,7 +1,8 @@
-import { buildConversation, buildInbox } from "./responses";
-import { decide, hydrateFromUrl, review, ScenarioError, sendViewerMessage } from "./scenario";
+import { buildAuditLog, buildConversation, buildInbox } from "./responses";
+import { controlAgent, decide, hydrateFromUrl, review, ScenarioError, sendViewerMessage } from "./scenario";
 import type { RequestOptions } from "../http";
 import { API_ROUTES } from "../routes";
+import { agentControlRequestSchema } from "@/lib/contracts/admin.schemas";
 import { sendMessageRequestSchema } from "@/lib/contracts/conversation.schemas";
 import { proposalDecisionRequestSchema } from "@/lib/contracts/proposal-decision.schemas";
 
@@ -22,6 +23,13 @@ function route(path: string, method: string, body: unknown): Response {
   if (method === "GET" && path === API_ROUTES.conversation) return json(buildConversation());
   if (method === "GET" && path === API_ROUTES.inbox) return json(buildInbox());
   if (method === "POST" && path === API_ROUTES.reviews) return json({ newEntries: review() });
+  if (method === "GET" && path === API_ROUTES.auditLog) return json(buildAuditLog());
+
+  if (method === "POST" && path === API_ROUTES.agentControl) {
+    const input = agentControlRequestSchema.safeParse(body);
+    if (!input.success) return fail(422, "La acción sobre el agente no es válida.");
+    return json(controlAgent(input.data.action));
+  }
 
   if (method === "POST" && path === API_ROUTES.conversationMessages) {
     const input = sendMessageRequestSchema.safeParse(body);

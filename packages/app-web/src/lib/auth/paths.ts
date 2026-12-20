@@ -5,6 +5,7 @@ export const SIGNED_OUT_PATH = `${SIGN_IN_PATH}?sesion=terminada`;
 
 const HOME_BY_ROLE: Partial<Record<CanonicalRole, string>> = {
   site_manager: "/chat",
+  admin: "/admin",
 };
 
 export function homePathFor(role: CanonicalRole) {
