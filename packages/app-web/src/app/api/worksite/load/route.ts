@@ -5,7 +5,7 @@ import {
   canonicalRoleSchema,
   worksiteSnapshotSchema,
 } from "@/lib/contracts/v1.1.schemas";
-import { resolveWorksiteAdmin } from "@/lib/s0/actor-context";
+import { resolveWorksiteAdmin } from "@/lib/auth/api-guards";
 
 const loadRequestBodySchema = z.union([
   z.object({

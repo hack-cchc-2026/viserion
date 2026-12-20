@@ -3,7 +3,6 @@
 import { RefreshCw } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { ChatPanel } from "./ChatPanel";
-import { viewerOf } from "./conversation-view";
 import { InboxPanel } from "./InboxPanel";
 import { SessionHeader } from "@/components/access/SessionHeader";
 import { Notice } from "@/components/status/Notice";
@@ -12,7 +11,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRequestReview } from "@/hooks/use-chat-mutations";
 import { useConversation } from "@/hooks/use-conversation";
 import { useInbox } from "@/hooks/use-inbox";
+import { SignOutButton } from "@/components/access/SignOutButton";
 import { API_MOCKS_ENABLED } from "@/lib/api/http";
+import { useSessionViewer } from "@/lib/auth/session-context";
 import type { Conversation } from "@/lib/contracts/conversation.schemas";
 import { ChatUiStoreProvider, useChatUiStore } from "@/stores/chat-ui-store-provider";
 import type { ChatPanel as ChatPanelName } from "@/stores/chat-ui-store";
@@ -21,6 +22,7 @@ const REVIEW_FEEDBACK_MS = 5000;
 const panelVisibility = "flex data-[state=inactive]:hidden lg:data-[state=inactive]:flex";
 
 export function ChatScreen() {
+  const viewer = useSessionViewer();
   const conversation = useConversation();
 
   if (conversation.isPending) {
@@ -47,7 +49,7 @@ export function ChatScreen() {
   }
 
   return (
-    <ChatUiStoreProvider key={conversation.data.viewerActorId}>
+    <ChatUiStoreProvider key={viewer.actorId}>
       <ChatLayout conversation={conversation.data} />
     </ChatUiStoreProvider>
   );
@@ -71,7 +73,7 @@ function MockBanner() {
 }
 
 function ChatLayout({ conversation }: { conversation: Conversation }) {
-  const viewer = viewerOf(conversation);
+  const viewer = useSessionViewer();
   const activePanel = useChatUiStore((store) => store.activePanel);
   const showPanel = useChatUiStore((store) => store.showPanel);
   const pendingCount = useInbox().data?.notifications.filter((item) => item.pending).length ?? 0;
@@ -81,10 +83,15 @@ function ChatLayout({ conversation }: { conversation: Conversation }) {
     <ScreenFrame>
       <div className="lg:border-b lg:border-border">
         <SessionHeader
-          personName={viewer?.personaName ?? "Sin sesión"}
-          roleLabel={viewer?.roleLabel ?? ""}
+          personName={viewer.personaName}
+          roleLabel={viewer.roleLabel}
           workName={conversation.workName}
-          actions={<ReviewButton review={review} paused={conversation.agentPaused} />}
+          actions={
+            <>
+              <ReviewButton review={review} paused={conversation.agentPaused} />
+              <SignOutButton />
+            </>
+          }
         />
       </div>
       <ReviewFeedback review={review} />

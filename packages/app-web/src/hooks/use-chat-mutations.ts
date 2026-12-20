@@ -5,13 +5,15 @@ import { requestReview, sendMessage } from "@/lib/api/conversation";
 import { decideProposal } from "@/lib/api/proposals";
 import { queryKeys } from "@/lib/api/query-keys";
 import type { ProposalDecisionRequest } from "@/lib/contracts/proposal-decision.schemas";
+import { useSessionViewer } from "@/lib/auth/session-context";
 
 function useRefreshChat() {
   const queryClient = useQueryClient();
+  const { actorId } = useSessionViewer();
   return () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.conversation }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.inbox }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.conversation(actorId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.inbox(actorId) }),
     ]);
 }
 

@@ -3,8 +3,8 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CASO_CERO_WORK_NAME } from "@reagenda/db/s0";
-import { readSession } from "@/lib/s0/session";
-import { LoginForm } from "./login-form";
+import { readSession } from "@/lib/auth/session";
+import { LoginForm } from "./_components/LoginForm";
 
 function Brand({ size, className }: { size: number; className?: string }) {
   return (

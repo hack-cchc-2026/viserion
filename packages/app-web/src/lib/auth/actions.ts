@@ -3,7 +3,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createDemoSession, revokeDemoSession } from "@reagenda/db/s0";
-import { DEMO_SESSION_COOKIE } from "@/lib/s0/actor-context";
+import { SIGNED_OUT_PATH } from "./paths";
+import { DEMO_SESSION_COOKIE } from "./session";
 
 type LoginState = { email: string; error: string | null; invalidCredentials: boolean };
 
@@ -40,9 +41,13 @@ export async function signIn(_state: LoginState, form: FormData): Promise<LoginS
   redirect("/sesion");
 }
 
-export async function signOut() {
+export async function endSession() {
   const cookieStore = await cookies();
   await revokeDemoSession(cookieStore.get(DEMO_SESSION_COOKIE)?.value);
   cookieStore.delete(DEMO_SESSION_COOKIE);
-  redirect("/iniciar-sesion?sesion=terminada");
+}
+
+export async function signOut() {
+  await endSession();
+  redirect(SIGNED_OUT_PATH);
 }

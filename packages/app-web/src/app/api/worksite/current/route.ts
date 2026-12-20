@@ -1,6 +1,6 @@
 import { getCurrentWorksite, listDemoAccounts } from "@reagenda/db/s0";
 import { connection, type NextRequest } from "next/server";
-import { resolveWorksiteAdmin } from "@/lib/s0/actor-context";
+import { resolveWorksiteAdmin } from "@/lib/auth/api-guards";
 
 export async function GET(request: NextRequest) {
   await connection();
