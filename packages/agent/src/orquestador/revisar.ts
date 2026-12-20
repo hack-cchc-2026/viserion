@@ -10,7 +10,7 @@ import { proposeAlternative } from "@reagenda/engine/proposal-review";
 import type { ContextoLinea } from "../compromiso.ts";
 import { ErrorConsulta, idEventoConsulta, prepararConsulta } from "../consulta.ts";
 import { ErrorModelo, interpretarRespuesta } from "../extraer.ts";
-import { clavesConsultadas, compromisosDeLinea, guardarCompromiso, hayCompromisoConfirmado, registrarDecision } from "../persistencia.ts";
+import { clavesConsultadas, compromisosDeLinea, guardarCompromiso, registrarDecision } from "../persistencia.ts";
 import { compromisoVigente, decidirLlegada } from "../vigencia.ts";
 import { evaluarLinea } from "./evaluacion.ts";
 import { respuestaGuionada } from "./guion.ts";
@@ -194,7 +194,7 @@ export async function revisarObra({ db, cliente, actor }: { db: PrismaClient; cl
           obra,
           lineId,
           clavesEnviadas: await clavesConsultadas(db, obra.workId),
-          compromisoConfirmado: await hayCompromisoConfirmado(db, obra.workId, lineId, obra.revision),
+          compromisoConfirmado: compromisoVigente(await compromisosDeLinea(db, obra.workId, lineId)) !== null,
         });
       } catch (e) {
         if (e instanceof ErrorConsulta) continue; // Línea sin uso en el plan o sin responsable en el directorio.
