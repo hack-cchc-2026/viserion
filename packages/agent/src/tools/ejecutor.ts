@@ -3,7 +3,7 @@
 // corte temprano opcional tras `redistribuir_carga`, compuerta humana de servidor en `confirmar_propuesta`
 // y contingencia `503` ante fallo del modelo sin mutar estado.
 import type { AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
-import { APICallError, generateText, hasToolCall, isStepCount, RetryError } from "ai";
+import { APICallError, generateText, hasToolCall, isStepCount, RetryError, streamText, type TextStreamPart } from "ai";
 import type { PrismaClient } from "@reagenda/db";
 import type { CanonicalRole } from "@reagenda/db/contracts";
 import { getCurrentWorksite } from "@reagenda/db/s0";
@@ -147,50 +147,44 @@ async function ejecutarConAiSdk({
   }
 }
 
-export async function ejecutarAgenteConHerramientas({
+type EjecucionPreparada =
+  | { ok: false; error: Extract<ResultadoEjecutorAgente, { ok: false }> }
+  | {
+      ok: true;
+      ctx: ContextoEjecucionAgente;
+      tools: ReturnType<typeof crearHerramientasAgente>["tools"];
+      obra: NonNullable<Awaited<ReturnType<typeof getCurrentWorksite>>>;
+      modeloActivo: string;
+    };
+
+/**
+ * Compuertas comunes a la corrida completa y a la transmitida: cargo, modo, obra cargada y pausa
+ * (RN18, con su traza), más el catálogo de herramientas filtrado.
+ */
+async function prepararEjecucion({
   db,
   modelo,
   actor,
   mode,
-  promptUsuario,
   modelId,
-  maxIterations = MAX_ITERACIONES_AGENTE,
-  detenerAlProponer = false,
   subcontractorConfirmation,
-  runner,
   canal,
   herramientasPermitidas,
-}: OpcionesEjecutorAgente): Promise<ResultadoEjecutorAgente> {
+}: OpcionesEjecutorAgente): Promise<EjecucionPreparada> {
   const modeloActivo = modelId ?? modeloConfigurado();
+  const fallo = (status: 403 | 404 | 409, error: string, traza: RegistroInvocacionTool[] = []): EjecucionPreparada => ({
+    ok: false,
+    error: { ok: false, status, error, traza, model: modeloActivo },
+  });
   if (!(esPrincipalAnalisisDiario(actor) ? mode === "review" : ROLES_AUTORIZADOS.includes(actor.role))) {
-    return {
-      ok: false,
-      status: 403,
-      error: "Tu cargo no puede ejecutar el agente sobre esta obra.",
-      traza: [],
-      model: modeloActivo,
-    };
+    return fallo(403, "Tu cargo no puede ejecutar el agente sobre esta obra.");
   }
   if (mode === "terrain_correction" && !puedeActuarComoTerreno(actor)) {
-    return {
-      ok: false,
-      status: 403,
-      error: "Solo el jefe de terreno puede corregir un frente propuesto.",
-      traza: [],
-      model: modeloActivo,
-    };
+    return fallo(403, "Solo el jefe de terreno puede corregir un frente propuesto.");
   }
 
   const obra = await getCurrentWorksite(actor.workId, db);
-  if (!obra) {
-    return {
-      ok: false,
-      status: 404,
-      error: `La obra ${actor.workId} aún no ha sido cargada.`,
-      traza: [],
-      model: modeloActivo,
-    };
-  }
+  if (!obra) return fallo(404, `La obra ${actor.workId} aún no ha sido cargada.`);
 
   const ctx = crearContextoAgente({
     db,
@@ -217,19 +211,21 @@ export async function ejecutarAgenteConHerramientas({
       reason: "Agente en pausa (RN18).",
       blocked: true,
     });
-    return {
-      ok: false,
-      status: 409,
-      error: "El agente está en pausa. No se envió nada y quedó registrado.",
-      traza: ctx.traza,
-      model: modeloActivo,
-    };
+    return fallo(409, "El agente está en pausa. No se envió nada y quedó registrado.", ctx.traza);
   }
 
   const { tools: catalogo } = crearHerramientasAgente(ctx);
   const tools = herramientasPermitidas
     ? (Object.fromEntries(Object.entries(catalogo).filter(([nombre]) => herramientasPermitidas.includes(nombre as NombreHerramienta))) as typeof catalogo)
     : catalogo;
+  return { ok: true, ctx, tools, obra, modeloActivo };
+}
+
+export async function ejecutarAgenteConHerramientas(opciones: OpcionesEjecutorAgente): Promise<ResultadoEjecutorAgente> {
+  const { db, actor, promptUsuario, maxIterations = MAX_ITERACIONES_AGENTE, detenerAlProponer = false, runner } = opciones;
+  const preparada = await prepararEjecucion(opciones);
+  if (!preparada.ok) return preparada.error;
+  const { ctx, tools, obra, modeloActivo } = preparada;
   const ejecutar = runner ?? ejecutarConAiSdk;
 
   try {
@@ -282,4 +278,73 @@ export async function ejecutarAgenteConHerramientas({
     }
     throw error;
   }
+}
+
+export type CierreTransmision =
+  | { ok: true; respuestaTexto: string; iteraciones: number; traza: RegistroInvocacionTool[]; model: string }
+  | { ok: false; status: 503; error: string; traza: RegistroInvocacionTool[]; model: string };
+
+export type ResultadoTransmisionAgente =
+  | Extract<ResultadoEjecutorAgente, { ok: false }>
+  | {
+      ok: true;
+      /** Partes del modelo (texto y llamadas a herramientas) a medida que ocurren. */
+      partes: AsyncIterable<TextStreamPart<ReturnType<typeof crearHerramientasAgente>["tools"]>>;
+      /** Se resuelve al terminar la corrida, con el texto limpio o el error de contingencia. */
+      cierre: Promise<CierreTransmision>;
+      model: string;
+    };
+
+/**
+ * Misma corrida que `ejecutarAgenteConHerramientas`, pero con `streamText` para mostrar el texto mientras
+ * se genera (add-live-multiuser-chat 5.1). Mismas compuertas, herramientas, tope de pasos y trazas.
+ * La corrida termina aunque el cliente se desconecte (`consumeStream`).
+ */
+export async function transmitirAgenteConHerramientas(opciones: OpcionesEjecutorAgente): Promise<ResultadoTransmisionAgente> {
+  const { db, actor, promptUsuario, maxIterations = MAX_ITERACIONES_AGENTE, detenerAlProponer = false } = opciones;
+  const preparada = await prepararEjecucion(opciones);
+  if (!preparada.ok) return preparada.error;
+  const { ctx, tools, obra, modeloActivo } = preparada;
+
+  const transmision = streamText({
+    model: ctx.modelo,
+    system: SISTEMA_AGENTE,
+    prompt: promptUsuario,
+    tools,
+    stopWhen: detenerAlProponer ? [isStepCount(maxIterations), hasToolCall("redistribuir_carga")] : isStepCount(maxIterations),
+    maxOutputTokens: 1024,
+    providerOptions: { anthropic: OPCIONES_ANTHROPIC_AGENTE },
+  });
+
+  const contingencia = (error: string): CierreTransmision => ({ ok: false, status: 503, error, traza: ctx.traza, model: modeloActivo });
+  const cierre = (async (): Promise<CierreTransmision> => {
+    try {
+      await transmision.consumeStream();
+      const [texto, pasos, finishReason] = await Promise.all([transmision.text, transmision.steps, transmision.finishReason]);
+      if (finishReason === "content-filter" || finishReason === "error") {
+        return contingencia("No pude completar la operación con el modelo de lenguaje. No cambió nada; vuelve a intentarlo.");
+      }
+      const cierrePorPropuesta = detenerAlProponer && ctx.traza.some((t) => t.tool === "redistribuir_carga");
+      if (!cierrePorPropuesta && pasos.length >= maxIterations && finishReason === "tool-calls") {
+        await registrarTrazaTool(ctx, {
+          obra: (await getCurrentWorksite(actor.workId, db)) ?? obra,
+          tool: "notificar_usuarios",
+          category: "control",
+          workItemId: await partidaEnFoco(db, obra),
+          outcome: "limite_iteraciones",
+          summary: `Bucle detenido al alcanzar el tope de ${maxIterations} pasos.`,
+          reason: "Tope de pasos alcanzado sin cierre final.",
+          blocked: true,
+        });
+        return contingencia("El agente alcanzó el límite máximo de pasos sin cerrar la respuesta. Reintenta en un momento.");
+      }
+      return { ok: true, respuestaTexto: limpiarTextoPlano(texto), iteraciones: pasos.length, traza: ctx.traza, model: modeloActivo };
+    } catch (error) {
+      if (error instanceof ErrorModelo || APICallError.isInstance(error) || RetryError.isInstance(error)) {
+        return contingencia("No pude completar la operación con el modelo de lenguaje. No cambió nada; vuelve a intentarlo.");
+      }
+      throw error;
+    }
+  })();
+  return { ok: true, partes: transmision.stream, cierre, model: modeloActivo };
 }

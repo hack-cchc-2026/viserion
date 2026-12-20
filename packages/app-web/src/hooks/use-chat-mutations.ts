@@ -7,7 +7,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import type { ProposalDecisionRequest } from "@/lib/contracts/proposal-decision.schemas";
 import { useSessionViewer } from "@/lib/auth/session-context";
 
-function useRefreshChat() {
+export function useRefreshChat() {
   const queryClient = useQueryClient();
   const { actorId } = useSessionViewer();
   return () =>

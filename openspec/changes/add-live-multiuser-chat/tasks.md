@@ -150,6 +150,13 @@ Notas para quien implemente:
   - tras recargar, la conversación es idéntica;
   - las pruebas y `verificar-interfaz` de `/chat` siguen en verde.
 
+  **Avance (2026-12-20), sin marcar:** Oscar autorizó instalar `@ai-sdk/react@4.0.211` y `ai@7.1.15` en `packages/app-web` (paquetes oficiales de Vercel, misma versión de `ai` que `packages/agent`).
+  - `transmitirAgenteConHerramientas` usa `streamText` con las mismas compuertas que la corrida completa; `transmitir.test.ts` cubre el texto por partes, la traza, el cierre aunque nadie lea, la pausa (409 sin llamar al modelo) y otro cargo (403).
+  - `POST /api/conversation/stream` comparte el turno con la ruta de mensajes (`lib/chat/agent-turn.ts`) y transmite solo el texto y el nombre de la herramienta.
+  - `useAgentStream` muestra en `/chat` el paso en lenguaje de obra y el texto posterior a la última herramienta (`agent-stream-view.test.ts`), y al terminar vuelve a leer la conversación.
+  - Ensayo con el modelo real contra la app local: el texto llegó en 30 partes, apareció el paso «evaluar_cuadrillas» y la respuesta guardada es la misma que la transmitida, sin Markdown; Luis recibe 403.
+  - **Falta** `verificar-interfaz` de `/chat`, porque en esta sesión no hay navegador.
+
 ## 6. Documentación y ensayo con personas reales
 
 - [x] 6.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: grupos implementados (3 como mínimo).** Actualizar la documentación.

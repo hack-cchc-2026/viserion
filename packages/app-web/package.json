@@ -6,15 +6,17 @@
     "dev": "next dev -p 4820",
     "build": "next build",
     "start": "next start -p 4820",
-    "test": "node --import ../agent/scripts/resolver-ts.mjs --test src/lib/auth/daily-analysis-service.test.ts src/lib/auth/daily-analysis-handler.test.ts src/lib/chat/save-message.test.ts src/lib/contracts/progress.schemas.test.ts src/lib/contracts/daily-analysis.schemas.test.ts src/lib/auth/demo-login-flag.test.ts src/lib/contracts/conversation.schemas.test.ts src/hooks/conversation-polling.test.ts",
+    "test": "node --import ../agent/scripts/resolver-ts.mjs --test src/lib/auth/daily-analysis-service.test.ts src/lib/auth/daily-analysis-handler.test.ts src/lib/chat/save-message.test.ts src/lib/contracts/progress.schemas.test.ts src/lib/contracts/daily-analysis.schemas.test.ts src/lib/auth/demo-login-flag.test.ts src/lib/contracts/conversation.schemas.test.ts src/hooks/conversation-polling.test.ts src/hooks/agent-stream-view.test.ts",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/react": "4.0.211",
     "@reagenda/agent": "workspace:*",
     "@reagenda/db": "workspace:*",
     "@reagenda/engine": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
+    "ai": "7.1.15",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.94.0",
