@@ -44,6 +44,7 @@ const {
   getDemoSessionAccount,
   getCurrentWorksite,
   listDemoAccounts,
+  listQuickLoginAccounts,
   loadCasoCeroFromCsvDir,
   loadWorksite,
   resetWorksite,
@@ -456,6 +457,29 @@ test("Acceso demo: renovar invalida la sesión anterior y una sesión vencida se
       data: { expiresAt: new Date(0) },
     });
     assert.equal(await getDemoSessionAccount(renewed.id, client), null);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("add-demo-quick-login 1.1: el acceso rápido lista solo cuentas con acceso web y sus credenciales válidas", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    await seedDemoAccounts(client);
+    const options = await listQuickLoginAccounts(client);
+    assert.deepEqual(
+      options.map((o) => o.personaName.split(" ")[0]),
+      ["Ana", "Carla", "Marta", "Paula", "Diego", "Luis"],
+    );
+    assert.ok(options.every((o) => o.email.endsWith("@leadway.test") && o.password && o.roleLabel && o.organization));
+    assert.ok(!options.some((o) => o.email.startsWith("rosa")));
+    for (const option of options) {
+      assert.ok(await createDemoSession(option.email, option.password, undefined, client));
+    }
+
+    await client.demoAccount.update({ where: { email: "carla@leadway.test" }, data: { loginEnabled: false } });
+    const afterDisable = await listQuickLoginAccounts(client);
+    assert.ok(!afterDisable.some((o) => o.email === "carla@leadway.test"));
   } finally {
     await cleanup();
   }
