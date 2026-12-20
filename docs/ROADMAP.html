@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leadway · Roadmap</title>
+<style>
+  :root {
+    --ink: #0F172A; --teal: #0D9488; --amber: #D97706; --bg: #F1F5F9; --card: #FFFFFF;
+    --line: #CBD5E1; --soft: #E2E8F0; --muted: #64748B;
+    --display: "Plus Jakarta Sans", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+    --sans: "Inter", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #E5EAF2; --teal: #2DD4BF; --amber: #FBBF24; --bg: #0B1120; --card: #131C2E; --line: #334155; --soft: #1E293B; --muted: #94A3B8; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans); }
+  main { max-width: 1280px; margin: 0 auto; padding: 36px 24px 60px; }
+  header.page { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 36px; }
+  h1 { font: 800 28px/1.1 var(--display); margin: 0; }
+  .page p { margin: 6px 0 0; color: var(--muted); }
+  .goal { background: var(--card); border: 1px solid var(--soft); border-radius: 14px; padding: 14px 18px; min-width: 260px; }
+  .goal b { font: 800 30px/1 var(--display); color: var(--teal); }
+  .goal small { display: block; color: var(--muted); margin-top: 4px; }
+  .goal .track { height: 8px; background: var(--soft); border-radius: 99px; margin-top: 10px; overflow: hidden; }
+  .goal .track i { display: block; height: 100%; background: var(--teal); border-radius: 99px; transition: width .3s; }
+
+  .road { position: relative; display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+  .road::before { content: ""; position: absolute; top: 19px; left: 20px; right: 20px; height: 4px; background: var(--line); border-radius: 99px; }
+  .phase { position: relative; display: flex; flex-direction: column; gap: 14px; }
+  .node { position: relative; z-index: 1; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font: 800 16px var(--display); background: var(--bg); border: 4px solid var(--line); color: var(--muted); }
+  .phase.done .node { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .phase.doing .node { border-color: var(--amber); color: var(--amber); background: var(--card); }
+  .card { background: var(--card); border: 1px solid var(--soft); border-radius: 14px; padding: 16px; flex: 1; }
+  .phase.doing .card { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
+  .pill { display: inline-block; font: 700 11px/1 var(--sans); text-transform: uppercase; letter-spacing: .06em; padding: 5px 8px; border-radius: 99px; background: var(--soft); color: var(--muted); }
+  .phase.done .pill { background: color-mix(in srgb, var(--teal) 16%, transparent); color: var(--teal); }
+  .phase.doing .pill { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber); }
+  .card h2 { font: 800 18px/1.25 var(--display); margin: 10px 0 2px; }
+  .card .why { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .count { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  li button { all: unset; box-sizing: border-box; display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 7px 8px; margin-left: -8px; border-radius: 8px; cursor: pointer; }
+  li button:hover { background: var(--soft); }
+  li button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  .more { margin-left: auto; color: var(--muted); font-size: 16px; line-height: 1.3; }
+  dialog { border: 0; border-radius: 16px; padding: 0; width: min(440px, calc(100% - 32px)); background: var(--card); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  dialog::backdrop { background: rgba(15, 23, 42, .55); }
+  .modal { padding: 22px 22px 20px; }
+  .modal h3 { font: 800 20px/1.25 var(--display); margin: 10px 0 12px; }
+  .modal p { margin: 0 0 10px; }
+  .modal .close { all: unset; cursor: pointer; display: block; margin-top: 14px; text-align: center; padding: 11px; border-radius: 10px; background: var(--soft); font-weight: 600; }
+  .modal .close:focus-visible { outline: 2px solid var(--teal); }
+  .st { display: inline-block; font: 700 11px/1 var(--sans); text-transform: uppercase; letter-spacing: .06em; padding: 5px 8px; border-radius: 99px; }
+  .st-done { background: color-mix(in srgb, var(--teal) 16%, transparent); color: var(--teal); }
+  .st-doing { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber); }
+  .st-todo { background: var(--soft); color: var(--muted); }
+  .box { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 6px; border: 2px solid var(--line); display: grid; place-items: center; font-size: 13px; font-weight: 800; color: #fff; }
+  .s-done .box { background: var(--teal); border-color: var(--teal); }
+  .s-doing .box { border-color: var(--amber); }
+  .s-doing .box::after { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--amber); }
+  .s-done .txt { color: var(--muted); }
+
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 24px; color: var(--muted); font-size: 13px; align-items: center; }
+  .legend span { display: inline-flex; gap: 6px; align-items: center; }
+  .legend .box { width: 16px; height: 16px; font-size: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="page">
+    <div>
+      <h1>Roadmap de Leadway</h1>
+      <p>De la base a la demo en vivo del pitch</p>
+    </div>
+    <div class="goal">
+      <b id="pct">–</b>
+      <small>listo para la demo</small>
+      <div class="track"><i id="bar"></i></div>
+    </div>
+  </header>
+
+  <section class="road" id="road"></section>
+
+  <div class="legend">
+    <span><i class="box s-done" style="background:var(--teal);border-color:var(--teal)">✓</i> Listo</span>
+    <span class="s-doing"><i class="box"></i> A medias</span>
+    <span><i class="box"></i> Por hacer</span>
+    <span>Toca un punto para ver qué significa</span>
+    <span style="margin-left:auto">Actualizado: 20 dic 2026</span>
+  </div>
+</main>
+<dialog id="modal" aria-labelledby="m-title">
+  <div class="modal">
+    <span class="st" id="m-state"></span>
+    <h3 id="m-title"></h3>
+    <div id="m-body"></div>
+    <button type="button" class="close" id="m-close">Cerrar</button>
+  </div>
+</dialog>
+<script>
+const PHASES = [
+  { title: "La base", why: "La app existe y se puede entrar", items: [
+    ["La obra de ejemplo se carga sola", "done",
+      "Para la demo usamos una obra inventada, con sus pedidos, su bodega y sus cuadrillas. Cuando la app arranca, esa obra aparece sola, sin cargar nada a mano."],
+    ["El administrador y el jefe de terreno pueden entrar", "done",
+      "Cada uno entra con su correo y su contraseña, y ve solo su propia pantalla. El proveedor y el subcontratista no entran a la app."],
+    ["La app está publicada en internet", "done",
+      "La app ya tiene su dirección en internet. Pero ahí hay una versión antigua: revisa el punto \"Subir a internet la versión nueva\"."],
+  ]},
+  { title: "El agente detecta el problema", why: "Faltan planchas y el agente reacciona", items: [
+    ["Ve que faltan 50 planchas", "done",
+      "El agente revisa la obra y nota que, de 120 planchas pedidas, 50 llegan tarde. Eso deja a una cuadrilla sin material por dos días."],
+    ["Avisa al jefe de terreno", "done",
+      "El agente le escribe por el chat al jefe de terreno para contarle el problema. Si revisa otra vez, no repite el aviso."],
+    ["Le pregunta al proveedor cuándo llegan", "done",
+      "El agente le escribe al proveedor para preguntarle cuándo manda las 120 planchas del pedido."],
+    ["Entiende lo que responde el proveedor", "done",
+      "El proveedor contesta con un mensaje normal, por ejemplo \"70 el miércoles y 50 el lunes\". El agente saca de ahí las cantidades y las fechas. Si la respuesta es confusa, vuelve a preguntar en vez de adivinar."],
+    ["Propone mover la cuadrilla a otro piso", "done",
+      "Para que la cuadrilla no quede parada, el agente busca otro trabajo que sí tenga material y se lo propone al jefe de terreno."],
+    ["El administrador ve cada paso que dio el agente", "done",
+      "En el historial del administrador aparece cada acción del agente, marcada como \"Herramienta\". Se revisó el 20 de diciembre en celular y en computador, en modo claro y oscuro."],
+    ["Escribir en vivo la respuesta del proveedor", "todo",
+      "En la demo queremos escribir, frente al jurado, lo que contesta el proveedor. Así se ve que el agente entiende cualquier respuesta y no solo una preparada.\n\nHoy la respuesta está escrita de antemano y siempre es la misma.\n\nFalta: una forma de escribirla durante la demo."],
+  ]},
+  { title: "Las personas deciden", why: "Nada cambia sin aprobación humana", items: [
+    ["El jefe de terreno corrige y aprueba", "done",
+      "El agente propone mover la cuadrilla al piso 4. El jefe de terreno le dice que ese piso no se puede usar. El agente propone el piso 6 y el jefe lo aprueba."],
+    ["El plan cambia solo con dos aprobaciones", "done",
+      "El plan de la obra no cambia hasta que aprueban dos personas: el jefe de terreno y el subcontratista dueño de la cuadrilla. Con una sola aprobación, todo queda igual."],
+    ["El administrador ve todo lo que pasó", "done",
+      "Hay una pantalla con todo lo que ocurrió, en orden: quién hizo qué y a qué hora."],
+    ["El administrador puede pausar el agente", "done",
+      "Con un botón, el administrador detiene al agente. Mientras está en pausa, el agente no avisa, no pregunta y no propone nada."],
+    ["El subcontratista aprueba en la demo", "todo",
+      "Para que el plan cambie, falta el \"sí\" del subcontratista. Él no entra a la app y hoy no hay cómo registrar su aprobación.\n\nSin esto, el plan nuevo nunca aparece en pantalla.\n\nFalta: una forma de registrar su aprobación durante la demo."],
+  ]},
+  { title: "Demo lista", why: "Lo que falta para el pitch", items: [
+    ["Probar la historia completa de principio a fin", "doing",
+      "Ya probamos la demo por partes y en un computador.\n\nFalta: hacerla entera de una sola vez. Para eso, antes el subcontratista tiene que poder aprobar."],
+    ["Subir a internet la versión nueva", "todo",
+      "La demo será en vivo y en internet. Hoy en internet está la versión del 19 de diciembre, que no tiene el agente ni las pantallas nuevas.\n\nFalta: publicar la versión actual y revisar que la obra de ejemplo aparezca."],
+    ["Ensayar la demo dos veces en internet", "todo",
+      "Hacer la demo completa dos veces seguidas en internet, igual que frente al jurado, y comprobar que las dos veces resulta lo mismo."],
+    ["Anotar qué partes son simuladas", "todo",
+      "Algunas cosas de la demo no son reales: la obra es inventada, y el proveedor y el subcontratista los hace el equipo.\n\nHay que anotarlas para decirlas en el pitch y no confundir al jurado."],
+  ]},
+  { title: "Después del pitch", why: "Resto del producto", items: [
+    ["Pantalla con todas las partidas", "todo",
+      "Hoy solo seguimos los tabiques. Falta una pantalla con todas las partidas de la obra y cómo va cada una."],
+    ["Avisos en otras partidas", "todo",
+      "Que el agente también avise en otras partidas. Por ejemplo, si cerámica no tiene orden de compra, o si llega material de pintura a bodega."],
+    ["Registro diario de avance", "todo",
+      "Que el jefe de terreno anote cada día cuánto se avanzó, y que la app lo compare con lo planificado."],
+    ["Avisar a bodega si llega menos material", "todo",
+      "Cuando el proveedor manda menos de lo pedido, avisar al jefe de bodega para que no espere el pedido completo."],
+    ["Leer los documentos de la obra", "todo",
+      "Que la app lea las especificaciones técnicas y las cubicaciones de la obra y proponga los datos, en vez de cargarlos a mano."],
+  ]},
+];
+
+
+function render() {
+  let foundCurrent = false;
+  document.getElementById("road").innerHTML = PHASES.map((p, i) => {
+    const states = p.items.map(it => it[1]);
+    const done = states.filter(s => s === "done").length;
+    const started = states.some(s => s !== "todo");
+    let cls = "todo", pill = "Por hacer";
+    if (done === p.items.length) { cls = "done"; pill = "Listo"; }
+    else if (!foundCurrent) { cls = "doing"; pill = "Ahora"; foundCurrent = true; }
+    else if (started) { pill = "En curso"; }
+    const items = p.items.map(([text, st], k) => `<li class="s-${st}"><button type="button" data-p="${i}" data-k="${k}">
+        <span class="box" aria-hidden="true">${st === "done" ? "✓" : ""}</span><span class="txt">${text}</span><span class="more" aria-hidden="true">›</span></button></li>`).join("");
+    return `<article class="phase ${cls}">
+      <div class="node">${cls === "done" ? "✓" : i + 1}</div>
+      <div class="card">
+        <span class="pill">${pill}</span>
+        <h2>${p.title}</h2>
+        <p class="why">${p.why}</p>
+        <div class="count">${done} de ${p.items.length} listos</div>
+        <ul>${items}</ul>
+      </div>
+    </article>`;
+  }).join("");
+
+  const demo = PHASES.slice(0, 4).flatMap(p => p.items);
+  const pct = Math.round(demo.filter(it => it[1] === "done").length / demo.length * 100);
+  document.getElementById("pct").textContent = pct + " %";
+  document.getElementById("bar").style.width = pct + "%";
+}
+
+render();
+
+const LABELS = { done: "Listo", doing: "A medias", todo: "Por hacer" };
+const modal = document.getElementById("modal");
+document.getElementById("road").addEventListener("click", e => {
+  const b = e.target.closest("button[data-p]");
+  if (!b) return;
+  const [text, st, info] = PHASES[b.dataset.p].items[b.dataset.k];
+  const tag = document.getElementById("m-state");
+  tag.textContent = LABELS[st];
+  tag.className = "st st-" + st;
+  document.getElementById("m-title").textContent = text;
+  const body = document.getElementById("m-body");
+  body.replaceChildren(...info.split("\n\n").map(t => Object.assign(document.createElement("p"), { textContent: t })));
+  modal.showModal();
+});
+document.getElementById("m-close").addEventListener("click", () => modal.close());
+modal.addEventListener("click", e => { if (e.target === modal) modal.close(); });
+</script>
+</body>
+</html>
