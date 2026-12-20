@@ -36,7 +36,7 @@ import {
   esErrorDuplicadoPrisma,
   puedeActuarComoTerreno,
   registrarTrazaTool,
-  type ContextoEjecucionAgente,
+  type ContextoHerramientas,
 } from "./contexto.ts";
 import {
   confirmarPropuestaSchema,
@@ -124,7 +124,7 @@ function deserializarDecision(fila: {
 }
 
 async function registrarNegativaProveedor(
-  ctx: ContextoEjecucionAgente,
+  ctx: ContextoHerramientas,
   obra: WorksiteSnapshot,
   linea: WorksiteSnapshot["purchaseOrderLines"][number],
   workItemId: string,
@@ -179,7 +179,7 @@ async function calcularEvaluacionDePartida(
 }
 
 async function guardarEstadoCaso(
-  ctx: ContextoEjecucionAgente,
+  ctx: ContextoHerramientas,
   obra: WorksiteSnapshot,
   workItemId: string,
   estado: {
@@ -213,15 +213,18 @@ function partidaDeLinea(obra: WorksiteSnapshot, lineId: string): string {
   return req?.workItemId ?? partidaPendiente(obra);
 }
 
-export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
+export function crearHerramientasAgente(ctx: ContextoHerramientas) {
   const revisionApi: ReviewState = ctx.revisionApi ?? { consultar: consultarRevisionHttp };
+  const estadoPartidas = (evaluations: ReadinessEvaluation[]) => evaluations.map(({
+    workItemId, readiness, totalShortageQuantity, restrictions,
+  }) => ({ workItemId, readiness, totalShortageQuantity, restrictions }));
   const sincronizarPartidas = async () => {
     const base = await getCurrentWorksite(ctx.workId, ctx.db);
     if (!base) return { status: "obra_no_encontrada" as const };
     const cached = revisionApi.vigente;
     if (!base.control.agentPaused && cached?.revision === base.revision && cached.planVersion === base.planVersion) {
       return { status: "sincronizada" as const, revision: cached.revision, planVersion: cached.planVersion,
-        evaluations: cached.evaluations.map(({ workItemId, totalShortageQuantity }) => ({ workItemId, totalShortageQuantity })) };
+        evaluations: estadoPartidas(cached.evaluations) };
     }
     revisionApi.vigente = undefined;
     try {
@@ -242,7 +245,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         eventKey: `REV${data.revision}-PLAN${data.planVersion}-${status}`,
       });
       return { status, revision: data.revision, planVersion: data.planVersion,
-        evaluations: status === "sincronizada" ? data.evaluations.map(({ workItemId, totalShortageQuantity }) => ({ workItemId, totalShortageQuantity })) : [] };
+        evaluations: status === "sincronizada" ? estadoPartidas(data.evaluations) : [] };
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Error de transporte.";
       await registrarTrazaTool(ctx, { obra: base, tool: "revisar_partidas", category: "control", workItemId: await partidaPendiente(base), outcome: "fallo_sincronizacion", summary: "No se pudo verificar el estado vigente. No se debe responder ni proponer usando un estado desfasado.", reason, blocked: true });
@@ -287,7 +290,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
 
   const contactar_proveedores = tool({
     description:
-      "Usa modo historial para consultar contactos previos por proveedor u OC sin contactar a nadie. Para modo consultar, contacta al proveedor responsable por una línea sin despacho confirmado; deduplica por obra, línea y revisión (RN9) y respeta la pausa (RN18).",
+      "Usa historial para leer contactos. consultar deduplica por obra, línea y revisión. recontactar solo ante petición explícita del usuario del chat: crea un seguimiento separado e idempotente por mensaje. Respeta la pausa.",
     inputSchema: contactarProveedoresSchema,
     execute: async ({ modo, lineId, orderId, recipientName }) => {
       const obra = await getCurrentWorksite(ctx.workId, ctx.db);
@@ -312,16 +315,20 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           lineId: contact.lineId,
           workItemId: contact.workItemId,
           recipientName: obra.actors.find((actor) => actor.actorId === contact.recipientActorId)?.personaName ?? "destinatario desconocido",
-          requesterName: contact.requesterActorId ? obra.actors.find((actor) => actor.actorId === contact.requesterActorId)?.personaName ?? "solicitante desconocido" : "solicitante desconocido",
+          requesterName: contact.requesterActorId ? obra.actors.find((actor) => actor.actorId === contact.requesterActorId)?.personaName ?? "solicitante desconocido" : contact.requesterSource === "analisis_diario" ? "análisis diario" : "solicitante desconocido",
+          requesterSource: contact.requesterSource,
           requestedAt: contact.requestedAt,
           sentAt: contact.sentAt,
           requestStatus: contact.requestStatus,
           sendStatus: contact.sendStatus,
+          replyStatus: contact.replyStatus,
+          lastReplyAt: contact.lastReplyAt,
         }));
         await registrarTrazaTool(ctx, { obra, tool: "contactar_proveedores", category: "consulta", workItemId, outcome: "historial_consultado", summary: `Consulta de historial de contactos: ${contacts.length} registros en la obra autorizada.` });
         return { status: "historial_consultado", contacts };
       }
       if (!lineId) return { status: "linea_requerida", lineId: null };
+      if (modo === "recontactar" && (!ctx.chatRequestId || !("role" in ctx.actor))) return { status: "bloqueada_cargo", lineId };
       const workItemId = partidaDeLinea(obra, lineId);
 
       let decision;
@@ -329,7 +336,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         decision = prepararConsulta({
           obra,
           lineId,
-          clavesEnviadas: await clavesConsultadas(ctx.db, obra.workId),
+          clavesEnviadas: modo === "recontactar" ? new Set<string>() : await clavesConsultadas(ctx.db, obra.workId),
           compromisoConfirmado: compromisoVigente(await compromisosDeLinea(ctx.db, obra.workId, lineId)) !== null,
         });
       } catch (error) {
@@ -347,6 +354,13 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           return { status: "linea_invalida" as const, lineId, reason: error.message };
         }
         throw error;
+      }
+
+      if (modo === "recontactar" && decision.accion === "enviar") {
+        const clave = `${decision.consulta.clave}:seguimiento:${ctx.chatRequestId}`;
+        decision.consulta.clave = clave;
+        decision.evento.eventId = idEventoConsulta(clave);
+        decision.evento.evidence = { ...decision.evento.evidence, sourceRecordId: clave };
       }
 
       if (decision.accion === "bloqueada") {
@@ -483,6 +497,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
       };
       const instante = receivedAt ?? sumarMinutos(obra.simulatedNow, 15);
       const eventId = `EVT-COMP-${messageId}`;
+      if (!ctx.modelo) return { status: "modelo_no_disponible" as const, lineId };
       const interpretacion = await interpretarRespuesta(
         ctx.modelo,
         { eventId, messageId, original: rawMessage, receivedAt: instante },
@@ -884,7 +899,33 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         return { status: "sin_faltante" as const, workItemId, planVersion: obra.planVersion };
       }
 
+      const rechazadas = await ctx.db.alternativeProposalRecord.findMany({
+        where: { workId: obra.workId, workItemId, revision: obra.revision, status: "rechazada" },
+      });
+      const declinaciones = await ctx.db.decisionEventRecord.findMany({
+        where: { workId: obra.workId, workItemId, revision: obra.revision, action: "declinar_cuadrilla" },
+        select: { proposalId: true, actorId: true },
+      });
       const busqueda = searchAlternativePlans(obra, evaluacion);
+      const opcionesRechazadas = new Set(rechazadas.map((fila) => fila.optionId));
+      for (const option of busqueda.options) {
+        const declined = option.moves.some((move) => {
+          const owner = obra.crews.find((crew) => crew.crewId === move.crewId)?.ownerActorId;
+          return rechazadas.some((fila) => {
+            if (!declinaciones.some((decision) => decision.proposalId === fila.proposalId && decision.actorId === owner)) return false;
+            const propuesta = deserializarPropuesta(fila);
+            const moves = fila.movesJson ? JSON.parse(fila.movesJson) as AlternativeProposal["moves"] : undefined;
+            return moves
+              ? moves.some((prior) => prior.assignmentId === move.assignmentId && prior.crewId === move.crewId && prior.frontId === move.frontId)
+              : propuesta.recommendedFrontId === move.frontId && propuesta.affectedAssignments.includes(move.assignmentId) &&
+                obra.plan.some((prior) => prior.assignmentId === move.assignmentId && prior.crewId === move.crewId);
+          });
+        });
+        if (declined || opcionesRechazadas.has(option.optionId)) {
+          option.eligible = false;
+          option.reasons.push("La opción incluye un movimiento que ya fue rechazado.");
+        }
+      }
       const comparacion = compareAlternativePlans(obra, evaluacion, busqueda);
       const presentadas = casoActual?.revision === obra.revision && casoActual.presentedOptionIdsJson
         ? JSON.parse(casoActual.presentedOptionIdsJson) as string[]

@@ -6,6 +6,10 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { temporaryWorksite } from "../orquestador/test-support.ts";
 import { resetWorksite } from "@reagenda/db/s0";
+import { procesarRespuestaProveedor } from "../orquestador/respuesta-proveedor.ts";
+import { revisarObra } from "../orquestador/revisar.ts";
+import { carla, recordedModel } from "../orquestador/test-support.ts";
+import { modeloFalso } from "../modelo-falso.ts";
 import { asignarRecepcionPendiente, atenderWebhookKapso, registrarRecepcionProveedor, type MensajeDeProveedor } from "./webhook-kapso.ts";
 
 const SECRETO = "secreto-sintetico";
@@ -71,6 +75,39 @@ test("mensaje de Rosa: responde 200 y lo procesa después; el aviso repetido se 
   const r2 = await segunda.respuesta;
   assert.deepEqual([r2.status, r2.cuerpo.resultado, r2.tarea], [200, "duplicado", undefined]);
   assert.equal(segunda.procesados.length, 0);
+});
+
+test("Kapso v2 completo: identifica a Rosa sin cita ni message.from y vincula la consulta", async (t) => {
+  const db = await temporaryWorksite(t);
+  await revisarObra({ db, modelo: recordedModel(), actor: carla, enviar: async () => ({ ok: true, messageId: "wamid.CONSULTA" }) });
+  const payload = JSON.stringify({ type: "whatsapp.message.received", message: { id: "wamid.RESPUESTA", type: "text", timestamp: "1734200000", text: { body: "Confirmo 120 planchas mañana" } }, conversation: { phone_number: "+56 9 1111 2222" }, phone_number_id: "123" });
+  const recibida = await atenderWebhookKapso({
+    db, cuerpoCrudo: payload, firma: firmar(payload), evento: null, secreto: SECRETO, env,
+    procesar: (mensaje) => procesarRespuestaProveedor({
+      db, modelo: modeloFalso({ salida: { category: "entrega", tramos: [{ quantity: 120, unit: "planchas", date: "2026-12-21", time: null, tentative: false }], instruccionesAjenas: [] } }).modelo,
+      enviar: async () => ({ ok: true, messageId: "wamid.CONFIRMACION" }), ...mensaje,
+    }),
+  });
+  assert.equal(recibida.cuerpo.resultado, "recibido");
+  await recibida.tarea!();
+  const respuesta = await db.providerMessageRecord.findUniqueOrThrow({ where: { messageId: "wamid.RESPUESTA" } });
+  assert.equal(respuesta.providerActorId, "ACT-PROV");
+  assert.equal(respuesta.lineId, "OC-1043-L1");
+  assert.ok(respuesta.contactEventId);
+});
+
+test("Kapso reintenta una recepción pendiente si falló el procesamiento posterior al acuse", async (t) => {
+  const db = await temporaryWorksite(t);
+  const payload = cuerpo("56911112222", "wamid.REINTENTO");
+  const args = { db, cuerpoCrudo: payload, firma: firmar(payload), evento: "whatsapp.message.received", secreto: SECRETO, env };
+  const primera = await atenderWebhookKapso({ ...args, procesar: async () => { throw new Error("interrupción"); } });
+  await assert.rejects(primera.tarea!(), /interrupción/);
+  assert.equal((await db.providerMessageRecord.findUniqueOrThrow({ where: { messageId: "wamid.REINTENTO" } })).status, "pendiente");
+  let reconocida = "";
+  const segunda = await atenderWebhookKapso({ ...args, procesar: async (mensaje) => { reconocida = mensaje.actorId; } });
+  assert.equal(segunda.cuerpo.resultado, "recibido");
+  await segunda.tarea!();
+  assert.equal(reconocida, "ACT-PROV");
 });
 
 test("número desconocido: queda como mensaje no asignado, sin procesar ni el número completo", async (t) => {

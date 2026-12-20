@@ -12,6 +12,7 @@ import { ErrorModelo, modeloConfigurado, type ModeloLenguaje } from "../extraer.
 import { crearHerramientasAgente } from "../tools/catalogo.ts";
 import { crearContextoAgente } from "../tools/contexto.ts";
 import { partidaEnFoco, siguienteInstante } from "../tools/foco.ts";
+import { leerHistorialContactos } from "./historial-contactos.ts";
 import { sumarMinutos } from "./reloj.ts";
 import { evaluarYProponer } from "./revisar.ts";
 import { joinWithAnd, weekdayAndDay } from "./text.ts";
@@ -45,14 +46,14 @@ export async function obraDelProveedor(db: PrismaClient, actorId: string): Promi
   return (await db.work.findFirst({ select: { workId: true } }))?.workId ?? null;
 }
 
-type ConsultaAbierta = { lineId: string; workItemId: string; orderId: string | null; revision: number; channelMessageId: string | null; contactEventId: string };
+type ConsultaAbierta = { lineId: string; workItemId: string; orderId: string | null; revision: number; channelMessageId: string | null; contactEventId: string; requesterActorId: string | null; followUp: boolean };
 type EvidenciaContacto = {
   toActorId?: string;
   lineId?: string;
   sourceRecordId?: string;
   channelMessageId?: string;
   outcome?: string;
-  contactDetail?: { orderId?: string | null };
+  contactDetail?: { orderId?: string | null; requesterSource?: string; requesterActorId?: string | null };
 };
 const normalizarReferencia = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-CL");
 const evidenciaContacto = (value: string): EvidenciaContacto => {
@@ -66,9 +67,10 @@ export async function seleccionarConsultaProveedor(
   actorId: string,
   mensaje: { texto: string; replyToMessageId?: string | null },
 ): Promise<ConsultaAbierta | null> {
-  const [consultas, envios] = await Promise.all([
+  const [consultas, envios, aclaraciones] = await Promise.all([
     db.auditEventRecord.findMany({ where: { workId: obra.workId, category: "consulta", action: "consultar_proveedor" }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }] }),
     db.auditEventRecord.findMany({ where: { workId: obra.workId, action: "envio_whatsapp" }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }] }),
+    db.auditEventRecord.findMany({ where: { workId: obra.workId, action: "respuesta_agente" }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }] }),
   ]);
   const enviosPorClave = new Map<string, EvidenciaContacto>();
   for (const envio of envios) {
@@ -85,14 +87,22 @@ export async function seleccionarConsultaProveedor(
     const linea = obra.purchaseOrderLines.find((item) => item.lineId === lineId);
     if (!lineId || !linea || linea.supplierId !== actorId) continue;
     elegibles.push({
-      consulta: { lineId, workItemId: fila.workItemId, orderId: evidencia.contactDetail?.orderId ?? linea.orderId, revision: fila.revision, channelMessageId: envio.channelMessageId ?? null, contactEventId: fila.eventId },
+      consulta: { lineId, workItemId: fila.workItemId, orderId: evidencia.contactDetail?.orderId ?? linea.orderId, revision: fila.revision, channelMessageId: envio.channelMessageId ?? null, contactEventId: fila.eventId, requesterActorId: evidencia.contactDetail?.requesterActorId ?? null, followUp: evidencia.sourceRecordId.includes(":seguimiento:") },
       materialName: obra.requirements.find((requirement) => requirement.materialId === linea.materialId)?.materialName ?? linea.materialId,
     });
   }
   if (elegibles.length === 0) return null;
 
   if (mensaje.replyToMessageId) {
-    const cited = elegibles.filter(({ consulta }) => consulta.channelMessageId === mensaje.replyToMessageId);
+    const aclaracion = aclaraciones.find((fila) => {
+      const evidence = evidenciaContacto(fila.evidenceJson);
+      return evidence.channelMessageId === mensaje.replyToMessageId && evidence.toActorId === actorId && evidence.outcome === "enviado";
+    });
+    const anterior = aclaracion ? await db.providerMessageRecord.findUnique({
+      where: { messageId: evidenciaContacto(aclaracion.evidenceJson).sourceRecordId ?? "" },
+      select: { contactEventId: true },
+    }) : null;
+    const cited = elegibles.filter(({ consulta }) => consulta.channelMessageId === mensaje.replyToMessageId || (anterior?.contactEventId && consulta.contactEventId === anterior.contactEventId));
     if (cited.length !== 1) return null;
     const orderRefs = [...normalizarReferencia(mensaje.texto).matchAll(/\boc[-\s]?(\d+)\b/g)].map((m) => `OC-${m[1]}`);
     if (orderRefs.length > 0 && orderRefs.some((orderId) => orderId !== cited[0]?.consulta.orderId)) return null;
@@ -115,11 +125,13 @@ export async function seleccionarConsultaProveedor(
     candidates = candidates.filter(({ consulta }) => materialRefs.some((ref) => ref.consulta.lineId === consulta.lineId));
     if (candidates.length === 0) return null;
   }
-  return candidates.length === 1 ? candidates[0]?.consulta ?? null : null;
+  return candidates.length === 1 || (candidates.length > 1 && candidates[0]?.consulta.followUp && candidates.every((candidate) => candidate.consulta.lineId === candidates[0]?.consulta.lineId && candidate.consulta.requesterActorId === candidates[0]?.consulta.requesterActorId))
+    ? candidates[0]?.consulta ?? null
+    : null;
 }
 
 async function obraDelMensajeCitado(db: PrismaClient, actorId: string, replyToMessageId: string): Promise<string | null> {
-  const envios = await db.auditEventRecord.findMany({ where: { action: "envio_whatsapp" }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }] });
+  const envios = await db.auditEventRecord.findMany({ where: { action: { in: ["envio_whatsapp", "respuesta_agente"] } }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }] });
   const matches = envios.filter((row) => {
     const evidence = evidenciaContacto(row.evidenceJson);
     return evidence.channelMessageId === replyToMessageId && evidence.toActorId === actorId && evidence.outcome === "enviado";
@@ -246,15 +258,53 @@ export async function procesarRespuestaProveedor({
   await db.providerMessageRecord.updateMany({ where: { messageId, status: "pendiente" }, data: { status: "procesada" } });
 
   if (!abierta) {
+    const historialEnviado = (await leerHistorialContactos(db, obra.workId, { recipientActorId: actorId }))
+      .filter((contacto) => contacto.sendStatus === "enviado");
+    const consultas = historialEnviado.filter((contacto) => contacto.requesterActorId);
+    const solicitante = consultas[0]?.requesterActorId;
+    if (consultas.length >= 2 && solicitante && consultas.every((contacto) => contacto.requesterActorId === solicitante) &&
+      obra.actors.some((actor) => actor.actorId === solicitante && ["admin", "site_manager"].includes(actor.role))) {
+      await db.auditEventRecord.update({
+        where: { eventId: idMensajeEntrante(messageId) },
+        data: { evidenceJson: evidencia(obra, messageId, instante, {
+          reportedBy: actorId, toActorId: "agente", channelMessageId: messageId,
+          unresolvedRecipientId: solicitante, unresolvedReason: "Falta identificar a cuál consulta corresponde la respuesta del proveedor.",
+        }) },
+      });
+    }
     const respuestaEnviada = await responder(
-      "Hola, gracias por escribir. No tengo consultas pendientes contigo en este momento.",
-      `${persona} escribió sin consultas pendientes; se lo indiqué por WhatsApp. No cambió nada.`,
+      historialEnviado.length > 0
+        ? "Gracias por responder. Tenemos consultas abiertas contigo, pero no puedo identificar a cuál corresponde tu mensaje. ¿Me indicas la OC o el material?"
+        : "Hola, gracias por escribir. No tengo consultas pendientes contigo en este momento.",
+      historialEnviado.length > 0
+        ? `${persona} respondió sin una referencia suficiente para identificar la consulta; se le pidió la OC o el material. El mensaje original queda pendiente y no cambió nada.`
+        : `${persona} escribió sin consultas pendientes; se lo indiqué por WhatsApp. No cambió nada.`,
       1,
     );
     return { estado: "sin_consulta", propuestas: 0, respuestaEnviada };
   }
 
+  const entregarAlResponsable = async (motivo: string) => {
+    const contacto = await db.auditEventRecord.findFirst({
+      where: { workId: obra.workId, eventId: abierta.contactEventId }, select: { evidenceJson: true },
+    });
+    const detalle = contacto && evidenciaContacto(contacto.evidenceJson).contactDetail;
+    if (detalle?.requesterSource !== "analisis_diario" || detalle.requesterActorId) return;
+    const linea = obra.purchaseOrderLines.find((item) => item.lineId === abierta.lineId && item.supplierId === actorId);
+    const responsable = obra.actors.find((actor) => actor.actorId === linea?.deadlineOwnerId &&
+      ["admin", "site_manager", "procurement", "warehouse"].includes(actor.role));
+    if (!responsable) return;
+    await db.auditEventRecord.update({
+      where: { eventId: idMensajeEntrante(messageId) },
+      data: { evidenceJson: evidencia(obra, messageId, instante, {
+        reportedBy: actorId, toActorId: "agente", channelMessageId: messageId, lineId: abierta.lineId,
+        unresolvedRecipientId: responsable.actorId, unresolvedReason: motivo,
+      }) },
+    });
+  };
+
   const fallaModelo = async (): Promise<ResultadoRespuestaProveedor> => {
+    await entregarAlResponsable("No se pudo interpretar la respuesta del proveedor.");
     const respuestaEnviada = await responder(
       "No pude leer tu respuesta. ¿Me la puedes reenviar?",
       `No pude leer la respuesta de ${persona}. Le pedí por WhatsApp que la reenvíe; no cambió nada.`,
@@ -301,6 +351,7 @@ export async function procesarRespuestaProveedor({
 
   if (r.status === "por_aclarar") {
     const motivo = (r.clarificationReason ?? "La respuesta no es clara.").split(/(?<=\.)\s/)[0];
+    await entregarAlResponsable(motivo);
     const respuestaEnviada = await responder(
       `Gracias. Para registrarlo necesito que me confirmes cuántas ${unidad}s llegan y qué día. ${motivo}`,
       `Le pedí a ${persona} por WhatsApp que confirme cantidad y fecha. Lo confirmado no cambia.`,

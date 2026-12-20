@@ -174,7 +174,8 @@ export async function construirConversacion({
     const evidencia = leerEvidencia(e.evidenceJson);
     if (e.action === "mensaje_usuario" && e.role === "supplier") {
       const messageId = e.eventId.startsWith("EVT-WA-IN-") ? e.eventId.slice("EVT-WA-IN-".length) : "";
-      const requesterActorId = destinatarioPorMensajeProveedor.get(messageId);
+      const requesterActorId = destinatarioPorMensajeProveedor.get(messageId) ??
+        (typeof evidencia.unresolvedRecipientId === "string" ? evidencia.unresolvedRecipientId : undefined);
       if (requesterActorId) destinatario.set(e.eventId, requesterActorId);
     } else if (e.action === "mensaje_usuario" && e.role !== "supplier") {
       ultimoInterno = e.actorId;
@@ -228,6 +229,10 @@ export async function construirConversacion({
       authorId: e.action === "mensaje_usuario" || e.action === "mensaje_chat" ? e.actorId : AUTOR_AGENTE,
       text: e.summary,
     });
+    const motivo = leerEvidencia(e.evidenceJson).unresolvedReason;
+    if (e.role === "supplier" && e.action === "mensaje_usuario" && typeof motivo === "string") {
+      entradas.push({ entryId: `ENT-${e.eventId}-ACLARAR`, kind: "message", occurredAt: e.occurredAt, authorId: AUTOR_AGENTE, text: motivo });
+    }
   }
 
   const idsEventos = new Set(eventos.map((e) => e.eventId));

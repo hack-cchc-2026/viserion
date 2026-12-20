@@ -91,12 +91,12 @@ export async function atenderWebhookKapso({
   const pendientes: MensajeDeProveedor[] = [];
   const resultados: string[] = [];
   for (const mensaje of mensajes) {
-    const ya = await db.providerMessageRecord.findUnique({ where: { messageId: mensaje.messageId }, select: { messageId: true } }) ??
-      await db.auditEventRecord.findFirst({
+    const guardado = await db.providerMessageRecord.findUnique({ where: { messageId: mensaje.messageId }, select: { messageId: true, providerActorId: true, status: true } });
+    const ya = await db.auditEventRecord.findFirst({
         where: { eventId: { in: [idMensajeEntrante(mensaje.messageId), idMensajeNoAsignado(mensaje.messageId)] } },
         select: { eventId: true },
       });
-    if (ya || pendientes.some((p) => p.messageId === mensaje.messageId)) {
+    if (ya || (guardado && guardado.status !== "pendiente") || pendientes.some((p) => p.messageId === mensaje.messageId)) {
       resultados.push("duplicado");
       continue;
     }
@@ -104,6 +104,13 @@ export async function atenderWebhookKapso({
     if (!actorId) {
       await registrarNoAsignado(db, mensaje.messageId, mensaje.from);
       resultados.push("mensaje_no_asignado");
+      continue;
+    }
+    if (guardado) {
+      if (guardado.providerActorId !== actorId) { resultados.push("duplicado"); continue; }
+      const epoch = Number(mensaje.timestamp);
+      pendientes.push({ actorId, texto: mensaje.texto, messageId: mensaje.messageId, receivedAt: Number.isFinite(epoch) && epoch > 0 ? new Date(epoch * 1000).toISOString() : new Date().toISOString(), replyToMessageId: mensaje.replyToMessageId });
+      resultados.push("recibido");
       continue;
     }
     const epoch = Number(mensaje.timestamp);

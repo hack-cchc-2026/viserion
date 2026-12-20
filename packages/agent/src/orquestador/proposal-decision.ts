@@ -9,6 +9,8 @@ import { solicitarConformidad } from "./conformidad.ts";
 import { toDecision, toProposal } from "./records.ts";
 import { nextSimulatedInstant } from "./simulated-clock.ts";
 import { evaluateProposalBlocks } from "./supply.ts";
+import { crearContextoAgente } from "../tools/contexto.ts";
+import { crearHerramientasAgente } from "../tools/catalogo.ts";
 
 export type ProposalDecisionInput =
   | { action: "aprobar"; reason: string }
@@ -152,5 +154,25 @@ async function decideConformity({
   if (saved === "conflicto") return { ok: false, status: 409, error: STALE_PROPOSAL };
 
   const decided = await db.alternativeProposalRecord.findUniqueOrThrow({ where: { proposalId } });
-  return { ok: true, proposal: toProposal(decided, [response.decision]), replacement: null, decision: response.decision };
+  let replacement: AlternativeProposal | null = null;
+  if (response.outcome === "declinada" && approvalRow) {
+    const ctx = crearContextoAgente({ db, workId, actor, mode: "review", modelId: "seguimiento_determinista" });
+    const tool = crearHerramientasAgente(ctx).tools.redistribuir_carga;
+    const next = await tool.execute!({ workItemId: proposal.workItemId, action: "buscar" }, {
+      toolCallId: response.decision.eventId, messages: [], context: {},
+    });
+    if ("proposalId" in next && next.proposalId) {
+      const row = await db.alternativeProposalRecord.findFirst({ where: { workId, proposalId: next.proposalId, status: "propuesta" } });
+      if (row) replacement = toProposal(row, []);
+    } else if ("status" in next && (next.status === "agotado" || next.status === "busqueda_incompleta")) {
+      const { eventId, revision, occurredAt, evidence, resultingPlanVersion, workItemId } = response.decision;
+      await db.auditEventRecord.create({ data: {
+        eventId: `${eventId}-SEGUIMIENTO`, workId, workItemId, proposalId, revision, occurredAt, resultingPlanVersion,
+        category: "control", action: "solicitar_aclaracion_interna", actorId: "agente", role: "agent",
+        summary: "No encontré otra opción verificable con los datos actuales. ¿Puedes confirmar otro turno o la disponibilidad de otra cuadrilla?",
+        evidenceJson: JSON.stringify({ ...evidence, actorId: approvalRow.actorId }),
+      } });
+    }
+  }
+  return { ok: true, proposal: toProposal(decided, [response.decision]), replacement, decision: response.decision };
 }

@@ -160,8 +160,8 @@ export async function persistDeclinedConformity(
   }
   try {
     await db.$transaction(async (tx) => {
-      const work = await tx.work.findUnique({ where: { workId }, select: { agentPaused: true, planVersion: true } });
-      if (!work || work.agentPaused || work.planVersion !== planVersion) throw new ConformityConflict();
+      const work = await tx.work.findUnique({ where: { workId }, select: { agentPaused: true, revision: true, planVersion: true } });
+      if (!work || work.agentPaused || work.revision !== proposal.revision || work.planVersion !== planVersion) throw new ConformityConflict();
       const claimed = await tx.alternativeProposalRecord.updateMany({
         where: { proposalId, workId, workItemId, revision: proposal.revision, status: "espera_conformidad" },
         data: { status: "rechazada" },
@@ -196,7 +196,6 @@ export async function persistDeclinedConformity(
         },
         update: {
           revision: proposal.revision,
-          status: "abierto",
           blockersJson: JSON.stringify([...blockers, {
             kind: "cuadrilla_declino",
             proposalId,

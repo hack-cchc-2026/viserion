@@ -6,6 +6,7 @@ export type ContactAttempt = {
   workItemId: string;
   recipientActorId: string | null;
   requesterActorId: string | null;
+  requesterSource: string;
   requesterKnown: boolean;
   orderId: string | null;
   lineId: string | null;
@@ -13,6 +14,8 @@ export type ContactAttempt = {
   requestStatus: "registrada" | "desconocida";
   sendStatus: "desconocido" | "no_enviado" | "iniciado" | "enviado" | "fallido" | "incierto" | "bloqueado_pausa";
   sentAt: string | null;
+  replyStatus: "recibida" | "sin_respuesta";
+  lastReplyAt: string | null;
 };
 
 const objectOf = (value: unknown): Record<string, unknown> | null =>
@@ -34,6 +37,8 @@ export const leerHistorialContactos = async (
     orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
   })]);
   const envios = new Map<string, (typeof sends)[number]>();
+  const replies = await db.providerMessageRecord.findMany({ where: { workId, contactEventId: { in: rows.map((row) => row.eventId) } }, orderBy: { receivedAt: "asc" } });
+  const lastReply = new Map(replies.map((reply) => [reply.contactEventId, reply.receivedAt]));
   for (const send of sends) {
     const evidence = objectOf(JSON.parse(send.evidenceJson) as unknown);
     const sourceRecordId = typeof evidence?.sourceRecordId === "string" ? evidence.sourceRecordId : null;
@@ -52,6 +57,7 @@ export const leerHistorialContactos = async (
         ? detail.recipientActorId
         : typeof evidence?.toActorId === "string" ? evidence.toActorId : null,
       requesterActorId,
+      requesterSource: typeof detail?.requesterSource === "string" ? detail.requesterSource : "desconocido",
       requesterKnown: requesterActorId !== null,
       orderId: typeof detail?.orderId === "string" ? detail.orderId : null,
       lineId: typeof detail?.lineId === "string"
@@ -73,6 +79,8 @@ export const leerHistorialContactos = async (
         const sourceRecordId = typeof evidence?.sourceRecordId === "string" ? evidence.sourceRecordId : null;
         return sourceRecordId ? envios.get(`${row.workItemId}:${sourceRecordId}`)?.occurredAt ?? null : null;
       })(),
+      replyStatus: lastReply.has(row.eventId) ? "recibida" as const : "sin_respuesta" as const,
+      lastReplyAt: lastReply.get(row.eventId) ?? null,
     };
   }).filter((attempt) =>
     (!filter.recipientActorId || attempt.recipientActorId === filter.recipientActorId) &&

@@ -15,6 +15,14 @@ Pasaron 195 pruebas del agente, 41 del motor, 29 de persistencia y 30 de la apli
 
 Pruebas de regresión de la conexión a `/api/reviews`. El transporte del chat solicita el modo de solo lectura y la búsqueda reutiliza su respuesta. Tras cambiar la revisión, un fallo HTTP bloquea la propuesta y el siguiente intento recupera la revisión nueva. El lote prueba una comprobación por obra y entrega esa evaluación al flujo preventivo.
 
+Seguimiento adicional verificado en SQLite. Una declinación de Luis produce una propuesta distinta para piso 6 que Carla ve en el chat. El plan queda en v1 y la nueva opción espera aprobación. Una respuesta sin resolver vinculada a una consulta diaria se muestra una vez al responsable de la línea, con su motivo, y permanece oculta para otra sesión. El chat autenticado recupera el estado y las restricciones de despacho por lectura directa cuando falla su transporte interno.
+
+Un seguimiento pedido en chat genera un segundo intento para la misma línea, atribuido a Carla. Repetir el mismo mensaje no vuelve a enviar. El historial expone su solicitante y distingue ausencia de respuesta de una recepción vinculada; una respuesta breve se asocia al último intento de esa línea. La prueba de integración pasó y OpenSpec validó 11 de 11 elementos.
+
+El caso de dos líneas consultadas por Carla entrega el original sin referencia solo a su chat, marcado pendiente de identificar, y no crea compromiso. Con solicitantes distintos, el original no se entrega a ninguna de las dos sesiones hasta desambiguarlo. Ambas variantes pasaron en SQLite temporal.
+
+Ante dos consultas enviadas sin referencia suficiente, la respuesta a Rosa pide la OC o el material; la rama sin ningún contacto conserva el mensaje «no tengo consultas pendientes». Pasaron ambos escenarios y la comprobación de tipos del agente.
+
 ## Revisión técnica de contratos
 
 - S0 produce líneas de OC y proveedores para S2 y el chat. `supplierId` conserva su identidad, y la fecha de emisión admite datos históricos sin fecha. El delta `describe-materials-per-work-item` puede consumir esa referencia para su tarjeta y conservar su propio `requirementId`.
@@ -22,4 +30,4 @@ Pruebas de regresión de la conexión a `/api/reviews`. El transporte del chat s
 - S4 entrega las opciones y decisiones al chat y S5. `optionId` y `moves` son opcionales para las propuestas históricas. El delta `add-live-multiuser-chat` mantiene su entrada de conformidad y la adapta por receptor. Las pruebas aplican RN13, RN14 y RN18 a la conformidad, la transacción y la pausa.
 - El botón de `coordinate-material-shortage` sigue recibiendo `{ newEntries }`. El modo de sincronización valida su propio intercambio. Al incorporar los deltas a las especificaciones vigentes se actualiza conjuntamente el catálogo de `agent-tools`.
 
-La revisión contrastó las implementaciones que producen y consumen cada dato. La incorporación a las especificaciones vigentes conserva su revisión humana. [Persistencia Prisma](../../../packages/db/prisma/schema.prisma) · [Contratos v1.1](../../../packages/app-web/src/lib/contracts/v1.1.schemas.ts) · [Diseño del cambio](design.md).
+La revisión contrastó las implementaciones que producen y consumen cada dato. La incorporación a las especificaciones vigentes conserva su revisión humana. [Persistencia Prisma](../../../../packages/db/prisma/schema.prisma) · [Contratos v1.1](../../../../packages/app-web/src/lib/contracts/v1.1.schemas.ts) · [Diseño del cambio](design.md).

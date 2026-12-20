@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION, type ReadinessEvaluation, type ReadinessStatus, type WorkItemRestriction } from "@reagenda/db/contracts";
+import { CONTRACT_VERSION, type ReadinessEvaluation, type ReadinessStatus, type WorkItemRestriction } from "../../db/src/contracts/v1.1.ts";
 import { calcularCobertura } from "./cobertura.ts";
 import type { EntradaEvaluacionObra } from "./entrada-evaluacion-obra";
 

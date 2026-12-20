@@ -105,11 +105,15 @@ export type ContextoEjecucionAgente = {
   estadisticas: EstadisticasEjecucionAgente;
   secuencia: number;
   revisionApi?: ReviewState;
+  chatRequestId?: string;
 };
 
-export function crearContextoAgente(
-  params: Omit<ContextoEjecucionAgente, "traza" | "estadisticas" | "secuencia">,
-): ContextoEjecucionAgente {
+type EstadoEjecucion = Pick<ContextoEjecucionAgente, "traza" | "estadisticas" | "secuencia">;
+export type ContextoHerramientas = Omit<ContextoEjecucionAgente, "modelo"> & { modelo?: ModeloLenguaje };
+
+export function crearContextoAgente<T extends Omit<ContextoHerramientas, keyof EstadoEjecucion>>(
+  params: T,
+): T & EstadoEjecucion {
   return {
     ...params,
     traza: [],
@@ -141,7 +145,7 @@ export type EntradaTrazaTool = {
  * Usa exclusivamente categorías válidas de `auditLogResponseSchema`.
  */
 export async function registrarTrazaTool(
-  ctx: ContextoEjecucionAgente,
+  ctx: ContextoHerramientas,
   entrada: EntradaTrazaTool,
 ): Promise<boolean> {
   ctx.secuencia += 1;

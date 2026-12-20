@@ -69,6 +69,15 @@ El sistema SHALL persistir cada intento de contacto autorizado antes de llamar a
 - **WHEN** un actor autorizado pregunta «¿Ya se contactó a Rosa por la OC-1043?» o el agente va a decidir si corresponde un contacto relacionado
 - **THEN** el agente usa el historial de su obra para distinguir intentos anteriores, bloqueos y envíos aceptados por el canal. Consultar el historial no envía mensajes y no revela datos de contacto ni registros de otra obra.
 
+### Requirement: Seguimiento explícito al proveedor
+
+Un pedido humano explícito de seguimiento SHALL poder generar otro intento idempotente por mensaje de chat, sin alterar la deduplicación de las consultas automáticas por obra, línea y revisión.
+
+#### Scenario: Seguimiento explícito y respuesta trazable
+
+- **WHEN** una persona autorizada pide expresamente volver a contactar al proveedor por una línea ya consultada, y luego pregunta quién pidió el contacto y si hubo respuesta
+- **THEN** el agente registra un nuevo intento ligado a ese mensaje y puede enviarlo una sola vez; el historial identifica al solicitante humano o el origen automático y distingue una respuesta vinculada de la ausencia de respuesta registrada. La pausa y la falta de saldo o proveedor siguen bloqueando el envío.
+
 ### Requirement: Comparación de planes de menor pérdida
 
 El sistema SHALL comparar el plan vigente con las opciones factibles del caso dentro de su ventana de anticipación. SHALL evaluar el trabajo recuperable, las horas-hombre ociosas, el atraso y el material por unidad. SHALL recomendar una opción que reduzca pérdidas en los criterios comparables o exponer la disyuntiva para que terreno decida, indicando los datos desconocidos y el alcance alcanzado por la búsqueda.
@@ -173,7 +182,7 @@ El sistema SHALL conservar el texto íntegro de cada respuesta de un proveedor v
 #### Scenario: Dos solicitantes posibles
 
 - **WHEN** una respuesta breve puede corresponder a consultas de dos solicitantes distintos
-- **THEN** el sistema conserva su texto, registra que falta identificar la consulta y mantiene pendiente la entrega. Cuando se aclara el vínculo, la muestra una sola vez a quien solicitó el contacto y tiene acceso a esa obra.
+- **THEN** el sistema conserva su texto, registra que falta identificar la consulta, pide al proveedor la OC o el material y mantiene pendiente la entrega. Cuando se aclara el vínculo, la muestra una sola vez a quien solicitó el contacto y tiene acceso a esa obra; no afirma que no existen consultas.
 
 #### Scenario: Dos consultas del mismo solicitante
 

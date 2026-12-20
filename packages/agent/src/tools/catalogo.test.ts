@@ -16,8 +16,9 @@ import { crearContextoAgente, type ContextoEjecucionAgente } from "./contexto.ts
 import { partidaEnFoco, partidaPendiente, siguienteInstante } from "./foco.ts";
 import { construirConversacion } from "../orquestador/conversacion.ts";
 import { leerHistorialContactos } from "../orquestador/historial-contactos.ts";
-import { consultarRevisionHttp, projectReviewSync, synchronizeWorksite } from "../orquestador/sincronizar.ts";
+import { consultarRevisionChat, consultarRevisionHttp, projectReviewSync, synchronizeWorksite } from "../orquestador/sincronizar.ts";
 import { decideProposal } from "../orquestador/proposal-decision.ts";
+import { seleccionarConsultaProveedor } from "../orquestador/respuesta-proveedor.ts";
 
 const dbDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../db");
 const admin = { actorId: "ACT-ADMIN", role: "admin" as const };
@@ -210,7 +211,7 @@ test("2.3: el modo historial responde por Rosa y la OC sin llamar al canal ni mo
   await ejecutar(tools.contactar_proveedores, { modo: "consultar", lineId: "OC-1043-L1" });
   assert.equal(envios, 1);
 
-  const history = await ejecutar<{ status: string; contacts: Array<{ orderId: string; recipientName: string; sendStatus: string; requestedAt: string; sentAt: string | null; phone?: string }> }>(
+  const history = await ejecutar<{ status: string; contacts: Array<{ orderId: string; recipientName: string; requesterSource: string; replyStatus: string; sendStatus: string; requestedAt: string; sentAt: string | null; phone?: string }> }>(
     tools.contactar_proveedores,
     { modo: "historial", recipientName: "Rosa", orderId: "OC-1043" },
   );
@@ -218,6 +219,8 @@ test("2.3: el modo historial responde por Rosa y la OC sin llamar al canal ni mo
   assert.equal(history.contacts.length, 1);
   assert.equal(history.contacts[0]?.orderId, "OC-1043");
   assert.equal(history.contacts[0]?.recipientName, "Rosa");
+  assert.equal(history.contacts[0]?.requesterSource, "chat");
+  assert.equal(history.contacts[0]?.replyStatus, "sin_respuesta");
   assert.equal(history.contacts[0]?.sendStatus, "enviado");
   assert.equal(history.contacts[0]?.sentAt, history.contacts[0]?.requestedAt);
   assert.equal(history.contacts[0]?.phone, undefined);
@@ -233,6 +236,30 @@ test("2.3: el modo historial responde por Rosa y la OC sin llamar al canal ni mo
   assert.equal(noAutorizado.status, "bloqueada_cargo");
   assert.deepEqual(noAutorizado.contacts, []);
   assert.equal(envios, 1);
+});
+
+test("seguimiento explícito: un nuevo mensaje contacta otra vez y conserva solicitante y respuesta", async (t) => {
+  const db = await obraTemporal(t);
+  let envios = 0;
+  const ctx = contexto(db, {
+    chatRequestId: "EVT-MSG-SEGUIMIENTO",
+    canal: { respuestasGuionadas: false, enviar: async () => ({ ok: true, messageId: `wamid.seguimiento.${++envios}` }) },
+  });
+  const { tools } = crearHerramientasAgente(ctx);
+  assert.equal((await ejecutar<{ status: string }>(tools.contactar_proveedores, { lineId: "OC-1043-L1" })).status, "enviada");
+  assert.equal((await ejecutar<{ status: string }>(tools.contactar_proveedores, { modo: "recontactar", lineId: "OC-1043-L1" })).status, "enviada");
+  assert.equal((await ejecutar<{ status: string }>(tools.contactar_proveedores, { modo: "recontactar", lineId: "OC-1043-L1" })).status, "duplicada");
+  assert.equal(envios, 2);
+  const contacts = await leerHistorialContactos(db, WORK_ID);
+  assert.equal(contacts.length, 2);
+  assert.equal(contacts[1]?.requesterActorId, carla.actorId);
+  const selected = await seleccionarConsultaProveedor(db, (await getCurrentWorksite(WORK_ID, db))!, "ACT-PROV", { texto: "Lo reviso" });
+  assert.equal(selected?.contactEventId, contacts[1]?.contactId);
+  await db.providerMessageRecord.create({ data: { messageId: "wamid.respuesta", providerActorId: "ACT-PROV", original: "Lo reviso", receivedAt: "2026-12-20T08:20:00-03:00", status: "procesada", workId: WORK_ID, lineId: "OC-1043-L1", contactEventId: contacts[1]!.contactId } });
+  const history = await ejecutar<{ contacts: Array<{ requesterName: string; replyStatus: string; lastReplyAt: string | null }> }>(tools.contactar_proveedores, { modo: "historial", orderId: "OC-1043" });
+  assert.equal(history.contacts[1]?.requesterName, "Carla");
+  assert.equal(history.contacts[1]?.replyStatus, "recibida");
+  assert.equal(history.contacts[1]?.lastReplyAt, "2026-12-20T08:20:00-03:00");
 });
 
 test("2.1: respuesta ambigua e instrucción ajena piden aclaración o se ignoran y registran (RN10)", async (t) => {
@@ -451,6 +478,12 @@ test("4.6: revisar_partidas usa transporte interno fijo y comparte la evaluació
   assert.notEqual(recovered.status, "sincronizacion_pendiente");
   assert.equal(calls, 3);
   assert.equal(ctx.revisionApi?.vigente?.revision, first.revision + 1);
+
+  const chat = await consultarRevisionChat(db, WORK_ID, async () => { throw new Error("Sin transporte interno"); });
+  assert.equal(chat.isCurrent, true);
+  assert.equal(chat.revision, first.revision + 1);
+  assert.ok(chat.evaluations.some(({ workItemId, restrictions }) => workItemId === "P-TAB" &&
+    restrictions.some(({ type }) => type === "sin_despacho_confirmado")));
 });
 
 test("4.4: el rechazo de terreno queda asociado al caso y no aplica la propuesta", async (t) => {

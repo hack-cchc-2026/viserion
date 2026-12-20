@@ -1,6 +1,6 @@
 # Tasks
 
-Prioridad funcional propuesta [R], pendiente de acuerdo con los dueños de slice. Los responsables se sugieren a partir del [plan del caso cero](../../../docs/PLAN-MVP-CASO-CERO.md).
+Prioridad funcional propuesta [R], pendiente de acuerdo con los dueños de slice. Los responsables se sugieren a partir del [plan del caso cero](../../../../docs/PLAN-MVP-CASO-CERO.md).
 
 ## 1. Consulta de órdenes de compra
 

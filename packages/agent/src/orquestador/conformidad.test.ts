@@ -91,15 +91,19 @@ test("confirmación de Luis crea el plan v2 con TB3 y TB4 en el frente aprobado 
   assert.notEqual((await estado(db)).reservas, antes.reservas, "se reservan los perfiles");
 });
 
-test("Luis declina con motivo: queda registrado y el plan sigue en la versión 1", async (t) => {
+test("Luis declina un frente: queda registrado y Carla recibe otra opción sin alterar el plan", async (t) => {
   const { db, proposalId } = await propuestaRevisada(t);
   await aprobar(db, proposalId);
-  const r = await decideProposal({ db, actor: luis, proposalId, input: { action: "declinar_cuadrilla", reason: "La cuadrilla está en otra obra el jueves." } });
+  const r = await decideProposal({ db, actor: luis, proposalId, input: { action: "declinar_cuadrilla", reason: "No podemos trabajar en el frente propuesto." } });
   assert.ok(r.ok, !r.ok ? r.error : "");
   assert.equal(r.proposal.status, "rechazada");
+  assert.ok(r.replacement);
+  assert.notEqual(r.replacement.proposalId, proposalId);
+  assert.equal(r.replacement.recommendedFrontId, "F-P6");
+  assert.equal(await db.internalNotice.count({ where: { kind: "solicitud_conformidad" } }), 1);
   assert.equal((await getCurrentWorksite(WORK_ID, db))!.planVersion, 1);
   const decision = await db.decisionEventRecord.findFirstOrThrow({ where: { action: "declinar_cuadrilla" } });
-  assert.equal(decision.reason, "La cuadrilla está en otra obra el jueves.");
+  assert.equal(decision.reason, "No podemos trabajar en el frente propuesto.");
   const caseRecord = await db.alternativeCaseRecord.findUniqueOrThrow({ where: { caseId: `CASO-${WORK_ID}-${decision.workItemId}` } });
   assert.match(caseRecord.blockersJson, /cuadrilla_declino/);
   const chat = (await construirConversacion({ db, workId: WORK_ID, viewerActorId: carla.actorId }))!;
@@ -110,6 +114,10 @@ test("Luis declina con motivo: queda registrado y el plan sigue en la versión 1
     assert.equal(request.ownerActorId, luis.actorId);
   }
   assert.ok(chat.entries.some((entry) => entry.kind === "message" && entry.text.includes("Luis no puede tomar la propuesta")));
+  assert.ok(chat.entries.some((entry) => entry.kind === "proposal" && entry.proposal.proposalId === r.replacement?.proposalId));
+  const repeat = await decideProposal({ db, actor: luis, proposalId, input: { action: "declinar_cuadrilla", reason: "No podemos tomarlo." } });
+  assert.equal(repeat.ok, false);
+  assert.equal(await db.alternativeProposalRecord.count(), 2);
 });
 
 test("otro cargo intenta confirmar: Carla, Ana o Diego reciben 403 y el plan no cambia", async (t) => {

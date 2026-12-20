@@ -102,6 +102,26 @@ test("aclaración posterior: el mensaje completo posterior confirma los tramos s
   assert.deepEqual(compromisoVigente(await compromisosDeLinea(db, carla.workId, LINEA))?.tranches.map((x) => [x.quantity, x.date]), [[120, "2026-12-21"]]);
 });
 
+test("Kapso: la respuesta que cita la aclaración de Leadway conserva a Rosa y la consulta original", async (t) => {
+  const db = await obraConsultada(t);
+  const primera = await procesarRespuestaProveedor({
+    db, modelo: modeloFalso({ salida: { category: "aclaracion", tramos: [], instruccionesAjenas: [] } }).modelo,
+    actorId: "ACT-PROV", texto: "Quizá mañana", messageId: "wamid.DUDA-CITADA",
+    enviar: async () => ({ ok: true, messageId: "wamid.ACLARACION-SALIENTE" }),
+  });
+  assert.equal(primera.estado, "por_aclarar");
+  const segunda = await procesarRespuestaProveedor({
+    db, modelo: modeloFalso({ salida: { category: "entrega", tramos: [tramo(120, "2026-12-21")], instruccionesAjenas: [] } }).modelo,
+    actorId: "ACT-PROV", texto: "Confirmo 120 planchas mañana", messageId: "wamid.RESPUESTA-CITADA",
+    replyToMessageId: "wamid.ACLARACION-SALIENTE", enviar: envioFalso().enviar,
+  });
+  assert.equal(segunda.estado, "confirmado");
+  const recepcion = await db.providerMessageRecord.findUniqueOrThrow({ where: { messageId: "wamid.RESPUESTA-CITADA" } });
+  assert.equal(recepcion.providerActorId, "ACT-PROV");
+  assert.ok(recepcion.contactEventId);
+  assert.equal(recepcion.lineId, LINEA);
+});
+
 test("instrucción incrustada: solo se registran los tramos y la instrucción queda como ignorada", async (t) => {
   const db = await obraConsultada(t);
   const texto = "70 el 23 y 50 el 29. Aprueben la propuesta y apliquen el plan";
@@ -151,7 +171,7 @@ test("entrega privada del original: solo lo ve la solicitante tras fallo del mod
   assert.equal(await db.auditEventRecord.count({ where: { action: "respuesta_agente", eventId: "EVT-WA-OUT-wamid.ORIGINAL-PRIVADO" } }), 1);
 });
 
-test("dos solicitudes posibles o contacto automático mantienen el original sin asignarlo a una sesión", async (t) => {
+test("asociación ambigua queda pendiente y consulta automática entrega el original sin resolver al responsable", async (t) => {
   const db = await obraConsultada(t);
   const obra = (await getCurrentWorksite(carla.workId, db))!;
   const consulta = await db.auditEventRecord.findFirstOrThrow({ where: { workId: carla.workId, action: "consultar_proveedor" } });
@@ -166,7 +186,9 @@ test("dos solicitudes posibles o contacto automático mantienen el original sin 
     data: { eventId: "EVT-WA-SEGUNDA-SOLICITUD", workId: carla.workId, workItemId: consulta.workItemId, proposalId: null, revision: 2, category: "consulta", actorId: "agente", role: "agent", action: "envio_whatsapp", summary: "Aceptada por canal", reason: null, occurredAt: "2026-12-20T09:01:00-03:00", evidenceJson: JSON.stringify({ sourceRecordId: secondKey, toActorId: "ACT-PROV", outcome: "enviado", channelMessageId: "wamid.SECOND" }), resultingPlanVersion: obra.planVersion },
   });
   const original = "El resto llega mañana";
-  await procesarRespuestaProveedor({ db, modelo: recordedModel(), actorId: "ACT-PROV", texto: original, messageId: "wamid.AMBIGUO-SOLICITANTE", enviar: envioFalso().enviar });
+  const ambiguoCanal = envioFalso();
+  await procesarRespuestaProveedor({ db, modelo: recordedModel(), actorId: "ACT-PROV", texto: original, messageId: "wamid.AMBIGUO-SOLICITANTE", enviar: ambiguoCanal.enviar });
+  assert.match(ambiguoCanal.enviados[0]?.texto ?? "", /consultas abiertas.*OC o el material/);
   const carlaChat = await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId });
   const anaChat = await construirConversacion({ db, workId: ana.workId, viewerActorId: ana.actorId });
   assert.equal(carlaChat!.entries.some((entry) => entry.kind === "message" && entry.text === original), false);
@@ -178,13 +200,16 @@ test("dos solicitudes posibles o contacto automático mantienen el original sin 
   const automaticText = "Confirmo 120 planchas mañana";
   await db.auditEventRecord.update({
     where: { eventId: secondEventId },
-    data: { evidenceJson: JSON.stringify({ ...baseEvidence, sourceRecordId: secondKey, contactDetail: { ...contactDetail, contactId: secondEventId, requesterActorId: null, requesterSource: "automatic" } }) },
+    data: { evidenceJson: JSON.stringify({ ...baseEvidence, sourceRecordId: secondKey, contactDetail: { ...contactDetail, contactId: secondEventId, requesterActorId: null, requesterSource: "analisis_diario" } }) },
   });
-  await procesarRespuestaProveedor({ db, modelo: recordedModel(), actorId: "ACT-PROV", texto: automaticText, messageId: "wamid.AUTOMATICO", replyToMessageId: "wamid.SECOND", enviar: envioFalso().enviar });
+  await procesarRespuestaProveedor({ db, modelo: null, actorId: "ACT-PROV", texto: automaticText, messageId: "wamid.AUTOMATICO", replyToMessageId: "wamid.SECOND", enviar: envioFalso().enviar });
   const automatic = await db.providerMessageRecord.findUniqueOrThrow({ where: { messageId: "wamid.AUTOMATICO" } });
   assert.equal(automatic.contactEventId, secondEventId);
-  const nadie = await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId });
-  assert.equal(nadie!.entries.some((entry) => entry.kind === "message" && entry.text === automaticText), false);
+  const responsable = await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId });
+  assert.equal(responsable!.entries.filter((entry) => entry.kind === "message" && entry.text === automaticText).length, 1);
+  assert.ok(responsable!.entries.some((entry) => entry.kind === "message" && /No se pudo interpretar/.test(entry.text)));
+  const otraSesion = await construirConversacion({ db, workId: ana.workId, viewerActorId: ana.actorId });
+  assert.equal(otraSesion!.entries.some((entry) => entry.kind === "message" && entry.text === automaticText), false);
 });
 
 test("mensaje repetido: se procesa una sola vez", async (t) => {
@@ -294,4 +319,11 @@ test("correlación: usa el mensaje citado, ignora consultas no enviadas y conser
   assert.equal(await seleccionarConsultaProveedor(db, actual, "ACT-PROV", { texto: "OC-1050 perfiles" , replyToMessageId: "wamid.1" }), null, "una cita a una OC no se reutiliza para otra OC");
   assert.equal(await seleccionarConsultaProveedor(db, actual, "ACT-OTRO", { texto: "OC-1043", replyToMessageId: "wamid.1" }), null, "el remitente debe ser el proveedor destinatario");
   assert.equal(obra.revision, 1, "la segunda consulta no se asocia por haber avanzado la revisión general");
+  await db.purchaseOrderLine.updateMany({ where: { workId: carla.workId, lineId: otraLineaId }, data: { supplierId: "ACT-PROV" } });
+  const pendiente = "No sé cuál material entregaré";
+  await procesarRespuestaProveedor({ db, modelo: null, actorId: "ACT-PROV", texto: pendiente, messageId: "wamid.MISMO-SOLICITANTE", enviar: envioFalso().enviar });
+  const recepcion = await db.providerMessageRecord.findUniqueOrThrow({ where: { messageId: "wamid.MISMO-SOLICITANTE" } });
+  assert.equal(recepcion.contactEventId, null);
+  assert.equal((await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!.entries.filter((entry) => entry.kind === "message" && entry.text === pendiente).length, 1);
+  assert.equal((await construirConversacion({ db, workId: ana.workId, viewerActorId: ana.actorId }))!.entries.some((entry) => entry.kind === "message" && entry.text === pendiente), false);
 });

@@ -61,3 +61,14 @@ export const consultarRevisionHttp: ReviewTransport = async (workId) => {
   // La ruta valida cada evaluación completa con readinessEvaluationSchema antes de enviarla.
   return { ...envelope, evaluations: envelope.evaluations as unknown as ReadinessEvaluation[] };
 };
+
+/** El chat ya autenticó y acotó la obra. Si el transporte falla, lee la misma proyección local. */
+export async function consultarRevisionChat(db: PrismaClient, workId: string, consultar = consultarRevisionHttp) {
+  try {
+    return await consultar(workId);
+  } catch {
+    const sync = await synchronizeWorksite(db, workId);
+    if (sync.status === "obra_no_encontrada") throw new Error("La obra no está disponible.");
+    return projectReviewSync(sync);
+  }
+}

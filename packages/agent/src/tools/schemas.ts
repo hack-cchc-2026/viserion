@@ -5,7 +5,7 @@ import { z } from "zod";
 
 export const contactarProveedoresSchema = z
   .object({
-    modo: z.enum(["consultar", "historial"]).optional().describe("Usa historial para responder por contactos previos sin contactar al canal."),
+    modo: z.enum(["consultar", "historial", "recontactar"]).optional().describe("Usa historial para leer contactos; recontactar solo ante una petición explícita de insistir o volver a contactar en el chat."),
     lineId: z.string().trim().min(1).optional().describe("Identificador de la línea de orden de compra, por ejemplo OC-1043-L1."),
     orderId: z.string().trim().min(1).optional().describe("OC relacionada para buscar en historial, por ejemplo OC-1043."),
     recipientName: z.string().trim().min(1).optional().describe("Nombre de la persona proveedora mencionada en la conversación, por ejemplo Rosa."),
