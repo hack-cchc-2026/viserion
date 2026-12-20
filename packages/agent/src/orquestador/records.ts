@@ -23,11 +23,6 @@ export const toDecision = (row: DecisionEventRecord): DecisionRecord => ({
   resultingPlanVersion: row.resultingPlanVersion,
 });
 
-export const toDecisionRow = ({ contractVersion: _contractVersion, evidence, ...fields }: DecisionRecord) => ({
-  ...fields,
-  evidenceJson: JSON.stringify(evidence),
-});
-
 const closingReason = (proposalId: string, decisions: DecisionRecord[]): string[] => {
   const closing = decisions.filter((decision) => decision.proposalId === proposalId && CLOSING_REASON_PREFIX[decision.action]).at(-1);
   return closing ? [`${CLOSING_REASON_PREFIX[closing.action]}: ${closing.reason}`] : [];
@@ -50,19 +45,6 @@ export const toProposal = (row: AlternativeProposalRecord, decisions: DecisionRe
     evidence: JSON.parse(row.evidenceJson),
   };
 };
-
-export const toProposalRow = (proposal: AlternativeProposal) => ({
-  proposalId: proposal.proposalId,
-  workId: proposal.workId,
-  revision: proposal.revision,
-  workItemId: proposal.workItemId,
-  affectedAssignmentsJson: JSON.stringify(proposal.affectedAssignments),
-  recommendedFrontId: proposal.recommendedFrontId,
-  alternativesJson: JSON.stringify(proposal.alternatives),
-  status: proposal.status,
-  reasonsJson: JSON.stringify(proposal.reasons),
-  evidenceJson: JSON.stringify(proposal.evidence),
-});
 
 export const toAuditEvent = (row: AuditEventRecord): AuditEvent => ({
   eventId: row.eventId,

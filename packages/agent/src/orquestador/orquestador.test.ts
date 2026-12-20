@@ -12,7 +12,13 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { createPrismaClient, type PrismaClient } from "@reagenda/db";
 import type { ReadinessEvaluation, WorksiteSnapshot } from "@reagenda/db/contracts";
 import { getCurrentWorksite, loadWorksite, resetWorksite } from "@reagenda/db/s0";
+import { persistProposalReview } from "@reagenda/db/s4";
+import { reviewProposal } from "@reagenda/engine/proposal-review";
+import { compromisosDeLinea } from "../persistencia.ts";
+import { compromisoVigente } from "../vigencia.ts";
 import { construirConversacion } from "./conversacion.ts";
+import { evaluarLinea } from "./evaluacion.ts";
+import { sumarMinutos } from "./reloj.ts";
 import { revisarObra } from "./revisar.ts";
 import obraCargada from "../../../db/src/contracts/mocks/caso-cero-ptab/01-obra-cargada.json" with { type: "json" };
 import faltanteEsperado from "../../../db/src/contracts/mocks/caso-cero-ptab/02-faltante-por-bloque.json" with { type: "json" };
@@ -192,4 +198,72 @@ test("responsable incierto: pregunta adentro a terreno, sin contactar al proveed
   assert.match(pregunta.text, /^Carla, para la OC-1043 .* no sabemos a quién consultar el despacho\. La línea no tiene proveedor identificado\. ¿Quién es el responsable\?$/);
   // Revisar de nuevo no repite la pregunta interna (RN9).
   assert.deepEqual(await revisarObra({ db, cliente, actor: carla }), { ok: true, consultas: 0, compromisos: 0, propuestas: 0 });
+});
+
+// Decisión de terreno con las mismas piezas que el servicio de S4 de app-web: motor puro y
+// persistencia de S0, con la hora simulada un minuto después de la propuesta que se decide.
+async function decidir(db: PrismaClient, proposalId: string, comando: { action: "corregir"; frontId: string; reason: string } | { action: "aprobar"; reason: string }) {
+  const obra = (await getCurrentWorksite(carla.workId, db))!;
+  const fila = await db.alternativeProposalRecord.findUniqueOrThrow({ where: { proposalId } });
+  const propuesta = {
+    contractVersion: "1.1" as const,
+    proposalId: fila.proposalId,
+    workId: fila.workId,
+    revision: fila.revision,
+    workItemId: fila.workItemId,
+    affectedAssignments: JSON.parse(fila.affectedAssignmentsJson),
+    recommendedFrontId: fila.recommendedFrontId,
+    alternatives: JSON.parse(fila.alternativesJson),
+    status: fila.status as "propuesta",
+    reasons: JSON.parse(fila.reasonsJson),
+    evidence: JSON.parse(fila.evidenceJson),
+  };
+  const vigente = compromisoVigente(await compromisosDeLinea(db, obra.workId, "OC-1043-L1"));
+  const evaluacion = evaluarLinea(obra, "OC-1043-L1", vigente, { revision: obra.revision, evaluatedAt: obra.simulatedNow })!;
+  const ultimo = Date.parse(propuesta.evidence.observedAt) > Date.parse(obra.simulatedNow) ? propuesta.evidence.observedAt : obra.simulatedNow;
+  const r = reviewProposal(obra, evaluacion, propuesta, { actorId: carla.actorId, workId: obra.workId }, {
+    ...comando,
+    eventId: `EVT-DEC-${comando.action.toUpperCase()}`,
+    occurredAt: sumarMinutos(ultimo, 1),
+  });
+  if (!r.ok) throw new Error(r.reason);
+  assert.equal(
+    await persistProposalReview(db, {
+      snapshot: r.snapshot,
+      proposal: r.proposal,
+      decision: r.decision,
+      replacement: r.replacement,
+      correctedFrontId: comando.action === "corregir" ? comando.frontId : undefined,
+    }),
+    "guardada",
+  );
+  return r;
+}
+
+test("decisiones en el chat: corrección del piso 4, propuesta del piso 6 y aprobación con pedido de conformidad a Luis", async (t) => {
+  const { db, abrir } = await obraTemporal(t);
+  await revisarObra({ db, cliente: modelo().cliente, actor: carla });
+  const correccion = await decidir(db, "PROP-P-TAB-R2", { action: "corregir", frontId: "F-P4", reason: "El piso 4 está bloqueado por eléctricos." });
+  assert.equal(correccion.replacement?.recommendedFrontId, "F-P6");
+  await decidir(db, correccion.replacement!.proposalId, { action: "aprobar", reason: "El piso 6 está liberado." });
+
+  const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
+  assert.deepEqual(chat.entries.slice(4).map(resumen), [
+    "08:16 proposal",
+    "08:17 message:ACT-TERRENO",
+    "08:17 proposal",
+    "08:18 message:ACT-TERRENO",
+    "08:18 message:agent",
+  ]);
+  const [primera, motivo, reemplazo, aprobacion, pedido] = chat.entries.slice(4);
+  assert.ok(primera.kind === "proposal" && primera.proposal.status === "invalidada");
+  assert.equal(motivo.kind === "message" && motivo.text, "El piso 4 está bloqueado por eléctricos.");
+  assert.ok(reemplazo.kind === "proposal" && reemplazo.proposal.recommendedFrontId === "F-P6" && reemplazo.proposal.status === "espera_conformidad");
+  assert.equal(reemplazo.text, "Entendido, descarto el piso 4. Revisé de nuevo los frentes y te propongo otro:");
+  assert.equal(aprobacion.kind === "message" && aprobacion.text, "El piso 6 está liberado.");
+  assert.equal(pedido.kind === "message" && pedido.text, "Listo. Le pedí conformidad a Luis, subcontratista de la cuadrilla. El plan no cambia hasta que confirme.");
+  assert.equal(chat.planVersion, 1, "el plan no cambia hasta la conformidad");
+
+  // Reconstrucción: con otra conexión se distinguen la respuesta, la cuenta, las propuestas y la autorización.
+  assert.deepEqual(await construirConversacion({ db: abrir(), workId: carla.workId, viewerActorId: carla.actorId }), chat);
 });

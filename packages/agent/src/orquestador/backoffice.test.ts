@@ -189,7 +189,7 @@ test("corrección: Carla descarta el piso 4, la propuesta se invalida y nace otr
   assert.deepEqual(tail.map((entry) => entry.kind), ["message", "proposal"]);
   assert.ok(tail[0].kind === "message" && tail[0].authorId === "ACT-TERRENO" && tail[0].text === reason);
   assert.ok(tail[1].kind === "proposal" && tail[1].proposal.proposalId === result.replacement?.proposalId);
-  assert.match(tail[1].kind === "proposal" ? (tail[1].text ?? "") : "", /^Con la corrección de terreno/);
+  assert.match(tail[1].kind === "proposal" ? (tail[1].text ?? "") : "", /^Entendido, descarto el piso 4/);
 
   const log = await auditLog(db);
   assert.deepEqual(log.events.slice(-2).map((event) => [event.category, event.action, event.actorId]), [
