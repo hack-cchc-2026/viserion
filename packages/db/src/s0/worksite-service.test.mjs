@@ -102,6 +102,9 @@ test("Plan 1.3 positivo: carga CSV sintético de P-TAB como versión 1 y reconst
     assert.ok(persisted);
     assert.equal(persisted.planVersion, 1);
     assert.equal(persisted.simulatedNow, "2026-12-20T08:00:00-03:00");
+    for (const orderId of ["OC-1044", "OC-1051"]) {
+      assert.equal(persisted.purchaseOrderLines.find((line) => line.orderId === orderId)?.issuedAt, null);
+    }
     assert.ok(persisted.plan.every(({ date }) => date > persisted.simulatedNow.slice(0, 10)));
     assert.deepEqual(persisted.plan.map((a) => a.assignmentId).sort(), [
       "CER-FRAGUE-1", "CER1", "MOL0", "MOL1", "PIN1", "TB-TORN-1", "TB1", "TB2", "TB3", "TB4",

@@ -173,9 +173,14 @@ test("recepción verificada persiste el original antes de interpretar y sobreviv
   assert.equal(stored.status, "pendiente");
   assert.equal(stored.workId, null);
   assert.equal(stored.replyToMessageId, "wamid.OUT-1");
+  const retry = await llamar(db, cuerpo("56911112222", "wamid.ORIGINAL-1", original, "wamid.OUT-1")).respuesta;
+  assert.deepEqual([retry.status, retry.cuerpo.resultado], [200, "recibido"]);
+  assert.equal(retry.tarea instanceof Function, true);
+  await retry.tarea!();
   const duplicate = await llamar(db, cuerpo("56911112222", "wamid.ORIGINAL-1", original, "wamid.OUT-1")).respuesta;
-  assert.equal(duplicate.cuerpo.resultado, "duplicado");
-  assert.equal(duplicate.tarea, undefined);
+  assert.deepEqual([duplicate.cuerpo.resultado, duplicate.tarea], ["duplicado", undefined]);
+  const processed = await db.auditEventRecord.findUniqueOrThrow({ where: { eventId: "EVT-WA-IN-wamid.ORIGINAL-1" } });
+  assert.equal(processed.summary, original);
 });
 
 test("una recepción pendiente se puede reasignar y el reinicio de obra limpia la asociada al caso", async (t) => {
