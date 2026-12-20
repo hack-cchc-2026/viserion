@@ -305,3 +305,13 @@ test("una negativa con referencias inventadas o incompatibles queda en aclaraci�
   assert.equal(r.category, "aclaracion");
   assert.ok(codigos(r).includes("referencia_no_en_mensaje"));
 });
+
+test("el material de la consulta no exige cita literal: «planchas» con MAT-PLANCHA-YC se confirma", () => {
+  const r = validarCompromiso(mensaje("80 planchas el miércoles 23 y las 40 que faltan el martes 29"), contexto, {
+    ...modelo([tramo(80, "2026-12-23"), tramo(40, "2026-12-29")]),
+    fragments: ["80 planchas el miércoles 23", "las 40 que faltan el martes 29"],
+    references: { orderId: null, lineId: null, materialId: "MAT-PLANCHA-YC" },
+  });
+  assert.equal(r.compromiso.status, "confirmado", codigos(r).join(", "));
+  assert.equal(codigos(r).includes("referencia_no_en_mensaje"), false);
+});

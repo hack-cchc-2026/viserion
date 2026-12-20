@@ -62,6 +62,8 @@ export async function POST(request: NextRequest) {
     db: prisma,
     modelo,
     actor: { actorId, role, workId },
+    // present-site-manager-briefing 2.1: queda registrado como revisión pedida a mano.
+    origin: "manual",
   });
   if (!result.ok) return Response.json({ ok: false, error: result.error }, { status: result.status });
 

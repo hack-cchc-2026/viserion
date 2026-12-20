@@ -39,7 +39,8 @@ export async function procesarAnalisisPreventivoDiario({
   db,
   modelo,
   consultar = consultarRevisionHttp,
-  revisar = (workId, revisionApi) => revisarPreventivamente({ db, modelo, actor: actorServicioAnalisisDiario(workId), revisionApi }),
+  revisar = (workId, revisionApi) =>
+    revisarPreventivamente({ db, modelo, actor: actorServicioAnalisisDiario(workId), revisionApi, origin: "daily" }),
 }: {
   db: PrismaClient;
   modelo: ModeloLenguaje;

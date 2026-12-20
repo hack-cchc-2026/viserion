@@ -79,6 +79,8 @@ export type OpcionesEjecutorAgente = {
   turnoChat?: boolean;
   /** Limita el catálogo de esta corrida (por ejemplo, sin respuesta del proveedor no se evalúa ni propone). */
   herramientasPermitidas?: NombreHerramienta[];
+  /** present-site-manager-briefing 2.2: avisa cada herramienta usada, para mostrar el avance en vivo. */
+  alAvanzar?: (herramienta: NombreHerramienta) => void;
 };
 
 export type ResultadoEjecutorAgente =
@@ -176,6 +178,7 @@ async function prepararEjecucion({
   subcontractorConfirmation,
   canal,
   herramientasPermitidas,
+  alAvanzar,
   revisionApi,
   turnoChat,
 }: OpcionesEjecutorAgente): Promise<EjecucionPreparada> {
@@ -205,6 +208,7 @@ async function prepararEjecucion({
     modelId: modeloActivo,
     subcontractorConfirmation,
     canal,
+    alAvanzar,
     revisionApi: revisionApi ?? (turnoChat ? { consultar: consultarRevisionHttp } : undefined),
   });
 
