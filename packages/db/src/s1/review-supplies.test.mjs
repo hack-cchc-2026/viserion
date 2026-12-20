@@ -130,3 +130,32 @@ test("aviso de llegada de P-PIN ya validado no se vuelve a solicitar y no modifi
     await cleanup();
   }
 });
+
+test("un cambio de revisión sin cambio en la restricción no repite el aviso; un cambio de cantidad sí avisa", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    const loaded = await loadWorksite(loadCasoCeroFromCsvDir(), { actorId: "ACT-ADMIN", role: "admin" }, client);
+    assert.equal(loaded.ok, true);
+    assert.equal((await reviewSupplyRestrictions(CASO_CERO_WORK_ID, client)).notices, 2);
+
+    // Una decisión de terreno sube la revisión de la obra sin tocar compras ni recepciones.
+    await client.work.update({ where: { workId: CASO_CERO_WORK_ID }, data: { revision: { increment: 1 } } });
+    const again = await reviewSupplyRestrictions(CASO_CERO_WORK_ID, client);
+    assert.equal(again.notices, 0);
+    assert.equal(await client.internalNotice.count({ where: { kind: { in: ["sin_oc", "sin_aviso_recepcion"] } } }), 2);
+    assert.equal(await client.auditEventRecord.count({ where: { action: { in: ["avisar_sin_oc", "avisar_sin_aviso_recepcion"] } } }), 2);
+
+    // Cambia la cantidad planificada de P-CER: es otra restricción y se avisa de nuevo.
+    const block = await client.workAssignment.findFirst({ where: { workId: CASO_CERO_WORK_ID, workItemId: "P-CER" } });
+    assert.ok(block);
+    await client.workAssignment.update({
+      where: { workId_assignmentId: { workId: CASO_CERO_WORK_ID, assignmentId: block.assignmentId } },
+      data: { plannedQuantity: block.plannedQuantity + 10 },
+    });
+    const changed = await reviewSupplyRestrictions(CASO_CERO_WORK_ID, client);
+    assert.equal(changed.notices, 1);
+    assert.equal(await client.internalNotice.count({ where: { kind: "sin_oc" } }), 2);
+  } finally {
+    await cleanup();
+  }
+});

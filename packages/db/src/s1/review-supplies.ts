@@ -33,6 +33,21 @@ const deduplicatedNotice = async (notice: SupplyNotice, db: PrismaClient) => db.
   const noticeId = `AV-${notice.kind}-${notice.workId}-${notice.workItemId}-${notice.materialId}-R${notice.revision}`;
   const existing = await tx.internalNotice.findUnique({ where: { noticeId }, select: { noticeId: true } });
   if (existing) return "ya_registrado" as const;
+  // Revisión de Oscar para Nico (S2) y Seba: `Work.revision` también sube con decisiones y respuestas del
+  // proveedor, no solo con datos nuevos. Si la misma restricción ya se avisó en este ciclo (mismo tipo,
+  // partida, material y texto, con su cantidad y fecha límite), no se repite. El reinicio de la obra borra
+  // los avisos, y un cambio de cantidad o fecha cambia el texto y sí genera un aviso nuevo.
+  const sameRestriction = await tx.internalNotice.findFirst({
+    where: {
+      workId: notice.workId,
+      kind: notice.kind,
+      workItemId: notice.workItemId,
+      materialId: notice.materialId,
+      body: notice.body,
+    },
+    select: { noticeId: true },
+  });
+  if (sameRestriction) return "ya_registrado" as const;
   const record = await tx.internalNotice.upsert({
     where: { noticeId },
     create: {

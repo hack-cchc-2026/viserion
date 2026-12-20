@@ -18,7 +18,7 @@ import { respuestaGuionada } from "./guion.ts";
 import { canalProveedorDesdeEntorno, entregarConsulta, type CanalProveedor } from "../canales/proveedor.ts";
 import { sumarMinutos } from "./reloj.ts";
 import { ejecutarAgenteConHerramientas, type CorredorHerramientas } from "../tools/ejecutor.ts";
-import { esPrincipalAnalisisDiario, type ActorEjecucionAgente, type RegistroInvocacionTool } from "../tools/contexto.ts";
+import { esPrincipalAnalisisDiario, type ActorEjecucionAgente, type NombreHerramienta, type RegistroInvocacionTool } from "../tools/contexto.ts";
 
 export type ActorRevision = ActorEjecucionAgente & { workId: string };
 
@@ -232,6 +232,7 @@ export async function revisarObra({
   runner,
   respuestasGuionadas = false,
   enviar = canalProveedorDesdeEntorno().enviar,
+  alAvanzar,
 }: {
   db: PrismaClient;
   modelo: ModeloLenguaje;
@@ -241,6 +242,8 @@ export async function revisarObra({
   /** add-live-multiuser-chat 4b: el guion de Rosa solo se usa si se pide explícitamente. */
   respuestasGuionadas?: boolean;
   enviar?: CanalProveedor["enviar"];
+  /** present-site-manager-briefing 2.2: avisa cada herramienta usada durante la revisión. */
+  alAvanzar?: (herramienta: NombreHerramienta) => void;
 }): Promise<ResultadoRevision> {
   const canal: CanalProveedor = { respuestasGuionadas, enviar };
   if (!puedeRevisar(actor, usarHerramientas, runner)) return { ok: false, status: 403, error: "Tu cargo no puede revisar la obra." };
@@ -313,6 +316,7 @@ export async function revisarObra({
       canal,
       // Sin respuesta que leer, el agente solo avisa y consulta: no evalúa ni propone (spec supplier-messaging, «Sin guion»).
       herramientasPermitidas: pendientes.some((p) => p.guion) ? undefined : ["notificar_usuarios", "contactar_proveedores"],
+      alAvanzar,
     });
     if (!res.ok) return { ok: false, status: res.status, error: res.error };
 

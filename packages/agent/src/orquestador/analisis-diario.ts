@@ -8,7 +8,7 @@ import { revisarPreventivamente } from "./revision-preventiva.ts";
 export async function procesarAnalisisPreventivoDiario({
   db,
   modelo,
-  revisar = (workId) => revisarPreventivamente({ db, modelo, actor: actorServicioAnalisisDiario(workId) }),
+  revisar = (workId) => revisarPreventivamente({ db, modelo, actor: actorServicioAnalisisDiario(workId), origin: "daily" }),
 }: {
   db: PrismaClient;
   modelo: ModeloLenguaje;

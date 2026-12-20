@@ -73,6 +73,8 @@ export type OpcionesEjecutorAgente = {
   canal?: CanalProveedor;
   /** Limita el catálogo de esta corrida (por ejemplo, sin respuesta del proveedor no se evalúa ni propone). */
   herramientasPermitidas?: NombreHerramienta[];
+  /** present-site-manager-briefing 2.2: avisa cada herramienta usada, para mostrar el avance en vivo. */
+  alAvanzar?: (herramienta: NombreHerramienta) => void;
 };
 
 export type ResultadoEjecutorAgente =
@@ -170,6 +172,7 @@ async function prepararEjecucion({
   subcontractorConfirmation,
   canal,
   herramientasPermitidas,
+  alAvanzar,
 }: OpcionesEjecutorAgente): Promise<EjecucionPreparada> {
   const modeloActivo = modelId ?? modeloConfigurado();
   const fallo = (status: 403 | 404 | 409, error: string, traza: RegistroInvocacionTool[] = []): EjecucionPreparada => ({
@@ -197,6 +200,7 @@ async function prepararEjecucion({
     modelId: modeloActivo,
     subcontractorConfirmation,
     canal,
+    alAvanzar,
   });
 
   if (obra.control.agentPaused) {

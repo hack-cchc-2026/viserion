@@ -96,6 +96,11 @@ export type ContextoEjecucionAgente = {
   subcontractorConfirmation?: ConformidadSubcontratistaVerificada;
   /** add-live-multiuser-chat: canal externo del proveedor. Sin él, la consulta se registra sin entregarse. */
   canal?: CanalProveedor;
+  /**
+   * present-site-manager-briefing 2.2: aviso de avance para mostrar en vivo qué herramienta se usa.
+   * Revisión de Oscar para Nico: solo se llama con invocaciones reales no bloqueadas; no cambia la traza.
+   */
+  alAvanzar?: (herramienta: NombreHerramienta) => void;
   traza: RegistroInvocacionTool[];
   estadisticas: EstadisticasEjecucionAgente;
   secuencia: number;
@@ -145,6 +150,7 @@ export async function registrarTrazaTool(
     `R${entrada.obra.revision}-P${entrada.obra.planVersion}-${entrada.outcome}-${ctx.secuencia}`;
   const eventId = `EVT-TOOL-${entrada.tool.toUpperCase()}-${entrada.obra.workId}-${clave}`;
   const blocked = entrada.blocked ?? false;
+  if (!blocked) ctx.alAvanzar?.(entrada.tool);
 
   ctx.traza.push({
     tool: entrada.tool,
