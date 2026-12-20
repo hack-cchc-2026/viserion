@@ -21,5 +21,5 @@ El caso cero ya define una bandeja de terreno y controles de administración, pe
 
 ## Impact
 
-- `packages/app-web` y `bandeja` consumen el acceso definido en [add-demo-role-login](../add-demo-role-login/proposal.md) y los servicios de S0, S1, S4 y S5.
-- El recorrido de entrada del [plan de cuatro horas](../../../docs/PLAN-MVP-CASO-CERO.md) pasa por el formulario de acceso y la selección de obra. El rol viene de la sesión.
+- `packages/app-web` y `bandeja` consumen el acceso definido en [add-demo-role-login](../2026-12-19-add-demo-role-login/proposal.md) y los servicios de S0, S1, S4 y S5.
+- El recorrido de entrada del [plan de cuatro horas](../../../../docs/PLAN-MVP-CASO-CERO.md) pasa por el formulario de acceso y la selección de obra. El rol viene de la sesión.
