@@ -82,3 +82,26 @@ export async function revokeDemoSession(sessionId: string | undefined, db = pris
     data: { revokedAt: new Date() },
   });
 }
+
+export type QuickLoginAccount = {
+  role: WebRole;
+  email: string;
+  password: string;
+  personaName: string;
+  roleLabel: string;
+  organization: string;
+};
+
+export async function listQuickLoginAccounts(db = prisma): Promise<QuickLoginAccount[]> {
+  const accounts = await db.demoAccount.findMany({
+    where: { loginEnabled: true, role: { in: [...WEB_ROLES] } },
+    select: { email: true, password: true, personaName: true, roleLabel: true, organization: true, role: true },
+  });
+  return accounts
+    .sort(
+      (a, b) =>
+        WEB_ROLES.indexOf(a.role as WebRole) - WEB_ROLES.indexOf(b.role as WebRole) ||
+        a.personaName.localeCompare(b.personaName, "es"),
+    )
+    .map((account) => ({ ...account, role: account.role as WebRole }));
+}

@@ -1,10 +1,12 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { ClipboardList, RefreshCw } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { ChatPanel } from "./ChatPanel";
 import { InboxPanel } from "./InboxPanel";
+import { HeaderLink } from "@/components/access/HeaderLink";
 import { SessionHeader } from "@/components/access/SessionHeader";
+import { ADMIN_PATH } from "@/lib/auth/paths";
 import { Notice } from "@/components/status/Notice";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -86,10 +88,14 @@ function ChatLayout({ conversation }: { conversation: Conversation }) {
           personName={viewer.personaName}
           roleLabel={viewer.roleLabel}
           workName={conversation.workName}
+          compactBrand={viewer.role === "admin"}
           actions={
             <>
               {(viewer.role === "admin" || viewer.role === "site_manager") && (
                 <ReviewButton review={review} paused={conversation.agentPaused} />
+              )}
+              {viewer.role === "admin" && (
+                <HeaderLink href={ADMIN_PATH} label="Abrir historial y controles" icon={ClipboardList} />
               )}
               <SignOutButton />
             </>

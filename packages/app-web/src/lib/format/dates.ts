@@ -44,3 +44,9 @@ export function timeOf(instant: string) {
 export function dayAndTime(instant: string) {
   return `${longDay(localDateOf(instant))}, ${timeOf(instant)}`;
 }
+
+const shortDateFormat = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+export function shortDate(isoDate: string) {
+  return shortDateFormat.format(new Date(`${isoDate}T00:00:00Z`));
+}

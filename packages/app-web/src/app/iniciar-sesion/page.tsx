@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CASO_CERO_WORK_NAME } from "@reagenda/db/s0";
 import { WORKSITES_PATH } from "@/lib/auth/paths";
+import { readQuickLoginAccounts } from "@/lib/auth/demo-login";
 import { readSession } from "@/lib/auth/session";
 import { LoginForm } from "./_components/LoginForm";
 
@@ -43,11 +44,11 @@ export default function LoginPage({
             <LoginFormWithSessionState searchParams={searchParams} />
           </Suspense>
           <p className="mt-6 hidden text-xs leading-5 text-texto/75 lg:block">
-            Cuentas de demostración. Con acceso web: administración y terreno.
+            Cuentas de demostración con datos sintéticos.
           </p>
         </section>
         <p className="mt-auto pt-6 text-xs leading-5 text-texto/75 lg:hidden">
-          Cuentas de demostración. Con acceso web: administración y terreno.
+          Cuentas de demostración con datos sintéticos.
         </p>
       </main>
     </div>
@@ -59,10 +60,14 @@ async function LoginFormWithSessionState({
 }: {
   searchParams: Promise<{ sesion?: string | string[] }>;
 }) {
-  const [{ sessionId, account }, params] = await Promise.all([readSession(), searchParams]);
+  const [{ sessionId, account }, params, quickLogins] = await Promise.all([
+    readSession(),
+    searchParams,
+    readQuickLoginAccounts(),
+  ]);
   if (account) redirect(WORKSITES_PATH);
 
-  return <LoginForm sessionEnded={Boolean(sessionId) || params.sesion === "terminada"} />;
+  return <LoginForm sessionEnded={Boolean(sessionId) || params.sesion === "terminada"} quickLogins={quickLogins} />;
 }
 
 function LoginFormFallback() {
