@@ -50,6 +50,8 @@ Notas para quien implemente:
 
   **Aceptación:** un mensaje de prueba enviado desde la aplicación llega al teléfono, y una respuesta llega al *webhook*. Anotar en este archivo el resultado y la fecha, sin claves ni números.
 
+  **Avance (2026-12-20):** cuenta de Kapso con Sandbox de WhatsApp conectado al celular de Oscar; `KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID` y `KAPSO_PROVEEDOR_ACT_PROV` en `.env`; envío real aceptado por Kapso con `probar:kapso`. Falta: confirmar la recepción en el teléfono, el túnel o despliegue (con autorización), registrar el *webhook*, `KAPSO_WEBHOOK_SECRET` y la regla de 24 h.
+
 ## 2. Respuesta del proveedor por WhatsApp
 
 - [ ] 2.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 1.2.** Procesar la respuesta.
@@ -93,12 +95,12 @@ Notas para quien implemente:
 - [ ] 3.2 **P0 · Responsable sugerido: Nico · Prerrequisitos: 3.1.** Destinatario correcto y solicitud automática.
   - En `notificar_usuarios` ([catalogo.ts](../../../packages/agent/src/tools/catalogo.ts)), usar `findAffectedCrew(...).ownerActorId` como destinatario de `solicitud_conformidad`.
   - Al aprobar desde la ruta, emitir la solicitud si no existe, de forma idempotente.
-  - Retirar `subcontractorConfirmation` y el modo `confirm` de `confirmar_propuesta`, y ajustar sus pruebas.
+  - No modificar `confirmar_propuesta` ni `subcontractorConfirmation` (spec vigente `agent-tools`).
 
   **Aceptación:**
   - una prueba verifica que, tras aprobar, existe un único `InternalNotice` `solicitud_conformidad` para `ACT-SUB-TB` y ninguno para otro subcontratista;
   - las pruebas de `tools/` siguen en verde;
-  - se actualiza la decisión 2 de [add-bounded-agent-tools/design.md](../add-bounded-agent-tools/design.md) con un enlace a este cambio.
+  - el escenario «Doble conformidad verificada» de [agent-tools](../../specs/agent-tools/spec.md) sigue cubierto por sus pruebas.
 - [ ] 3.3 **P0 · Responsable sugerido: Mike · Prerrequisitos: 3.2.** Tarjeta de conformidad en `/chat`.
   - En [conversation.schemas.ts](../../../packages/app-web/src/lib/contracts/conversation.schemas.ts), agregar la entrada `conformity_request` (campos de design.md, decisión 6) y producirla en `construirConversacion` para el chat interno, con `canAct` verdadero solo para el dueño de la cuadrilla.
   - Dibujar la tarjeta en `/chat`: «Confirmar cuadrilla» con motivo opcional y «No puedo» con motivo obligatorio, que llaman a `POST /api/proposals/[proposalId]/decision`.

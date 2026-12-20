@@ -1,6 +1,6 @@
 ## Context
 
-Ver [proposal.md](proposal.md) (Why y Evidencia). Estado actual relevante para implementar, verificado en `main` el 2026-12-20 (commit `e1b7538`, después de archivar `monitor-partida-readiness`):
+Ver [proposal.md](proposal.md) (Why y Evidencia). Estado actual relevante para implementar, verificado en `main` el 2026-12-20, después de archivar `monitor-partida-readiness` y `add-bounded-agent-tools`:
 
 - **Sesiones:** `canSignIn` en [demo-sessions.ts](../../../packages/db/src/s0/demo-sessions.ts) admite `WEB_ROLES = ["admin", "site_manager", "warehouse", "procurement", "subcontractor"]`. Las semillas de [demo-accounts.ts](../../../packages/db/src/s0/demo-accounts.ts) incluyen a Rosa (`ACT-PROV`) con `loginEnabled: false`, y así se mantiene en este cambio, y a Luis (`ACT-SUB-TB`) y Diego (`ACT-SUB-PIN`) habilitados. La semilla ya actualiza `loginEnabled` en bases existentes. `DemoAccount.role` dejó de ser único en [schema.prisma](../../../packages/db/prisma/schema.prisma).
 - **Rutas por cargo:** `HOME_BY_ROLE` en [paths.ts](../../../packages/app-web/src/lib/auth/paths.ts) envía a `/chat` a todos los cargos internos y subcontratistas, y a `/admin` a administración. `resolveChatActor` en [api-guards.ts](../../../packages/app-web/src/lib/auth/api-guards.ts) admite esos mismos roles (`CHAT_ROLES`). `/chat` está protegido con `RoleGate` para esos roles.
@@ -46,7 +46,7 @@ Ver [proposal.md](proposal.md) (Why y Evidencia). Estado actual relevante para i
   - Rosa conversa solo con el agente, por WhatsApp.
   - El agente envía la consulta, recibe la respuesta, la valida y la refleja en el chat interno como entrada con autor `ACT-PROV`.
   - Nadie del chat interno escribe a Rosa directamente.
-- **Motivo:** el proveedor no debe ver el plan interno (confidencialidad), todo pasa por `RN9`, `RN10` y `RN18`, y queda en la auditoría. Además respeta la regla vigente de `demo-role-access`.
+- **Motivo:** una obra trabaja con muchos proveedores y no se les creará un usuario (decisión del equipo del 2026-12-20, enmienda de D5). Además, el proveedor no debe ver el plan interno (confidencialidad), todo pasa por `RN9`, `RN10` y `RN18` y queda en la auditoría, y se respeta la regla vigente de `demo-role-access`.
 - **Alternativa descartada:** sesión de Rosa en una vista `/proveedor` (versión anterior de esta propuesta). Revertía la regla vigente y es menos realista que su canal habitual.
 - **Alternativa descartada:** Telegram. Kapso no lo documenta, y el equipo eligió Kapso.
 
@@ -100,7 +100,7 @@ Ver [proposal.md](proposal.md) (Why y Evidencia). Estado actual relevante para i
 - `resolveChatActor` ya admite `subcontractor`; la protección por cargo y por dueño de la cuadrilla vive en `decideProposal` y en el motor.
 - El destinatario de `solicitud_conformidad` en `notificar_usuarios` pasa a ser `findAffectedCrew(obra, propuesta).ownerActorId` (de `@reagenda/engine`), no el primer subcontratista.
 - Al aprobar desde la ruta, si no existe ya, se emite la `solicitud_conformidad` en la misma operación, de modo que Luis la vea sin depender del modelo.
-- Se retira `subcontractorConfirmation` de `ContextoEjecucionAgente` y el modo `confirm` de `confirmar_propuesta`, que queda como herramienta que explica que la decisión se toma con las acciones de la tarjeta. Si retirarla rompe pruebas de `add-bounded-agent-tools`, se ajustan esas pruebas y se informa a Nico.
+- `confirmar_propuesta`, `subcontractorConfirmation` y el modo `confirm` **no cambian**: la spec vigente [agent-tools](../../specs/agent-tools/spec.md) (escenario «Doble conformidad verificada») los exige. La aplicación no los usa para la conformidad de Luis, que entra por la ruta de decisiones con las mismas reglas del motor (`respondToConformity` y `persistConfirmedConformity`).
 - **Alternativa descartada:** ruta separada `/api/conformity`. Duplicaría guardas y contratos ya cubiertos por `proposalDecisionRequestSchema`.
 
 ### 6. Tarjetas a partir de entradas del contrato, sin depender de streaming

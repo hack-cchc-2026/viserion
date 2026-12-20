@@ -6,9 +6,9 @@ Desde `monitor-partida-readiness` (archivado el 2026-12-20), Ana, Carla, Paula, 
 
 Además, aunque Luis entra al chat, no puede dar su conformidad: la ruta de decisiones lo rechaza y el chat no le muestra ninguna acción. El flujo del caso cero (`P-TAB`) se detiene en «Esperando a Luis» y nunca llega al plan v2. El [plan del MVP](../../../docs/PLAN-MVP-CASO-CERO.md) (líneas 46, 72 y 173) prevé un «entorno controlado» para ambas intervenciones, pero ese entorno nunca se definió.
 
-El equipo pidió una prueba real: cada persona participa desde su canal, el agente conversa con cada una y las opciones de decisión aparecen en el chat. El equipo eligió que el proveedor responda por **WhatsApp mediante [Kapso](https://kapso.com)**, que es el canal que usaría un proveedor real. Así Rosa no necesita sesión en la aplicación y la regla vigente de `demo-role-access` se mantiene. Esto fortalece la demostración funcional verificable (30 %) y la prueba ciega de la [ficha de bases](../../../docs/investigacion/01-bases-y-estrategia.md).
+El equipo pidió una prueba real: cada persona participa desde su canal, el agente conversa con cada una y las opciones de decisión aparecen en el chat. El equipo decidió el 2026-12-20 que el proveedor responda por **WhatsApp mediante [Kapso](https://kapso.com)**: una obra trabaja con muchos proveedores y no se les creará un usuario en la aplicación. Así Rosa no necesita sesión y la regla vigente de `demo-role-access` se mantiene. Esta decisión **enmienda D5** de la [definición funcional](../../../docs/DEFINICION-FUNCIONAL.md) («bandejas internas por rol y una interfaz de chat propia»): el chat propio sigue siendo el canal de los cargos internos y los subcontratistas, y el proveedor externo usa WhatsApp. Esto fortalece la demostración funcional verificable (30 %) y la prueba ciega de la [ficha de bases](../../../docs/investigacion/01-bases-y-estrategia.md).
 
-**Evidencia observada en el repositorio (2026-12-20, commit `e1b7538`):**
+**Evidencia observada en el repositorio (2026-12-20):**
 - `canSignIn` admite `admin`, `site_manager`, `warehouse`, `procurement` y `subcontractor` (`WEB_ROLES` en [demo-sessions.ts](../../../packages/db/src/s0/demo-sessions.ts)), y esas cuentas llegan a `/chat` ([paths.ts](../../../packages/app-web/src/lib/auth/paths.ts)). Rosa (`supplier`, `ACT-PROV`) no tiene acceso web y así sigue.
 - La consulta al proveedor ya se arma con su texto y destinatario (`prepararConsulta` → `mensaje: { toActorId, texto }` en [consulta.ts](../../../packages/agent/src/consulta.ts)), pero no se envía a ningún canal: solo se registra.
 - La interpretación y validación de la respuesta del proveedor ya existen (`interpretar_respuesta_proveedor` en [catalogo.ts](../../../packages/agent/src/tools/catalogo.ts), `validarCompromiso` en [validar.ts](../../../packages/agent/src/validar.ts)).
@@ -72,7 +72,7 @@ Ninguna. `demo-role-access` no cambia: el proveedor sigue sin iniciar sesión.
 - **Código:**
   - `packages/agent/src/canales/` (nuevo: cliente de Kapso con `fetch` y verificación de firma);
   - `packages/agent/src/orquestador` (envío de la consulta, procesamiento de la respuesta del proveedor, decisión de conformidad, conversación);
-  - `packages/agent/src/tools` (destino de `notificar_usuarios`; se retira `subcontractorConfirmation`);
+  - `packages/agent/src/tools` (destino de `solicitud_conformidad` en `notificar_usuarios`);
   - `packages/app-web/src/app/api` (nueva ruta `webhooks/kapso`, `proposals/[proposalId]/decision`, `reviews`);
   - `packages/app-web/src/app/chat` (tarjeta de conformidad).
 - **Contratos:**
@@ -87,7 +87,7 @@ Ninguna. `demo-role-access` no cambia: el proveedor sigue sin iniciar sesión.
   Ambos requieren autorización previa del equipo según [AGENTS.md](../../../AGENTS.md).
 - **Dependencias:** ninguna obligatoria. Kapso se llama con `fetch`. `@ai-sdk/react` solo para la tarea opcional de respuesta progresiva, con autorización previa.
 - **Cambios relacionados:**
-  - reemplaza la conformidad inyectada de [add-bounded-agent-tools](../add-bounded-agent-tools/design.md) (decisión 2);
+  - convive con la spec vigente [agent-tools](../../specs/agent-tools/spec.md): `confirmar_propuesta` no cambia, y la conformidad de Luis entra por la ruta de decisiones con las mismas compuertas;
   - ejecuta en vivo los pasos 3 y 6 del caso cero descritos en [coordinate-material-shortage](../coordinate-material-shortage/proposal.md);
   - respeta [demo-role-access](../../specs/demo-role-access/spec.md) y no cambia [case-zero-backoffice](../../specs/case-zero-backoffice/spec.md).
 - **Simulaciones que quedan declaradas:** datos sintéticos de la obra, reloj simulado y una persona del equipo que representa a Rosa desde su teléfono.
