@@ -1,10 +1,8 @@
-# Design
-
 ## Context
 
-Ver [proposal.md](proposal.md) (Why y Evidencia). Estado actual relevante para implementar, verificado en `main` el 2026-12-20 (commit `194581e`, después de archivar `monitor-partida-readiness`):
+Ver [proposal.md](proposal.md) (Why y Evidencia). Estado actual relevante para implementar, verificado en `main` el 2026-12-20 (commit `e1b7538`, después de archivar `monitor-partida-readiness`):
 
-- **Sesiones:** `canSignIn` en [demo-sessions.ts](../../../packages/db/src/s0/demo-sessions.ts) admite `WEB_ROLES = ["admin", "site_manager", "warehouse", "procurement", "subcontractor"]`. Las semillas de [demo-accounts.ts](../../../packages/db/src/s0/demo-accounts.ts) incluyen a Rosa (`ACT-PROV`, `demo-rosa-2026`) con `loginEnabled: false`, y a Luis (`ACT-SUB-TB`) y Diego (`ACT-SUB-PIN`) habilitados. La semilla ya actualiza `loginEnabled` en bases existentes. `DemoAccount.role` dejó de ser único en [schema.prisma](../../../packages/db/prisma/schema.prisma).
+- **Sesiones:** `canSignIn` en [demo-sessions.ts](../../../packages/db/src/s0/demo-sessions.ts) admite `WEB_ROLES = ["admin", "site_manager", "warehouse", "procurement", "subcontractor"]`. Las semillas de [demo-accounts.ts](../../../packages/db/src/s0/demo-accounts.ts) incluyen a Rosa (`ACT-PROV`) con `loginEnabled: false`, y así se mantiene en este cambio, y a Luis (`ACT-SUB-TB`) y Diego (`ACT-SUB-PIN`) habilitados. La semilla ya actualiza `loginEnabled` en bases existentes. `DemoAccount.role` dejó de ser único en [schema.prisma](../../../packages/db/prisma/schema.prisma).
 - **Rutas por cargo:** `HOME_BY_ROLE` en [paths.ts](../../../packages/app-web/src/lib/auth/paths.ts) envía a `/chat` a todos los cargos internos y subcontratistas, y a `/admin` a administración. `resolveChatActor` en [api-guards.ts](../../../packages/app-web/src/lib/auth/api-guards.ts) admite esos mismos roles (`CHAT_ROLES`). `/chat` está protegido con `RoleGate` para esos roles.
 - **Mensajes de otros cargos:** `POST /api/conversation/messages` envía a `saveMessage` ([save-message.ts](../../../packages/app-web/src/lib/chat/save-message.ts)) los mensajes de cargos distintos de `admin` y `site_manager`. Para Diego valida el aviso de llegada de pintura.
 - **Conversación:** `construirConversacion({ db, workId, viewerActorId })` en [conversacion.ts](../../../packages/agent/src/orquestador/conversacion.ts) arma las entradas a partir de:
@@ -13,7 +11,8 @@ Ver [proposal.md](proposal.md) (Why y Evidencia). Estado actual relevante para i
   - compromisos, propuestas y `DecisionEventRecord`.
 
   Salvo los avisos, no filtra por participante: todos los cargos internos ven el mismo chat. Las entradas siguen el contrato de [conversation.schemas.ts](../../../packages/app-web/src/lib/contracts/conversation.schemas.ts) (`message`, `shortage`, `proposal`, `plan_updated`).
-- **Consulta al proveedor:** `prepararConsulta` en [consulta.ts](../../../packages/agent/src/consulta.ts) devuelve `mensaje: { toActorId, texto }`. `registrarDecision` ([persistencia.ts](../../../packages/agent/src/persistencia.ts)) guarda el evento `consultar_proveedor` en `AuditEventRecord`.
+- **Consulta al proveedor:** `prepararConsulta` en [consulta.ts](../../../packages/agent/src/consulta.ts) devuelve `mensaje: { toActorId, texto }`. `registrarDecision` ([persistencia.ts](../../../packages/agent/src/persistencia.ts)) guarda el evento `consultar_proveedor` en `AuditEventRecord`. Hoy ningún canal envía ese texto.
+- **Variables de entorno:** `.env` está en `.gitignore`. `.env.example` declara `DATABASE_URL`, `ANTHROPIC_API_KEY` y `NEXT_PUBLIC_API_MOCKS`. No hay túnel ni despliegue configurado: el servidor de desarrollo corre en `localhost:4820`.
 - **Respuesta del proveedor:** hoy la inyecta `respuestaGuionada` ([guion.ts](../../../packages/agent/src/orquestador/guion.ts)) dentro de `revisarObra` ([revisar.ts](../../../packages/agent/src/orquestador/revisar.ts)), tanto en el flujo fijo como en el de herramientas (`usarHerramientas: true`, activo en `/api/reviews`). La interpretación y validación ya existen en la herramienta `interpretar_respuesta_proveedor` ([catalogo.ts](../../../packages/agent/src/tools/catalogo.ts)).
 - **Decisiones:**
   - `POST /api/proposals/[proposalId]/decision` llama a `decideProposal` ([proposal-decision.ts](../../../packages/agent/src/orquestador/proposal-decision.ts)), que rechaza con 403 todo rol distinto de `site_manager` y procesa `aprobar`, `corregir` y `rechazar` con `reviewProposal` y `persistProposalReview`.
@@ -28,48 +27,70 @@ Ver [proposal.md](proposal.md) (Why y Evidencia). Estado actual relevante para i
 ## Goals / Non-Goals
 
 **Goals:**
-- Recorrer el caso cero completo con sesiones reales de Ana, Carla, Rosa y Luis hasta el plan v2, sin guion ni conformidad inyectada.
-- Reutilizar sin cambios las reglas deterministas (cálculo, alternativas, conformidad, persistencia S4) y cambiar solo la entrada, el destino y la visibilidad.
-- Que cada tarea deje pruebas automáticas sin red (modelo falso `MockLanguageModelV4` vía [modelo-falso.ts](../../../packages/agent/src/modelo-falso.ts)) y un ensayo final con el modelo real.
+- Recorrer el caso cero completo con personas reales hasta el plan v2: Ana y Carla en la aplicación, Rosa en su WhatsApp y Luis en el chat interno, sin guion ni conformidad inyectada.
+- Reutilizar sin cambios las reglas deterministas (cálculo, alternativas, conformidad, persistencia S4) y cambiar solo la entrada, el canal y quién puede decidir.
+- Que cada tarea deje pruebas automáticas sin red: el modelo falso `MockLanguageModelV4` vía [modelo-falso.ts](../../../packages/agent/src/modelo-falso.ts) y un `fetch` falso para Kapso. Al final, un ensayo con Kapso y el modelo reales.
 
 **Non-Goals:**
+- Inicio de sesión del proveedor o una vista para él en la aplicación.
+- Plantillas de WhatsApp, multimedia o botones interactivos de WhatsApp.
 - Nuevos modelos de Prisma o migraciones de datos.
 - Cambiar la lógica de `S1`, `S3` o `S4` más allá de quién puede invocarla y desde dónde.
 - Websockets o servidor de eventos.
-- Diseño visual nuevo fuera de los componentes y tokens existentes.
+- Elegir o configurar el túnel o el despliegue: es una tarea humana con autorización (tarea 1.3).
 
 ## Decisions
 
-### 1. El agente es el intermediario; no hay chat entre personas
-- **Decisión:** cada participante conversa solo con el agente. El agente lleva la consulta de la obra a la conversación de Rosa y la solicitud de conformidad a la de Luis. La respuesta de Rosa y la acción de Luis vuelven a la conversación de la obra como entradas del agente o del propio participante.
-- **Motivo:** el proveedor no debe ver el plan interno (confidencialidad), todo pasa por `RN9`, `RN10` y `RN18`, y queda en la auditoría.
-- **Alternativa descartada:** salas compartidas entre personas. Exponen datos internos al proveedor y agregan moderación y permisos por sala.
+### 1. El agente es el intermediario entre WhatsApp y el chat interno
+- **Decisión:**
+  - Rosa conversa solo con el agente, por WhatsApp.
+  - El agente envía la consulta, recibe la respuesta, la valida y la refleja en el chat interno como entrada con autor `ACT-PROV`.
+  - Nadie del chat interno escribe a Rosa directamente.
+- **Motivo:** el proveedor no debe ver el plan interno (confidencialidad), todo pasa por `RN9`, `RN10` y `RN18`, y queda en la auditoría. Además respeta la regla vigente de `demo-role-access`.
+- **Alternativa descartada:** sesión de Rosa en una vista `/proveedor` (versión anterior de esta propuesta). Revertía la regla vigente y es menos realista que su canal habitual.
+- **Alternativa descartada:** Telegram. Kapso no lo documenta, y el equipo eligió Kapso.
 
-### 2. Visibilidad calculada al leer, sin tabla de conversaciones
-- **Decisión:** `construirConversacion` recibe el rol del lector (`viewerRole`) además de `viewerActorId`:
-  - Cargos con acceso al chat interno: lo que muestra hoy, más las respuestas de Rosa traídas por el agente y la tarjeta de conformidad, con `canAct` solo para el dueño de la cuadrilla.
-  - `supplier`:
-    - eventos `consultar_proveedor` cuyo destinatario es su actor;
-    - sus `mensaje_usuario`;
-    - los compromisos donde `supplierId` es su actor, mostrando solo su texto original;
-    - respuestas del agente dirigidas a su actor (confirmación o pedido de aclaración).
-- **Motivo:** el chat interno compartido es una decisión vigente de `monitor-partida-readiness`. Solo el proveedor, que es externo, necesita una vista separada.
-- **Destinatario de los mensajes:** todo evento nuevo de `AuditEventRecord` dirigido a una persona guarda `toActorId` dentro de `evidenceJson`. `evidenceSchema` de v1.1 no lo valida: es un campo adicional de persistencia, declarado aquí y sin cambio de contrato de intercambio. Si el evento `consultar_proveedor` actual no guarda el destinatario, se agrega al registrarlo; el destinatario es `mensaje.toActorId` de `prepararConsulta`.
-- **Alternativa descartada:** un modelo `Conversation` o `Message` nuevo en Prisma. Duplicaría lo que ya registra `AuditEventRecord` y obligaría a migrar.
+### 2. Cliente de Kapso con `fetch`, aislado en un módulo
+- **Decisión:** el módulo nuevo `packages/agent/src/canales/kapso.ts` expone:
+  - `enviarWhatsApp({ to, texto, fetch? })`: hace `POST https://api.kapso.ai/meta/whatsapp/v24.0/${KAPSO_PHONE_NUMBER_ID}/messages` con el encabezado `X-API-Key: ${KAPSO_API_KEY}` y el cuerpo `{ messaging_product: "whatsapp", to, type: "text", text: { body } }`. Devuelve `{ ok: true, messageId }` o `{ ok: false, motivo }` sin lanzar errores.
+  - `verificarFirmaKapso(cuerpoCrudo, firma, secreto)`: calcula el HMAC-SHA256 en hexadecimal del cuerpo crudo con `node:crypto` y lo compara con `timingSafeEqual`.
+  - `leerMensajeEntrante(payload)`: extrae `message.id`, `message.from` o `conversation.phone_number`, `message.text.body` y `message.timestamp`, sin suponer que todos los campos existen. Ignora tipos distintos de `text`.
+  - `proveedorPorNumero(numero)`: compara con `KAPSO_PROVEEDOR_ACT_PROV`, normalizando a dígitos, y devuelve el `actorId` o `null`.
+- **Motivo:** son pocas llamadas y no justifican una dependencia (`@kapso/whatsapp-cloud-api` existe, pero requeriría autorización). Inyectar `fetch` permite probar sin red.
+- **Sin configuración** (falta alguna variable `KAPSO_*`), `enviarWhatsApp` devuelve `{ ok: false, motivo: "canal_no_configurado" }` y la revisión lo informa en el chat interno.
 
-### 3. La respuesta del proveedor sigue un procedimiento fijo, sin el bucle libre de herramientas
-- **Decisión:** `POST /api/conversation/messages` con sesión `supplier` no llama a `ejecutarAgenteConHerramientas`. Llama a una función nueva `procesarRespuestaProveedor({ db, modelo, actor, texto })` en `packages/agent/src/orquestador/`, que:
-  1. busca la consulta abierta más reciente dirigida al actor en la revisión vigente; si no hay, responde 409;
-  2. guarda el `mensaje_usuario` de Rosa con la hora de `siguienteInstante`;
-  3. ejecuta directamente la herramienta `interpretar_respuesta_proveedor` (`lineId` de la consulta, `rawMessage` = texto, `messageId` = id del evento, `receivedAt` = hora del mensaje);
-  4. si queda `confirmado`, ejecuta `evaluar_cuadrillas` y `redistribuir_carga`, igual que `evaluarYProponer` en `revisar.ts`, y responde a Rosa «Gracias, registré: …»;
-  5. si queda `por_aclarar`, responde a Rosa con el motivo y una pregunta concreta, y no recalcula.
-- **Motivo:** el texto del proveedor es entrada externa no confiable. Con un procedimiento fijo, Rosa no puede inducir al modelo a llamar otras herramientas. El modelo solo extrae tramos, y `validarCompromiso` decide.
-- **Alternativa descartada:** pasar el texto de Rosa al bucle de herramientas con un prompt restrictivo. Depende de que el modelo obedezca.
+### 3. El envío ocurre después de registrar la consulta
+- **Decisión:** donde hoy se registra `consultar_proveedor` (flujo fijo de `revisarObra` y herramienta `contactar_proveedores`), y solo si la decisión es `enviar` y el guion está apagado:
+  1. se llama a `enviarWhatsApp` con el texto de `prepararConsulta`;
+  2. se registra un evento `AuditEventRecord` `envio_whatsapp` con `outcome` `enviado` o `fallido`, el `messageId` de Kapso y `toActorId` en `evidenceJson`.
 
-### 4. El guion queda detrás de una opción explícita
-- **Decisión:** `revisarObra` recibe `respuestasGuionadas?: boolean` (por defecto `false`). `/api/reviews` lo activa solo si `LEADWAY_RESPUESTAS_GUIONADAS=true`. Las pruebas existentes que dependen del guion pasan `respuestasGuionadas: true`. Con el guion apagado, la revisión consulta a Rosa y termina sin compromiso; el resto ocurre cuando ella responde.
-- **Motivo:** la prueba real necesita que el compromiso venga de Rosa, y el ensayo automático y las pruebas actuales siguen funcionando.
+  La deduplicación de `RN9` ya impide un segundo envío en la misma revisión. Si el envío falla, la consulta queda registrada y el chat interno lo muestra; un reintento manual queda fuera de alcance.
+- **Motivo:** la consulta es el hecho de negocio y el envío es su entrega; separarlos deja la traza clara.
+
+### 4. Webhook con procedimiento fijo, sin el bucle libre de herramientas
+- **Decisión:** la ruta nueva `POST /api/webhooks/kapso` (`packages/app-web/src/app/api/webhooks/kapso/route.ts`), pública pero firmada:
+  1. lee el cuerpo crudo (`await request.text()`) y verifica `X-Webhook-Signature`. Si falla, responde 401 sin registrar nada;
+  2. solo procesa `X-Webhook-Event: whatsapp.message.received`; los demás eventos responden 200 sin efectos;
+  3. deduplica por `X-Idempotency-Key`, o por `message.id` si no viene, buscando un `AuditEventRecord` con ese `sourceRecordId`. Si existe, responde 200 sin efectos;
+  4. identifica al proveedor por número. Si es desconocido, registra `mensaje_no_asignado` y responde 200;
+  5. llama a `procesarRespuestaProveedor({ db, modelo, actorId, texto, messageId, enviar })`, nueva en `packages/agent/src/orquestador/`, que:
+     - busca la consulta abierta más reciente para ese actor en la revisión vigente. Si no hay, responde a Rosa «No tengo consultas pendientes contigo» y registra el mensaje;
+     - registra el `mensaje_usuario` de Rosa con la hora de `siguienteInstante` ([foco.ts](../../../packages/agent/src/tools/foco.ts)) y `toActorId: "agente"`;
+     - ejecuta directamente la herramienta `interpretar_respuesta_proveedor` (`lineId` de la consulta, `rawMessage`, `messageId`, `receivedAt`);
+     - si queda `confirmado`, ejecuta `evaluar_cuadrillas` y `redistribuir_carga`, igual que `evaluarYProponer` en `revisar.ts`, y envía a Rosa «Gracias, registré: 70 planchas el miércoles 16 y 50 el lunes 21»;
+     - si queda `por_aclarar`, envía a Rosa el motivo y una pregunta concreta, y no recalcula;
+     - si el modelo falla (`ErrorModelo`), no cambia nada y envía «No pude leer tu respuesta, ¿me la puedes reenviar?»;
+  6. responde 200. Si la interpretación supera unos 8 s, responde 200 igual y termina el proceso sin bloquear la respuesta (`after()` de Next o equivalente), para cumplir el límite de 10 s de Kapso.
+- **Motivo:** el texto del proveedor es entrada externa no confiable. Con un procedimiento fijo, Rosa no puede inducir al modelo a llamar otras herramientas: el modelo solo extrae tramos, y `validarCompromiso` decide.
+- **Alternativa descartada:** pasar el texto al bucle de herramientas con un prompt restrictivo. Depende de que el modelo obedezca.
+- **Mensajes de antes de un reinicio:** el mensaje se asocia a la consulta abierta de la revisión vigente. Si no hay consulta abierta porque la obra se reinició, no se aplica.
+
+### 4b. El guion queda detrás de una opción explícita
+- **Decisión:**
+  - `revisarObra` recibe `respuestasGuionadas?: boolean` (por defecto `false`);
+  - `/api/reviews` lo activa solo si `LEADWAY_RESPUESTAS_GUIONADAS=true`, y en ese caso no se envía nada por WhatsApp;
+  - las pruebas existentes que dependen del guion pasan `true`, igual que `scripts/ensayo-api.ts`.
+- **Motivo:** la prueba real necesita que el compromiso venga de Rosa. El guion sigue sirviendo para el ensayo automático y como plan B en vivo.
 
 ### 5. La conformidad entra por la misma ruta de decisiones
 - **Decisión:** `decideProposal` deriva según `input.action`:
@@ -87,45 +108,50 @@ Ver [proposal.md](proposal.md) (Why y Evidencia). Estado actual relevante para i
   - campos: `proposalId`, frente propuesto, bloques con fecha y horario, estado (`pendiente`, `confirmada`, `declinada`, `vencida`) y `canAct`;
   - `canAct` lo calcula el servidor con la sesión y el estado de la propuesta.
 - **Patrón del AI SDK:** coincide con *Generative User Interfaces* (resultado de herramienta → componente) y con *Chatbot Tool Usage*, pero con resultados ya persistidos en SQLite. Así la tarjeta se reconstruye tras un reinicio y funciona en todas las sesiones, no solo en la que generó la respuesta.
-- **Respuesta progresiva (tarea P1, opcional):** solo si se autoriza instalar `@ai-sdk/react` en `packages/app-web`. El texto del agente en el chat de terreno usa `useChat` y `streamText(...).toUIMessageStreamResponse()`. Al terminar, el mensaje se persiste igual que hoy y la conversación se vuelve a leer desde el servidor. No cambia el contrato de las tarjetas.
+- **Respuesta progresiva (tarea P1, opcional):** solo si se autoriza instalar `@ai-sdk/react` en `packages/app-web`. El texto del agente en el chat interno usa `useChat` y `streamText(...).toUIMessageStreamResponse()`. Al terminar, el mensaje se persiste igual que hoy y la conversación se vuelve a leer desde el servidor. No cambia el contrato de las tarjetas.
 - **Referencias revisadas:** documentación del AI SDK v7 incluida en `node_modules/ai/docs/04-ai-sdk-ui/` (`02-chatbot`, `03-chatbot-tool-usage`, `03-chatbot-message-persistence`, `04-generative-user-interfaces`) y las recetas indicadas por el equipo (*stream-text-with-chat-prompt*, *call-tools*).
 
 ### 7. Actualización periódica sin websockets
-- **Decisión:** `useConversation` consulta cada 3 s cuando:
-  - la vista es de `supplier` con una consulta abierta;
-  - la vista es del chat interno y hay una consulta sin respuesta o una propuesta en espera de conformidad.
-
-  En los demás casos no consulta. React Query ya resuelve la consulta periódica (`refetchInterval`).
+- **Decisión:** `useConversation` consulta cada 3 s cuando hay una consulta a proveedor sin respuesta o una propuesta en espera de conformidad. En los demás casos no consulta. React Query ya resuelve la consulta periódica (`refetchInterval`).
 - **Alternativa descartada:** websockets o *server-sent events* propios, por costo y alcance.
 
-### 8. Vista de Rosa y tarjeta de Luis
-- **Decisión:**
-  - `HOME_BY_ROLE` agrega `supplier → /proveedor`. La ruta usa `RoleGate roles={["supplier"]}` y una pantalla de una sola columna que reutiliza `ChatLog`, `ChatMessage` y `MessageComposer`. El campo de mensaje solo se habilita si hay una consulta abierta.
-  - `WEB_ROLES` agrega `supplier`, y `CHAT_ROLES` y el `RoleGate` de `/chat` no lo incluyen. `GET` y `POST` de conversación aceptan `supplier` solo para su propia conversación.
-  - Luis sigue en `/chat`. La tarjeta `conformity_request` le muestra «Confirmar cuadrilla», con motivo opcional, y «No puedo», con motivo obligatorio.
+### 8. Configuración, red y secretos
+- **Variables nuevas en `.env`** (sus nombres van en `.env.example` sin valores):
+  - `KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID` y `KAPSO_WEBHOOK_SECRET`;
+  - `KAPSO_PROVEEDOR_ACT_PROV`, el número en formato internacional sin `+`;
+  - `LEADWAY_RESPUESTAS_GUIONADAS`.
+- **Tareas humanas, que el agente no ejecuta** (tarea 1.3):
+  - crear la cuenta de Kapso en plan gratuito y activar el número de prueba desde el teléfono de quien hace de Rosa;
+  - abrir la ventana de 24 h escribiendo primero al número;
+  - exponer el *webhook* con un túnel o un despliegue;
+  - registrar la URL del *webhook* con el evento `whatsapp.message.received` y copiar el secreto.
 
-  Se siguen las skills `construir-pantalla`, `usar-tokens-diseno` y `verificar-interfaz`.
-- **Acuerdo requerido:** la spec vigente de `demo-role-access` (autor: Sebastián) prohíbe el inicio de sesión del proveedor. Implementar los grupos 1, 2 y 4 exige su acuerdo previo. Sin él, el agente implementa solo el grupo 3 y la documentación.
+  Abrir el túnel o desplegar requiere autorización previa según `AGENTS.md`.
+- **El agente nunca imprime ni guarda en el repositorio** claves, secretos ni el número de teléfono.
 
 ### 9. Datos sin modelo persistente y relación con contratos
 | Dato | Persistencia en [schema.prisma](../../../packages/db/prisma/schema.prisma) | Validación en [v1.1.schemas.ts](../../../packages/app-web/src/lib/contracts/v1.1.schemas.ts) o contrato de conversación | Adaptación |
 |---|---|---|---|
-| Acceso de Rosa | `DemoAccount.loginEnabled = true` (la semilla ya actualiza bases existentes) | No aplica | Ninguna |
-| Mensaje de Rosa y respuesta del agente a ella | `AuditEventRecord` (`category: "control"`, `action: "mensaje_usuario"` o `"respuesta_agente"`, `toActorId` en `evidenceJson`) | `messageEntrySchema` | `toActorId` no está en `evidenceSchema`: se lee solo en el servidor |
-| Compromiso de Rosa | `DeliveryCommitmentRecord` | `deliveryCommitmentSchema` | Sin cambios |
-| Solicitud de conformidad | `InternalNotice` (`kind: "solicitud_conformidad"`, `recipientId` = dueño de la cuadrilla) | Nueva entrada `conformity_request` en `conversation.schemas.ts` | Cambio de contrato de conversación, que se acuerda con Mike (consumidor de la interfaz) |
+| Envío de la consulta por WhatsApp | `AuditEventRecord` (`category: "consulta"`, `action: "envio_whatsapp"`, `toActorId`, `channelMessageId` y `outcome` en `evidenceJson`) | `auditLogResponseSchema` (categoría `consulta`) | `toActorId`, `channelMessageId` y `outcome` no están en `evidenceSchema`: se leen solo en el servidor |
+| Mensaje de Rosa | `AuditEventRecord` (`category: "control"`, `action: "mensaje_usuario"`, `actorId: "ACT-PROV"`, `sourceRecordId` = id de Kapso) y `DeliveryCommitmentRecord` si se acepta | `messageEntrySchema`, `deliveryCommitmentSchema` | Sin cambios de contrato |
+| Respuesta del agente a Rosa | `AuditEventRecord` (`action: "respuesta_agente"`, `toActorId: "ACT-PROV"`) | `messageEntrySchema` | Se muestra en el chat interno como mensaje del agente |
+| Mensaje de número desconocido | `AuditEventRecord` (`category: "control"`, `action: "mensaje_no_asignado"`), sin el número completo en `summary` | `auditLogResponseSchema` | Solo visible en la auditoría de administración |
+| Solicitud de conformidad | `InternalNotice` (`kind: "solicitud_conformidad"`, `recipientId` = dueño de la cuadrilla) | Nueva entrada `conformity_request` en `conversation.schemas.ts` | Cambio de contrato de conversación, que se acuerda con Mike |
 | Confirmación o declinación de Luis | `DecisionEventRecord` y, si se aplica, `Work.planVersion`, `WorkAssignment` y reservas de `InventoryRecord` | `decisionRecordSchema`, `proposalDecisionRequestSchema` | Sin cambios de contrato |
 
 ## Risks / Trade-offs
 
-- **[Alcance grande para el tiempo del evento]** → Las tareas están ordenadas para que el grupo 1 (sesiones) y el grupo 3 (conformidad de Luis) entreguen el plan v2 aunque el grupo 2 (Rosa en vivo) se atrase. La respuesta progresiva es P1 y se puede omitir.
-- **[Rosa escribe algo malicioso o fuera de tema]** → Procedimiento fijo (decisión 3), `validarCompromiso`, registro de instrucciones ignoradas y escenario de prueba con instrucción incrustada.
-- **[Latencia del modelo al interpretar a Rosa]** → Una sola llamada con `effort: "low"`, más el indicador «el agente está trabajando» ya existente. Si falla, se responde 503 sin cambios y Rosa puede reenviar.
-- **[Romper pruebas existentes al apagar el guion]** → `respuestasGuionadas: true` explícito en esas pruebas. La suite completa debe seguir en verde en cada grupo.
-- **[Cambios en código de otros dueños (Nico: S4 y herramientas; Mike: interfaz; Seba: avisos)]** → Cada tarea indica el dueño sugerido, deja comentarios «Revisión para <dueño>» en el código tocado y avisa en el commit.
-- **[Rosa dentro de la app no es su canal real]** → Se declara como simulación de canal en la definición funcional y en el guion de la demo.
+- **[El *webhook* no llega porque el servidor corre en localhost]** → Tarea humana 1.3 (túnel o despliegue). Sin ella, el plan B es `LEADWAY_RESPUESTAS_GUIONADAS=true`.
+- **[Kapso o Meta rechazan el envío por la ventana de 24 h o por límites del modo de prueba]** → Rosa escribe primero al número antes de la demo; el fallo de envío se registra y se muestra; el plan B es el guion. La documentación no aclara si el modo de prueba aplica la ventana de 24 h, así que se verifica en la tarea 1.3.
+- **[Rosa escribe algo malicioso o fuera de tema]** → Procedimiento fijo (decisión 4), `validarCompromiso`, registro de instrucciones ignoradas y escenarios de prueba.
+- **[Alguien falsifica avisos al *webhook* público]** → Firma HMAC obligatoria con comparación de tiempo constante, deduplicación y proveedor identificado solo por el número configurado.
+- **[Latencia del modelo frente al límite de 10 s de Kapso]** → Una sola llamada con `effort: "low"`. Si se acerca al límite, se responde 200 y se termina el proceso fuera de la respuesta.
+- **[Datos enviados a terceros]** → Solo datos sintéticos y el número de un integrante del equipo, con su consentimiento. Se declara en la definición funcional.
+- **[Alcance grande para el tiempo del evento]** → El grupo 3 (conformidad de Luis) entrega el plan v2 aunque el grupo de WhatsApp se atrase. La respuesta progresiva es P1.
+- **[Cambios en código de otros dueños (Nico: S4 y herramientas; Mike: interfaz; Seba: chat compartido)]** → Cada tarea indica el dueño sugerido, deja comentarios «Revisión para <dueño>» y avisa en el commit.
 
 ## Migration Plan
 
-1. Después de hacer pull: `pnpm install`, `pnpm db:push` y reiniciar el servidor. No hay migración de datos: la semilla habilita a Rosa en bases existentes.
-2. Para volver atrás, basta con revertir los commits del cambio. La cuenta de Rosa queda con `loginEnabled: true`, pero sin acceso, porque `WEB_ROLES` vuelve a excluir `supplier`.
+1. Después de hacer pull: `pnpm install`, `pnpm db:push` y reiniciar el servidor. No hay migración de datos.
+2. Sin variables `KAPSO_*`, la aplicación funciona igual que hoy con `LEADWAY_RESPUESTAS_GUIONADAS=true`. Sin esa variable, la revisión consulta a Rosa y el chat informa que el canal no está configurado.
+3. Para volver atrás, basta con revertir los commits del cambio. No quedan datos incompatibles.

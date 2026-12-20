@@ -8,12 +8,12 @@ Convierte los resultados del agente en opciones de decisión dentro de la conver
 
 ### Requirement: Opciones generadas a partir de los resultados del agente
 
-Cuando una herramienta del agente produzca una propuesta o una solicitud de conformidad, el sistema SHALL mostrarla en el chat interno como una tarjeta cuyas acciones solo están habilitadas para quien puede decidir: la propuesta para `site_manager` y la solicitud de conformidad para el `subcontractor` dueño de la cuadrilla afectada. Para los demás cargos la tarjeta SHALL mostrarse sin acciones, y el proveedor no la ve.
+Cuando una herramienta del agente produzca una propuesta o una solicitud de conformidad, el sistema SHALL mostrarla en el chat interno como una tarjeta cuyas acciones solo están habilitadas para quien puede decidir: la propuesta para `site_manager` y la solicitud de conformidad para el `subcontractor` dueño de la cuadrilla afectada. Para los demás cargos la tarjeta SHALL mostrarse sin acciones. Nada de la tarjeta se envía al proveedor.
 
 #### Scenario: Propuesta para Carla
 
 - **WHEN** el agente crea la propuesta de mover TB3 y TB4 al piso 4
-- **THEN** Carla ve la tarjeta con las tres acciones, Ana, Luis y Diego la ven sin acciones, y Rosa no la ve.
+- **THEN** Carla ve la tarjeta con las tres acciones, y Ana, Luis y Diego la ven sin acciones.
 
 #### Scenario: Solicitud para Luis
 
@@ -42,7 +42,7 @@ Ningún texto del modelo ni de un participante SHALL ejecutar estas acciones.
 
 #### Scenario: Otro cargo intenta confirmar
 
-- **WHEN** Carla, Ana, Rosa u otro subcontratista envía una confirmación de cuadrilla
+- **WHEN** Carla, Ana u otro subcontratista, como Diego, envía una confirmación de cuadrilla
 - **THEN** el servidor responde que no está autorizado y el plan no cambia.
 
 #### Scenario: Confirmación sin aprobación previa
@@ -81,3 +81,17 @@ Cada tarjeta SHALL reflejar el estado vigente de su propuesta:
 
 - **WHEN** el servidor rechaza una acción por vigencia o pausa
 - **THEN** la tarjeta muestra el motivo, conserva el motivo escrito y permite volver a intentar si corresponde.
+
+### Requirement: Actualización del chat interno entre personas
+
+Mientras el chat interno espere la respuesta del proveedor o la acción de otra persona, SHALL volver a consultarse periódicamente y mostrar las entradas nuevas sin recargar la página.
+
+#### Scenario: Carla ve la respuesta de Rosa
+
+- **WHEN** Carla tiene abierto el chat interno y Rosa responde por WhatsApp
+- **THEN** en pocos segundos Carla ve la respuesta, el faltante y la propuesta sin recargar.
+
+#### Scenario: Luis recibe la solicitud
+
+- **WHEN** Luis tiene abierto el chat interno y Carla aprueba la propuesta desde otra sesión
+- **THEN** en pocos segundos Luis ve la solicitud de conformidad con sus acciones sin recargar.

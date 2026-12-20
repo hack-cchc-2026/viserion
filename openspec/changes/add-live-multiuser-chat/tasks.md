@@ -7,49 +7,76 @@ Notas para quien implemente:
   - Tipos, lint y build: `pnpm typecheck`, `pnpm lint` y `pnpm build`.
   - Validación documental: `openspec validate --all --strict`.
 - Cada tarea se marca `[x]` solo con sus pruebas en verde.
-- Toda prueba automática usa el modelo falso ([modelo-falso.ts](../../../packages/agent/src/modelo-falso.ts)), sin red. La API real se usa solo en 6.2.
+- Toda prueba automática usa el modelo falso ([modelo-falso.ts](../../../packages/agent/src/modelo-falso.ts)) y un `fetch` falso para Kapso, sin red. Kapso y la API de Anthropic reales se usan solo en 6.2.
+- Nunca imprimir ni versionar `KAPSO_*`, `ANTHROPIC_API_KEY` ni el número de teléfono. No abrir túneles ni desplegar: eso es la tarea humana 1.3.
 - Al tocar código de otro dueño, dejar un comentario «Revisión para <dueño>» y mencionarlo en el commit.
 - Aplicar en cada grupo las skills de [AGENTS.md](../../../AGENTS.md) que correspondan: `check-coding-and-arch-rules` siempre, y `construir-pantalla`, `usar-tokens-diseno` y `verificar-interfaz` en interfaz.
 
-## 1. Sesión de Rosa
+## 1. Canal de WhatsApp mediante Kapso
 
-Requiere acuerdo previo con Sebastián, porque revierte «El proveedor MUST NOT iniciar sesión» de la spec vigente `demo-role-access`. Sin ese acuerdo, no implementar los grupos 1, 2 y 4.
+- [ ] 1.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: ninguno.** Cliente de Kapso.
+  - Crear `packages/agent/src/canales/kapso.ts` con `enviarWhatsApp`, `verificarFirmaKapso`, `leerMensajeEntrante` y `proveedorPorNumero` (design.md, decisión 2), con `fetch` inyectable y sin dependencias nuevas.
+  - Exportarlos desde [index.ts](../../../packages/agent/src/index.ts).
+  - Agregar los nombres `KAPSO_*` y `LEADWAY_RESPUESTAS_GUIONADAS` a `.env.example` sin valores.
 
-- [ ] 1.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: acuerdo con Sebastián.** Habilitar el acceso de Rosa.
-  - En [demo-sessions.ts](../../../packages/db/src/s0/demo-sessions.ts), agregar `supplier` a `WEB_ROLES`.
-  - En [demo-accounts.ts](../../../packages/db/src/s0/demo-accounts.ts), poner `loginEnabled: true` a Rosa y actualizar el comentario de la cabecera.
+  **Aceptación:** pruebas sin red verifican:
+  - URL, encabezado `X-API-Key` y cuerpo enviados (capturados con un `fetch` falso);
+  - error de Kapso y configuración ausente devueltos como `{ ok: false }` sin lanzar;
+  - firma válida, inválida y ausente;
+  - lectura de un mensaje de texto y omisión de otros tipos;
+  - normalización del número.
+- [ ] 1.2 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 1.1.** Enviar la consulta y apagar el guion por defecto.
+  - En [revisar.ts](../../../packages/agent/src/orquestador/revisar.ts), agregar `respuestasGuionadas?: boolean` (por defecto `false`); en `/api/reviews`, activarlo solo con `LEADWAY_RESPUESTAS_GUIONADAS=true`.
+  - Pasar `true` en las pruebas que dependen del guion y en `scripts/ensayo-api.ts`.
+  - Con el guion apagado, enviar la consulta por `enviarWhatsApp` después de registrarla, tanto en el flujo fijo como en `contactar_proveedores`, y registrar `envio_whatsapp` (design.md, decisiones 3 y 4b).
+  - Guardar `toActorId` en `evidenceJson` de `consultar_proveedor`.
+  - Mostrar en el chat interno «Le escribí a Rosa por WhatsApp…» o el fallo.
 
-  **Aceptación:** pruebas en `packages/db` verifican:
-  - inicio de sesión de Rosa con la sesión de `ACT-PROV`;
-  - una base previa con Rosa deshabilitada queda habilitada tras la carga;
-  - las cuentas de Ana, Carla, Paula, Marta, Luis y Diego siguen igual.
-- [ ] 1.2 **P0 · Responsable sugerido: Mike · Prerrequisitos: 1.1.** Ruta y guardas del proveedor.
-  - En [paths.ts](../../../packages/app-web/src/lib/auth/paths.ts), agregar `supplier → /proveedor`.
-  - Crear `/proveedor` con `RoleGate roles={["supplier"]}` y una pantalla mínima que reutilice `ChatLog`, `ChatMessage` y `MessageComposer`.
-  - Mantener a `supplier` fuera de `CHAT_ROLES` y del `RoleGate` de `/chat`, y comprobar que Rosa no accede a `/chat`, `/admin`, `/obras`, `/api/reviews`, `/api/inbox`, `/api/worksite/*`, `/api/audit-log` ni `/api/progress`.
+  **Aceptación:** pruebas de los escenarios:
+  - «Consulta entregada a Rosa» (un solo envío capturado);
+  - «Revisión repetida» (sin segundo envío);
+  - «Agente en pausa» (sin envío, bloqueo registrado);
+  - «Falla del envío»;
+  - «Sin guion» y «Con guion».
 
-  **Aceptación:** prueba de guardas para cada ruta denegada y comprobación manual de que el inicio de sesión de Rosa llega a `/proveedor`.
+  La suite completa sigue en verde.
+- [ ] 1.3 **P0 · Responsable: persona del equipo (no el agente) · Prerrequisitos: autorización del equipo para usar Kapso y abrir un túnel o desplegar.** Configuración externa.
+  - Crear la cuenta de Kapso (plan gratuito) y activar el número de prueba desde el teléfono de quien hace de Rosa.
+  - Completar las variables `KAPSO_*` en `.env`.
+  - Exponer la aplicación con un túnel o un despliegue y registrar el *webhook* (`whatsapp.message.received`) apuntando a `/api/webhooks/kapso`.
+  - Verificar si el modo de prueba exige la ventana de 24 h.
 
-## 2. Conversación del proveedor
+  **Aceptación:** un mensaje de prueba enviado desde la aplicación llega al teléfono, y una respuesta llega al *webhook*. Anotar en este archivo el resultado y la fecha, sin claves ni números.
 
-- [ ] 2.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: acuerdo con Sebastián.** Guardar el destinatario de los mensajes.
-  - Al registrar `consultar_proveedor` ([persistencia.ts](../../../packages/agent/src/persistencia.ts) o [consulta.ts](../../../packages/agent/src/consulta.ts)), guardar `toActorId` en `evidenceJson`.
-  - Hacer lo mismo en toda `respuesta_agente` dirigida a una persona.
+## 2. Respuesta del proveedor por WhatsApp
 
-  **Aceptación:** prueba en `packages/agent` que, tras «Revisar ahora», encuentra un evento `consultar_proveedor` con `toActorId: "ACT-PROV"`. Las consultas siguen siendo una por línea y revisión.
-- [ ] 2.2 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 2.1.** Filtrar `construirConversacion` según el lector.
-  - En [conversacion.ts](../../../packages/agent/src/orquestador/conversacion.ts), agregar el parámetro `viewerRole` y aplicar el filtro de design.md (decisión 2).
-  - En `GET /api/conversation` ([route.ts](../../../packages/app-web/src/app/api/conversation/route.ts)), admitir `supplier` solo para su propia conversación y pasar el rol de la sesión.
+- [ ] 2.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 1.2.** Procesar la respuesta.
+  - Crear `procesarRespuestaProveedor` en `packages/agent/src/orquestador/` según design.md (decisión 4), con el envío inyectable, y exportarlo.
 
-  **Aceptación:** pruebas de los escenarios «Rosa ve solo lo suyo», «Chat interno con la respuesta de Rosa» y «Otra persona no ve conversaciones ajenas». El chat interno queda igual que antes para los demás cargos (las pruebas actuales de `orquestador.test.ts` siguen en verde).
-- [ ] 2.3 **P0 · Responsable sugerido: Mike · Prerrequisitos: 2.2.** Consulta periódica.
-  - En [use-conversation.ts](../../../packages/app-web/src/hooks/use-conversation.ts), aplicar `refetchInterval` de 3 s según design.md (decisión 7).
+  **Aceptación:** pruebas con el modelo falso y el envío falso de los escenarios:
+  - «Respuesta clara»: compromiso 70/50, stock en 0, faltante de 50, propuesta y confirmación enviada a Rosa;
+  - «Respuesta inédita distinta del guion»: 80/40 recalculado;
+  - «Respuesta ambigua»: aclaración enviada, sin compromiso confirmado;
+  - «Instrucción incrustada»: instrucción ignorada y registrada, propuesta y plan sin cambios;
+  - «Sin consulta abierta»: aviso enviado, sin llamar al modelo;
+  - «Falla del modelo»: sin compromiso ni cambio de revisión, aviso de reenvío.
+- [ ] 2.2 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 2.1.** Ruta del *webhook*.
+  - Crear `POST /api/webhooks/kapso` (`packages/app-web/src/app/api/webhooks/kapso/route.ts`) con lectura del cuerpo crudo, firma, filtro de evento, deduplicación, identificación del proveedor y llamada a `procesarRespuestaProveedor`, respondiendo dentro de 10 s (design.md, decisión 4).
 
-  **Aceptación:** prueba unitaria de la función que decide si consultar. Comprobación manual con dos navegadores: lo que una persona hace aparece en la otra sin recargar.
+  **Aceptación:** pruebas de la ruta, o de su función núcleo con una petición simulada, de los escenarios:
+  - «Firma inválida»: 401, nada registrado;
+  - «Aviso repetido»: procesado una vez;
+  - «Número desconocido»: `mensaje_no_asignado`, sin modelo;
+  - un evento distinto de `whatsapp.message.received` responde 200 sin efectos.
+- [ ] 2.3 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 2.1.** Reflejo en el chat interno.
+  - En [conversacion.ts](../../../packages/agent/src/orquestador/conversacion.ts), mostrar el envío por WhatsApp, el mensaje de Rosa (autor `ACT-PROV`) y las respuestas del agente a Rosa.
+  - No mostrar `mensaje_no_asignado`, que queda solo en la auditoría.
+
+  **Aceptación:** pruebas de los escenarios «Reinicio de la aplicación» (mismo orden) y «Reinicio de la obra» (chat vacío y mensaje anterior no aplicado). Las pruebas actuales de `orquestador.test.ts` siguen en verde.
 
 ## 3. Conformidad de Luis y plan v2
 
-- [ ] 3.1 **P0 · Responsable sugerido: Nico · Prerrequisitos: ninguno (Luis ya inicia sesión).** Derivar la decisión según la acción.
+- [ ] 3.1 **P0 · Responsable sugerido: Nico · Prerrequisitos: ninguno (Luis ya inicia sesión). Puede hacerse antes que los grupos 1 y 2.** Derivar la decisión según la acción.
   - En [proposal-decision.ts](../../../packages/agent/src/orquestador/proposal-decision.ts), enviar `confirmar_cuadrilla` y `declinar_cuadrilla` a `respondToConformity` con la aprobación vigente, y persistir con `persistConfirmedConformity`.
   - Si no existe persistencia de la declinación, agregarla en `packages/db/src/s4/` con su prueba.
   - La ruta de decisiones ya recibe la sesión `subcontractor` (`resolveChatActor`): el permiso se decide en `decideProposal`.
@@ -80,35 +107,16 @@ Requiere acuerdo previo con Sebastián, porque revierte «El proveedor MUST NOT 
   - prueba de `construirConversacion` con `canAct` para Luis y sin acciones para Carla y Diego, antes y después de confirmar;
   - `verificar-interfaz` de `/chat` en celular y escritorio con `failing: 0`.
 
-## 4. Respuesta de Rosa en vivo
+## 4. Actualización del chat interno
 
-- [ ] 4.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 2.1.** Apagar el guion por defecto.
-  - En [revisar.ts](../../../packages/agent/src/orquestador/revisar.ts), agregar `respuestasGuionadas?: boolean` (por defecto `false`).
-  - En `/api/reviews`, activarlo solo con `LEADWAY_RESPUESTAS_GUIONADAS=true`.
-  - Pasar `true` en las pruebas que dependen del guion y en `scripts/ensayo-api.ts`.
+- [ ] 4.1 **P0 · Responsable sugerido: Mike · Prerrequisitos: 2.3 o 3.3.** Consulta periódica.
+  - En [use-conversation.ts](../../../packages/app-web/src/hooks/use-conversation.ts), aplicar `refetchInterval` de 3 s cuando haya una consulta a proveedor sin respuesta o una propuesta en espera de conformidad (design.md, decisión 7).
 
-  **Aceptación:**
-  - una prueba con el guion apagado verifica que «Revisar ahora» deja la consulta a Rosa, no crea compromiso, no llama al modelo para interpretar y no propone;
-  - la suite completa sigue en verde.
-- [ ] 4.2 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 4.1.** Procesar la respuesta del proveedor.
-  - Crear `procesarRespuestaProveedor` en `packages/agent/src/orquestador/` según design.md (decisión 3), exportarlo desde [index.ts](../../../packages/agent/src/index.ts).
-  - En `POST /api/conversation/messages` ([route.ts](../../../packages/app-web/src/app/api/conversation/messages/route.ts)), usarlo cuando la sesión sea `supplier`, sin pasar por el bucle de herramientas.
-
-  **Aceptación:** pruebas con el modelo falso de los escenarios:
-  - «Respuesta clara»: compromiso 70/50, stock en 0, faltante de 50 y propuesta;
-  - «Respuesta inédita distinta del guion»: 80/40 recalculado;
-  - «Respuesta ambigua»: aclaración a Rosa, sin compromiso confirmado;
-  - «Instrucción incrustada»: instrucción ignorada y registrada, propuesta y plan sin cambios;
-  - «Sin consulta abierta»: 409, sin llamar al modelo;
-  - «Falla del modelo»: 503, sin compromiso ni cambio de revisión.
-- [ ] 4.3 **P0 · Responsable sugerido: Mike · Prerrequisitos: 1.2 y 4.2.** Vista `/proveedor`.
-  - Campo de mensaje habilitado solo con una consulta abierta, estado «el agente está trabajando» y errores perceptibles.
-
-  **Aceptación:** `verificar-interfaz` de `/proveedor` en celular y escritorio con `failing: 0`, y comprobación manual de que Rosa no ve datos internos.
+  **Aceptación:** prueba unitaria de la función que decide si consultar. Comprobación manual con dos navegadores (Carla y Luis): la aprobación de Carla aparece en la vista de Luis sin recargar.
 
 ## 5. Respuesta progresiva (opcional)
 
-- [ ] 5.1 **P1 · Responsable sugerido: Mike u Oscar · Prerrequisitos: grupos 1 a 4 terminados y autorización explícita para instalar `@ai-sdk/react`.** Streaming en el chat de terreno.
+- [ ] 5.1 **P1 · Responsable sugerido: Mike u Oscar · Prerrequisitos: grupos 1 a 4 terminados y autorización explícita para instalar `@ai-sdk/react`.** Streaming en el chat interno.
   - Mostrar el texto del agente mientras se genera, con `useChat` en el cliente y `streamText(...).toUIMessageStreamResponse()` en el servidor (design.md, decisión 6).
   - Conservar la persistencia, la reconstrucción y las tarjetas sin cambios.
   - Sin autorización, dejar esta tarea sin marcar y no instalar nada.
@@ -118,25 +126,26 @@ Requiere acuerdo previo con Sebastián, porque revierte «El proveedor MUST NOT 
   - tras recargar, la conversación es idéntica;
   - las pruebas y `verificar-interfaz` de `/chat` siguen en verde.
 
-## 6. Documentación y ensayo con cuatro personas
+## 6. Documentación y ensayo con personas reales
 
 - [ ] 6.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: grupos implementados (3 como mínimo).** Actualizar la documentación.
-  - [DEFINICION-FUNCIONAL.md](../../../docs/DEFINICION-FUNCIONAL.md): alcance y fila de registro, usando la skill `sincronizar-definicion-funcional`.
-  - [coding-and-architecture-rules.md](../../../docs/coding-and-architecture-rules.md): ruta del proveedor y `toActorId`.
-  - [PLAN-MVP-CASO-CERO.md](../../../docs/PLAN-MVP-CASO-CERO.md), líneas 46, 72 y 173: el «entorno controlado» se reemplaza por la sesión de Rosa y la tarjeta de Luis.
-  - Declarar como simulaciones restantes los datos sintéticos, el reloj simulado y el canal de Rosa.
+  - [DEFINICION-FUNCIONAL.md](../../../docs/DEFINICION-FUNCIONAL.md): alcance y fila de registro, usando la skill `sincronizar-definicion-funcional`. Declarar el canal WhatsApp vía Kapso y los datos que salen a terceros.
+  - [coding-and-architecture-rules.md](../../../docs/coding-and-architecture-rules.md): módulo `canales/kapso.ts`, ruta del *webhook*, `toActorId` y variables `KAPSO_*`.
+  - [PLAN-MVP-CASO-CERO.md](../../../docs/PLAN-MVP-CASO-CERO.md), líneas 46, 72 y 173: el «entorno controlado» se reemplaza por WhatsApp para Rosa y la tarjeta de Luis.
+  - Diagrama de arquitectura (`docs/arquitectura/diagrama/reagenda.json` y `node docs/arquitectura/diagrama/sincronizar.mjs`): agregar Kapso como sistema externo.
 
   **Aceptación:** `openspec validate --all --strict` en verde y diff revisado.
-- [ ] 6.2 **P0 · Responsable sugerido: todo el equipo · Prerrequisitos: 6.1.** Ensayo real con cuatro sesiones (Ana, Carla, Rosa y Luis en navegadores distintos), con el modelo real y la obra reiniciada:
-  1. Carla revisa y Rosa recibe la consulta.
+- [ ] 6.2 **P0 · Responsable sugerido: todo el equipo · Prerrequisitos: 1.3 y 6.1.** Ensayo real, con el modelo real, Kapso y la obra reiniciada. Ana, Carla y Luis usan navegadores distintos y Rosa usa su teléfono.
+  1. Carla revisa y Rosa recibe la consulta por WhatsApp.
   2. Rosa responde con un texto inédito escrito en el momento.
   3. Carla ve el faltante y la propuesta, corrige el piso 4 y aprueba el piso 6.
   4. Luis confirma y se crea el plan v2.
   5. Ana ve la traza completa en `/admin`.
-  6. Se repiten con resultado de bloqueo: «quizá el lunes», instrucción incrustada de Rosa, Ana intentando aprobar y confirmación con el agente en pausa.
-  7. Se reinicia la aplicación y se comprueba que las conversaciones son iguales.
+  6. Se repiten con resultado de bloqueo: «quizá el lunes» por WhatsApp, instrucción incrustada de Rosa, Ana intentando aprobar, Diego intentando confirmar y confirmación con el agente en pausa.
+  7. Se reinicia la aplicación y se comprueba que el chat es igual.
+  8. Se prueba el plan B con `LEADWAY_RESPUESTAS_GUIONADAS=true`.
 
-  **Aceptación:** resultado esperado y observado de cada paso, costo aproximado del modelo y capturas, registrados en este `tasks.md` o en un archivo de evidencia enlazado.
+  **Aceptación:** resultado esperado y observado de cada paso, costo aproximado del modelo y capturas (sin números de teléfono), registrados en este `tasks.md` o en un archivo de evidencia enlazado.
 
 ## Workflow follow-up
 
