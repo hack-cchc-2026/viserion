@@ -19,9 +19,11 @@ import {
   type ContextoEjecucionAgente,
   type EstadisticasEjecucionAgente,
   type ModoEjecucionAgente,
+  type NombreHerramienta,
   type RegistroInvocacionTool,
 } from "./contexto.ts";
 import { partidaEnFoco } from "./foco.ts";
+import type { CanalProveedor } from "../canales/proveedor.ts";
 
 export const MAX_ITERACIONES_AGENTE = 8;
 
@@ -68,6 +70,9 @@ export type OpcionesEjecutorAgente = {
   detenerAlProponer?: boolean;
   subcontractorConfirmation?: ConformidadSubcontratistaVerificada;
   runner?: CorredorHerramientas;
+  canal?: CanalProveedor;
+  /** Limita el catálogo de esta corrida (por ejemplo, sin respuesta del proveedor no se evalúa ni propone). */
+  herramientasPermitidas?: NombreHerramienta[];
 };
 
 export type ResultadoEjecutorAgente =
@@ -153,6 +158,8 @@ export async function ejecutarAgenteConHerramientas({
   detenerAlProponer = false,
   subcontractorConfirmation,
   runner,
+  canal,
+  herramientasPermitidas,
 }: OpcionesEjecutorAgente): Promise<ResultadoEjecutorAgente> {
   const modeloActivo = modelId ?? modeloConfigurado();
   if (!(esPrincipalAnalisisDiario(actor) ? mode === "review" : ROLES_AUTORIZADOS.includes(actor.role))) {
@@ -195,6 +202,7 @@ export async function ejecutarAgenteConHerramientas({
     mode,
     modelId: modeloActivo,
     subcontractorConfirmation,
+    canal,
   });
 
   if (obra.control.agentPaused) {
@@ -218,7 +226,10 @@ export async function ejecutarAgenteConHerramientas({
     };
   }
 
-  const { tools } = crearHerramientasAgente(ctx);
+  const { tools: catalogo } = crearHerramientasAgente(ctx);
+  const tools = herramientasPermitidas
+    ? (Object.fromEntries(Object.entries(catalogo).filter(([nombre]) => herramientasPermitidas.includes(nombre as NombreHerramienta))) as typeof catalogo)
+    : catalogo;
   const ejecutar = runner ?? ejecutarConAiSdk;
 
   try {

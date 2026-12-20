@@ -1,0 +1,241 @@
+// Respuesta del proveedor por WhatsApp (add-live-multiuser-chat 2.1, design.md decisión 4).
+// Procedimiento fijo: el texto de Rosa es entrada externa no confiable, así que no pasa por el bucle
+// libre de herramientas. El modelo solo extrae tramos dentro de `interpretar_respuesta_proveedor`, la
+// validación determinista decide y, si queda confirmado, se calcula y propone igual que «Revisar ahora».
+// Reglas: RN9 (la consulta abierta es la de la revisión vigente), RN10 (ambiguo no se acepta;
+// instrucciones ajenas se ignoran y registran) y RN18 (en pausa no se lee ni se responde).
+import type { PrismaClient } from "@reagenda/db";
+import type { WorksiteSnapshot } from "@reagenda/db/contracts";
+import { getCurrentWorksite } from "@reagenda/db/s0";
+import type { EnviarAProveedor } from "../canales/proveedor.ts";
+import { motivoLegible } from "../canales/proveedor.ts";
+import { ErrorModelo, modeloConfigurado, type ModeloLenguaje } from "../extraer.ts";
+import { crearHerramientasAgente } from "../tools/catalogo.ts";
+import { crearContextoAgente } from "../tools/contexto.ts";
+import { partidaEnFoco, siguienteInstante } from "../tools/foco.ts";
+import { sumarMinutos } from "./reloj.ts";
+import { evaluarYProponer } from "./revisar.ts";
+import { joinWithAnd, weekdayAndDay } from "./text.ts";
+
+export type EstadoRespuestaProveedor =
+  | "sin_obra"
+  | "duplicado"
+  | "pausa"
+  | "sin_consulta"
+  | "confirmado"
+  | "por_aclarar"
+  | "falla_modelo"
+  | "sin_cambio";
+
+export type ResultadoRespuestaProveedor = { estado: EstadoRespuestaProveedor; propuestas: number; respuestaEnviada: boolean };
+
+export const idMensajeEntrante = (messageId: string) => `EVT-WA-IN-${messageId}`;
+export const idRespuestaAProveedor = (messageId: string) => `EVT-WA-OUT-${messageId}`;
+
+const contieneDestinatario = (actorId: string) => `"toActorId":"${actorId}"`;
+
+/** Obra de la última consulta enviada a ese proveedor; si nunca se le consultó, la primera obra cargada. */
+export async function obraDelProveedor(db: PrismaClient, actorId: string): Promise<string | null> {
+  const ultima = await db.auditEventRecord.findFirst({
+    where: { action: "consultar_proveedor", evidenceJson: { contains: contieneDestinatario(actorId) } },
+    orderBy: { createdAt: "desc" },
+    select: { workId: true },
+  });
+  if (ultima) return ultima.workId;
+  return (await db.work.findFirst({ select: { workId: true } }))?.workId ?? null;
+}
+
+type ConsultaAbierta = { lineId: string; workItemId: string };
+
+/** Consulta más reciente a ese proveedor en la revisión vigente. Tras una respuesta aceptada la revisión avanza y ya no hay consulta abierta. */
+async function consultaAbierta(db: PrismaClient, obra: WorksiteSnapshot, actorId: string): Promise<ConsultaAbierta | null> {
+  const consulta = await db.auditEventRecord.findFirst({
+    where: {
+      workId: obra.workId,
+      revision: obra.revision,
+      category: "consulta",
+      action: "consultar_proveedor",
+      evidenceJson: { contains: contieneDestinatario(actorId) },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!consulta) return null;
+  const evidencia = JSON.parse(consulta.evidenceJson) as { lineId?: string; sourceRecordId?: string };
+  // La clave es «consulta:{workId}:{lineId}:r{revision}» (consulta.ts).
+  const lineId = evidencia.lineId ?? evidencia.sourceRecordId?.split(":")[2];
+  return lineId ? { lineId, workItemId: consulta.workItemId } : null;
+}
+
+function evidencia(obra: Pick<WorksiteSnapshot, "workId" | "revision">, sourceRecordId: string, instante: string, extra: Record<string, unknown>) {
+  return JSON.stringify({
+    workId: obra.workId,
+    revision: obra.revision,
+    source: "kapso_whatsapp",
+    sourceRecordId,
+    observedAt: instante,
+    receivedAt: instante,
+    reportedBy: "agente",
+    verificationStatus: "verificado",
+    validUntil: null,
+    ...extra,
+  });
+}
+
+export async function procesarRespuestaProveedor({
+  db,
+  modelo,
+  actorId,
+  texto,
+  messageId,
+  enviar,
+  workId,
+}: {
+  db: PrismaClient;
+  /** null si el servidor no tiene modelo configurado: se trata como falla del modelo. */
+  modelo: ModeloLenguaje | null;
+  actorId: string;
+  texto: string;
+  messageId: string;
+  enviar: EnviarAProveedor;
+  workId?: string;
+}): Promise<ResultadoRespuestaProveedor> {
+  const sinEfecto = (estado: EstadoRespuestaProveedor): ResultadoRespuestaProveedor => ({ estado, propuestas: 0, respuestaEnviada: false });
+  const idObra = workId ?? (await obraDelProveedor(db, actorId));
+  const obra = idObra ? await getCurrentWorksite(idObra, db) : null;
+  if (!obra) return sinEfecto("sin_obra");
+  if (await db.auditEventRecord.findUnique({ where: { eventId: idMensajeEntrante(messageId) }, select: { eventId: true } })) {
+    return sinEfecto("duplicado");
+  }
+
+  const persona = obra.actors.find((a) => a.actorId === actorId)?.personaName ?? "El proveedor";
+  const abierta = await consultaAbierta(db, obra, actorId);
+  const workItemId = abierta?.workItemId ?? (await partidaEnFoco(db, obra));
+  const instante = await siguienteInstante(db, obra);
+
+  // El mensaje se guarda tal cual: es lo que el chat interno muestra como mensaje de Rosa.
+  try {
+    await db.auditEventRecord.create({
+      data: {
+        eventId: idMensajeEntrante(messageId),
+        workId: obra.workId,
+        workItemId,
+        proposalId: null,
+        revision: obra.revision,
+        category: "control",
+        actorId,
+        role: "supplier",
+        action: "mensaje_usuario",
+        summary: texto,
+        reason: null,
+        occurredAt: instante,
+        evidenceJson: evidencia(obra, messageId, instante, { reportedBy: actorId, toActorId: "agente", channelMessageId: messageId, lineId: abierta?.lineId ?? null }),
+        resultingPlanVersion: obra.planVersion,
+      },
+    });
+  } catch (error) {
+    if ((error as { code?: unknown }).code === "P2002") return sinEfecto("duplicado");
+    throw error;
+  }
+
+  // Respuesta del agente a Rosa: se envía por WhatsApp y el chat interno la muestra con su resultado.
+  const responder = async (textoARosa: string, resumenInterno: string, despuesDe: number): Promise<boolean> => {
+    const r = await enviar({ actorId, texto: textoARosa });
+    const enviado = r.ok;
+    const occurredAt = sumarMinutos(instante, despuesDe);
+    const actual = (await getCurrentWorksite(obra.workId, db)) ?? obra;
+    await db.auditEventRecord.create({
+      data: {
+        eventId: idRespuestaAProveedor(messageId),
+        workId: obra.workId,
+        workItemId,
+        proposalId: null,
+        revision: actual.revision,
+        category: "control",
+        actorId: "agente",
+        role: "agent",
+        action: "respuesta_agente",
+        summary: enviado ? resumenInterno : `${resumenInterno} No se pudo enviar por WhatsApp: ${motivoLegible(r)}.`,
+        reason: r.ok ? null : `${r.motivo}${r.detalle ? `: ${r.detalle}` : ""}`,
+        occurredAt,
+        evidenceJson: evidencia(actual, messageId, occurredAt, {
+          toActorId: actorId,
+          texto: textoARosa,
+          channelMessageId: r.ok ? r.messageId : null,
+          outcome: r.ok ? "enviado" : "fallido",
+        }),
+        resultingPlanVersion: actual.planVersion,
+      },
+    });
+    return enviado;
+  };
+
+  if (obra.control.agentPaused) {
+    // RN18: no se lee ni se responde. El mensaje queda guardado para la auditoría y el chat.
+    return sinEfecto("pausa");
+  }
+
+  if (!abierta) {
+    const respuestaEnviada = await responder(
+      "Hola, gracias por escribir. No tengo consultas pendientes contigo en este momento.",
+      `${persona} escribió sin consultas pendientes; se lo indiqué por WhatsApp. No cambió nada.`,
+      1,
+    );
+    return { estado: "sin_consulta", propuestas: 0, respuestaEnviada };
+  }
+
+  const fallaModelo = async (): Promise<ResultadoRespuestaProveedor> => {
+    const respuestaEnviada = await responder(
+      "No pude leer tu respuesta. ¿Me la puedes reenviar?",
+      `No pude leer la respuesta de ${persona}. Le pedí por WhatsApp que la reenvíe; no cambió nada.`,
+      1,
+    );
+    return { estado: "falla_modelo", propuestas: 0, respuestaEnviada };
+  };
+  if (!modelo) return fallaModelo();
+
+  const ctx = crearContextoAgente({
+    db,
+    modelo,
+    workId: obra.workId,
+    actor: { actorId, role: "supplier" },
+    mode: "review",
+    modelId: modeloConfigurado(),
+  });
+  const { tools } = crearHerramientasAgente(ctx);
+  let resultado: Awaited<ReturnType<NonNullable<typeof tools.interpretar_respuesta_proveedor.execute>>>;
+  try {
+    resultado = await tools.interpretar_respuesta_proveedor.execute!(
+      { lineId: abierta.lineId, rawMessage: texto, messageId, receivedAt: instante },
+      { toolCallId: `kapso-${messageId}`, messages: [] } as never,
+    );
+  } catch (error) {
+    if (error instanceof ErrorModelo) return fallaModelo();
+    throw error;
+  }
+  const r = resultado as { status: string; tranches?: Array<{ quantity: number; date: string; time?: string | null }>; clarificationReason?: string };
+  const unidad = obra.purchaseOrderLines.find((l) => l.lineId === abierta.lineId)?.unit ?? "unidad";
+
+  if (r.status === "confirmado") {
+    const propuestas = await evaluarYProponer(db, obra.workId, abierta.lineId);
+    const tramos = joinWithAnd((r.tranches ?? []).map((t) => `${t.quantity} ${unidad}s el ${weekdayAndDay(t.date)}${t.time ? ` a las ${t.time}` : ""}`));
+    const respuestaEnviada = await responder(
+      `Gracias, registré: ${tramos}.`,
+      `Le confirmé a ${persona} por WhatsApp lo registrado: ${tramos}.`,
+      2,
+    );
+    return { estado: "confirmado", propuestas, respuestaEnviada };
+  }
+
+  if (r.status === "por_aclarar") {
+    const motivo = (r.clarificationReason ?? "La respuesta no es clara.").split(/(?<=\.)\s/)[0];
+    const respuestaEnviada = await responder(
+      `Gracias. Para registrarlo necesito que me confirmes cuántas ${unidad}s llegan y qué día. ${motivo}`,
+      `Le pedí a ${persona} por WhatsApp que confirme cantidad y fecha. Lo confirmado no cambia.`,
+      2,
+    );
+    return { estado: "por_aclarar", propuestas: 0, respuestaEnviada };
+  }
+
+  // Duplicado, desfasado, conflicto o línea desconocida: la herramienta ya dejó la traza; no se responde.
+  return sinEfecto("sin_cambio");
+}

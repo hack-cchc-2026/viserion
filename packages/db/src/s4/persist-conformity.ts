@@ -89,3 +89,47 @@ export async function persistConfirmedConformity(
   }
   return "aplicada";
 }
+
+/**
+ * Guarda la declinación de la cuadrilla (add-live-multiuser-chat 3.1). Revisión de Oscar para Nico:
+ * `respondToConformity` ya devolvía `declinada`, pero nadie la persistía. En una sola transacción
+ * cierra la propuesta como `rechazada`, registra la decisión con su motivo y su traza. El plan no cambia.
+ */
+export async function persistDeclinedConformity(
+  db: Pick<PrismaClient, "$transaction">,
+  { snapshot, proposal, decision }: {
+    snapshot: WorksiteSnapshot;
+    proposal: AlternativeProposal;
+    decision: DecisionRecord;
+  },
+): Promise<"declinada" | "conflicto"> {
+  const { workId, planVersion } = snapshot;
+  const { proposalId, workItemId } = proposal;
+  if (proposal.status !== "rechazada" || decision.action !== "declinar_cuadrilla" ||
+      decision.workId !== workId || decision.proposalId !== proposalId ||
+      decision.workItemId !== workItemId || decision.resultingPlanVersion !== planVersion) {
+    return "conflicto";
+  }
+  try {
+    await db.$transaction(async (tx) => {
+      const work = await tx.work.findUnique({ where: { workId }, select: { agentPaused: true, planVersion: true } });
+      if (!work || work.agentPaused || work.planVersion !== planVersion) throw new ConformityConflict();
+      const claimed = await tx.alternativeProposalRecord.updateMany({
+        where: { proposalId, workId, workItemId, revision: proposal.revision, status: "espera_conformidad" },
+        data: { status: "rechazada" },
+      });
+      if (claimed.count !== 1) throw new ConformityConflict();
+      const { contractVersion: _contractVersion, evidence: detail, ...fields } = decision;
+      const record = { ...fields, evidenceJson: JSON.stringify(detail) };
+      await tx.decisionEventRecord.create({ data: record });
+      await tx.auditEventRecord.create({
+        data: { ...record, category: "decision", summary: `El subcontratista no puede tomar la propuesta. El plan sigue en la versión ${planVersion}.` },
+      });
+    });
+  } catch (error) {
+    if (error instanceof ConformityConflict) return "conflicto";
+    throw error;
+  }
+  return "declinada";
+}
+

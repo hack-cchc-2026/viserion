@@ -130,7 +130,7 @@ const PHASES = [
     ["El administrador ve cada paso que dio el agente", "done",
       "En el historial del administrador aparece cada acción del agente, marcada como \"Herramienta\". Se revisó el 20 de diciembre en celular y en computador, en modo claro y oscuro."],
     ["Recibir la respuesta de Rosa por WhatsApp", "doing",
-      "Hoy el flujo de la app usa la respuesta del guion. La propuesta es enviarle la consulta a Rosa por WhatsApp mediante Kapso y procesar lo que conteste desde su teléfono. Rosa sigue sin acceso a la app.\n\nEl cliente de Kapso ya está implementado. Falta conectarlo al flujo de consultas y respuestas y ensayarlo con el equipo."],
+      "El agente le manda la consulta a Rosa por WhatsApp mediante Kapso, lee lo que contesta desde su teléfono y le confirma lo que registró. Rosa no tiene acceso a la app. El guion queda como plan B.\n\nSe probó en local el 20 de diciembre: la consulta y la confirmación llegaron al WhatsApp. Falta recibir respuestas reales en la app publicada y ensayarlo con el equipo."],
   ]},
   { title: "Las personas deciden", why: "Nada cambia sin aprobación humana", items: [
     ["El jefe de terreno corrige y aprueba", "done",
@@ -141,8 +141,8 @@ const PHASES = [
       "Hay una pantalla con todo lo que ocurrió, en orden: quién hizo qué y a qué hora."],
     ["El administrador puede pausar el agente", "done",
       "Con un botón, el administrador detiene al agente. Mientras está en pausa, el agente no avisa, no pregunta y no propone nada."],
-    ["El subcontratista aprueba en la demo", "todo",
-      "Para que el plan cambie, falta el \"sí\" del subcontratista. Ya puede entrar a la app y ver el chat, pero no tiene un botón para aprobar.\n\nSin esto, el plan nuevo nunca aparece en pantalla.\n\nFalta: la tarjeta para que apruebe desde el chat. Ya está propuesta por el equipo."],
+    ["El subcontratista aprueba en la demo", "doing",
+      "Cuando el jefe de terreno aprueba, al subcontratista le aparece en el chat una tarjeta para confirmar o decir que no puede. Si confirma, el plan nuevo aparece. Nadie más puede responder por él.\n\nSe probó en local el 20 de diciembre. Falta revisarla en pantalla, en celular y computador."],
   ]},
   { title: "Preparar la demo", why: "Falta ensayar el recorrido completo en pantalla", items: [
     ["Probar la historia completa de principio a fin", "doing",

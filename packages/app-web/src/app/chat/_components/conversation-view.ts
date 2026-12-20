@@ -2,9 +2,10 @@ import type { AlternativeProposal, BlockShortage } from "@reagenda/db/contracts"
 import type { BlockStatus } from "@/components/status/BlockStatusBadge";
 import type { ControlItem } from "@/components/work-items/ControlList";
 import type { ProposalOption } from "@/components/work-items/ProposalOptionsDialog";
+import type { ConformityBlock, ConformityState } from "@/components/work-items/ConformityCard";
 import type { ProposalState } from "@/components/work-items/ProposalCard";
 import type { ShortageRow } from "@/components/work-items/ShortageCard";
-import { AGENT_AUTHOR_ID, type Conversation, type ShortageEntry } from "@/lib/contracts/conversation.schemas";
+import { AGENT_AUTHOR_ID, type ConformityRequestEntry, type Conversation, type ShortageEntry } from "@/lib/contracts/conversation.schemas";
 import { longDay, shortDay } from "@/lib/format/dates";
 import { joinWithAnd } from "@/lib/format/text";
 
@@ -118,3 +119,38 @@ export function proposalView(conversation: Conversation, proposal: AlternativePr
     statusReason: closed ? proposal.reasons.at(-1) : undefined,
   };
 }
+
+export type ConformityView = {
+  state: ConformityState;
+  stateLabel: string;
+  summary: string;
+  blocks: ConformityBlock[];
+  note: string;
+};
+
+/** Tarjeta de conformidad (add-live-multiuser-chat 3.3): textos según quién mira y el estado que entrega el servidor. */
+export function conformityView(conversation: Conversation, entry: ConformityRequestEntry): ConformityView {
+  const owner = conversation.actors.find((item) => item.actorId === entry.ownerActorId)?.personaName ?? "el subcontratista";
+  const isOwner = conversation.viewerActorId === entry.ownerActorId;
+  const byStatus: Record<ConformityRequestEntry["status"], { state: ConformityState; label: string }> = {
+    pendiente: { state: "pending", label: isOwner ? "Esperando tu respuesta" : `Esperando a ${owner}` },
+    confirmada: { state: "confirmed", label: isOwner ? "Confirmaste la cuadrilla" : `${owner} confirmó` },
+    declinada: { state: "declined", label: isOwner ? "Respondiste que no puedes" : `${owner} no puede` },
+    vencida: { state: "expired", label: "Ya no está vigente" },
+  };
+  const { state, label } = byStatus[entry.status];
+  return {
+    state,
+    stateLabel: label,
+    summary: isOwner
+      ? `Terreno aprobó mover tu cuadrilla al ${entry.frontName}. ¿Puedes tomarlo?`
+      : `Terreno aprobó mover la cuadrilla de ${owner} al ${entry.frontName}.`,
+    blocks: entry.blocks.map((block) => ({
+      id: block.assignmentId,
+      label: block.aliasId ?? block.assignmentId,
+      schedule: `${longDay(block.date)} · ${block.startTime} a ${block.endTime}`,
+    })),
+    note: "El plan cambia solo cuando el subcontratista confirma. Si no puede, el plan sigue igual.",
+  };
+}
+

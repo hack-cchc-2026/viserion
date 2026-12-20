@@ -47,6 +47,10 @@ function route(path: string, method: string, body: unknown): Response {
   if (decision) {
     const input = proposalDecisionRequestSchema.safeParse(body);
     if (!input.success) return fail(422, "La decisión requiere un motivo.");
+    // add-live-multiuser-chat: la conformidad de Luis solo existe con la API real.
+    if (input.data.action === "confirmar_cuadrilla" || input.data.action === "declinar_cuadrilla") {
+      return fail(422, "Los datos de prueba no simulan la conformidad del subcontratista.");
+    }
     return json(decide(decodeURIComponent(decision[1]), input.data));
   }
 

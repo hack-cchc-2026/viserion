@@ -43,6 +43,8 @@ import {
   redistribuirCargaSchema,
 } from "./schemas.ts";
 import { partidaPendiente, siguienteInstante } from "./foco.ts";
+import { entregarConsulta } from "../canales/proveedor.ts";
+import { solicitarConformidad } from "../orquestador/conformidad.ts";
 
 class ConflictoTransaccion extends Error {}
 
@@ -216,6 +218,19 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
 
       const registro = await registrarDecision(ctx.db, decision);
       if (registro === "registrada") ctx.estadisticas.consultas += 1;
+      // add-live-multiuser-chat 1.2: con el guion apagado, la consulta registrada se entrega por WhatsApp.
+      const whatsapp =
+        registro === "registrada" && decision.accion === "enviar" && ctx.canal && !ctx.canal.respuestasGuionadas
+          ? await entregarConsulta(ctx.db, {
+              obra,
+              clave: decision.consulta.clave,
+              workItemId: decision.consulta.workItemId,
+              toActorId: decision.mensaje.toActorId,
+              texto: decision.mensaje.texto,
+              occurredAt: decision.evento.occurredAt,
+              enviar: ctx.canal.enviar,
+            })
+          : null;
       const mensaje = decision.accion === "aclarar_interno" ? decision.mensaje.texto : decision.evento.summary;
       const status = (registro === "registrada" ? "enviada" : "duplicada") as "enviada" | "duplicada";
       await registrarTrazaTool(ctx, {
@@ -231,6 +246,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         lineId,
         mensaje,
         consultedAt: decision.evento.occurredAt,
+        ...(whatsapp ? { whatsapp: whatsapp.ok ? ("enviado" as const) : ("fallido" as const) } : {}),
       };
     },
   });
@@ -1071,25 +1087,17 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           return { status: "bloqueada_requisito" as const, kind, reason };
         }
 
-        const sub = obra.actors.find((a) => a.role === "subcontractor");
-        if (!sub) return { status: "bloqueada_requisito" as const, kind, reason: "Subcontratista no encontrado." };
-        const noticeId = `AV-CONF-${obra.workId}-${fila.proposalId}`;
-        const body = `${workItemId}: terreno aprobó mover los bloques afectados al frente ${fila.recommendedFrontId ?? "propuesto"}. Se solicita conformidad de cuadrilla.`;
-        const creada = await crearSiNoExiste(() =>
-          ctx.db.internalNotice.create({
-            data: {
-              noticeId,
-              workId: obra.workId,
-              workItemId,
-              materialId: "PERFILES",
-              kind,
-              revision: obra.revision,
-              recipientId: sub.actorId,
-              recipientRole: sub.role,
-              body,
-            },
-          }),
-        );
+        // add-live-multiuser-chat 3.2 (revisión de Oscar para Nico): el destinatario es el dueño de la
+        // cuadrilla afectada, no el primer subcontratista de la obra (podía ser Diego).
+        const solicitud = await solicitarConformidad(ctx.db, obra, {
+          proposalId: fila.proposalId,
+          workItemId: fila.workItemId,
+          affectedAssignments: JSON.parse(fila.affectedAssignmentsJson) as string[],
+          recommendedFrontId: fila.recommendedFrontId,
+        });
+        if (!solicitud.ok) return { status: "bloqueada_requisito" as const, kind, reason: solicitud.reason };
+        const { creada, noticeId } = solicitud;
+        const sub = { role: solicitud.recipientRole };
         if (creada) ctx.estadisticas.notificaciones += 1;
         await registrarTrazaTool(ctx, {
           obra,

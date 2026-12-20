@@ -46,7 +46,15 @@ export async function registrarDecision(db: BaseAgente, decision: DecisionConsul
         summary: e.summary,
         reason: e.reason,
         occurredAt: e.occurredAt,
-        evidenceJson: JSON.stringify(e.evidence),
+        // add-live-multiuser-chat: destinatario y línea quedan en la evidencia para el canal externo.
+        // No son parte de evidenceSchema: se leen solo en el servidor.
+        evidenceJson: JSON.stringify(
+          decision.accion === "enviar"
+            ? { ...e.evidence, toActorId: decision.mensaje.toActorId, lineId: decision.consulta.lineId }
+            : decision.accion === "aclarar_interno"
+              ? { ...e.evidence, toActorId: decision.mensaje.toActorId }
+              : e.evidence,
+        ),
         resultingPlanVersion: e.resultingPlanVersion,
       },
     });

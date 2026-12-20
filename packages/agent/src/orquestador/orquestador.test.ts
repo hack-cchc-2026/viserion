@@ -66,7 +66,7 @@ const resumen = (e: { kind: string; occurredAt: string; authorId?: string }) => 
 test("revisar: consulta a Rosa, interpreta su respuesta, calcula la cuenta y propone; el chat lo muestra en orden", async (t) => {
   const { db } = await obraTemporal(t);
   const { cliente, estado } = modelo();
-  const r = await revisarObra({ db, modelo: cliente, actor: carla });
+  const r = await revisarObra({ db, modelo: cliente, actor: carla, respuestasGuionadas: true });
   assert.deepEqual(r, { ok: true, consultas: 1, compromisos: 1, propuestas: 1 });
   assert.equal(estado.llamadas, 1);
   assert.equal((await getCurrentWorksite(carla.workId, db))!.revision, 2, "la respuesta abre la revisión 2");
@@ -96,9 +96,9 @@ test("revisar: consulta a Rosa, interpreta su respuesta, calcula la cuenta y pro
 test("revisión repetida: no repite consulta, respuesta, cuenta ni propuesta, y no vuelve a llamar al modelo", async (t) => {
   const { db } = await obraTemporal(t);
   const { cliente, estado } = modelo();
-  await revisarObra({ db, modelo: cliente, actor: carla });
+  await revisarObra({ db, modelo: cliente, actor: carla, respuestasGuionadas: true });
   const antes = await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId });
-  assert.deepEqual(await revisarObra({ db, modelo: cliente, actor: carla }), { ok: true, consultas: 0, compromisos: 0, propuestas: 0 });
+  assert.deepEqual(await revisarObra({ db, modelo: cliente, actor: carla, respuestasGuionadas: true }), { ok: true, consultas: 0, compromisos: 0, propuestas: 0 });
   assert.equal(estado.llamadas, 1);
   assert.deepEqual(await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }), antes);
 });
@@ -107,7 +107,7 @@ test("en pausa no consulta ni llama al modelo, responde 409 y deja el bloqueo vi
   const { db } = await obraTemporal(t);
   await db.work.update({ where: { workId: carla.workId }, data: { agentPaused: true } });
   const { cliente, estado } = modelo();
-  const r = await revisarObra({ db, modelo: cliente, actor: carla });
+  const r = await revisarObra({ db, modelo: cliente, actor: carla, respuestasGuionadas: true });
   assert.equal(!r.ok && r.status, 409);
   assert.equal(estado.llamadas, 0);
   assert.equal(await db.deliveryCommitmentRecord.count(), 0);
@@ -119,19 +119,19 @@ test("en pausa no consulta ni llama al modelo, responde 409 y deja el bloqueo vi
 test("falla del modelo: 503, no guarda compromiso ni sube la revisión; al reintentar completa sin repetir la consulta", async (t) => {
   const { db } = await obraTemporal(t);
   const caido = modelo({ rechazo: true });
-  const r = await revisarObra({ db, modelo: caido.cliente, actor: carla });
+  const r = await revisarObra({ db, modelo: caido.cliente, actor: carla, respuestasGuionadas: true });
   assert.equal(!r.ok && r.status, 503);
   assert.equal(await db.deliveryCommitmentRecord.count(), 0);
   assert.equal((await getCurrentWorksite(carla.workId, db))!.revision, 1);
   const bien = modelo();
-  assert.deepEqual(await revisarObra({ db, modelo: bien.cliente, actor: carla }), { ok: true, consultas: 0, compromisos: 1, propuestas: 1 });
+  assert.deepEqual(await revisarObra({ db, modelo: bien.cliente, actor: carla, respuestasGuionadas: true }), { ok: true, consultas: 0, compromisos: 1, propuestas: 1 });
   assert.equal(await db.auditEventRecord.count({ where: { category: "consulta" } }), 1);
 });
 
 test("respuesta ambigua: no cambia la revisión ni propone, y el chat dice que lo confirmado no cambia", async (t) => {
   const { db } = await obraTemporal(t);
   const ambigua = modelo({ salida: { tramos: [{ ...salidaRosa.tramos[0], tentative: true }], instruccionesAjenas: [] } });
-  assert.deepEqual(await revisarObra({ db, modelo: ambigua.cliente, actor: carla }), { ok: true, consultas: 1, compromisos: 1, propuestas: 0 });
+  assert.deepEqual(await revisarObra({ db, modelo: ambigua.cliente, actor: carla, respuestasGuionadas: true }), { ok: true, consultas: 1, compromisos: 1, propuestas: 0 });
   assert.equal((await getCurrentWorksite(carla.workId, db))!.revision, 1);
   const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
   assert.equal(chat.entries.length, 4);
@@ -140,13 +140,13 @@ test("respuesta ambigua: no cambia la revisión ni propone, y el chat dice que l
 
 test("reconstrucción: tras reiniciar la aplicación el chat es el mismo; tras reiniciar la obra queda vacío y se puede revisar de nuevo", async (t) => {
   const { db, abrir } = await obraTemporal(t);
-  await revisarObra({ db, modelo: modelo().cliente, actor: carla });
+  await revisarObra({ db, modelo: modelo().cliente, actor: carla, respuestasGuionadas: true });
   const antes = await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId });
   assert.deepEqual(await construirConversacion({ db: abrir(), workId: carla.workId, viewerActorId: carla.actorId }), antes);
 
   assert.equal((await resetWorksite({ workId: carla.workId, ...admin, reason: "Ensayo" }, db)).status, 200);
   assert.deepEqual((await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!.entries, []);
-  assert.deepEqual(await revisarObra({ db, modelo: modelo().cliente, actor: carla }), { ok: true, consultas: 1, compromisos: 1, propuestas: 1 });
+  assert.deepEqual(await revisarObra({ db, modelo: modelo().cliente, actor: carla, respuestasGuionadas: true }), { ok: true, consultas: 1, compromisos: 1, propuestas: 1 });
 });
 
 test("solo administración y terreno revisan; una obra sin cargar responde 404", async (t) => {
@@ -162,7 +162,7 @@ test("respuesta parcial: el compromiso no aumenta existencias, no reserva ni cam
   const inventario = () => db.inventoryRecord.findMany({ where: { workId: carla.workId }, orderBy: { materialId: "asc" } });
   const antes = await inventario();
   const planteado = await db.work.findUniqueOrThrow({ where: { workId: carla.workId }, select: { planVersion: true } });
-  assert.deepEqual(await revisarObra({ db, modelo: modelo().cliente, actor: carla }), { ok: true, consultas: 1, compromisos: 1, propuestas: 1 });
+  assert.deepEqual(await revisarObra({ db, modelo: modelo().cliente, actor: carla, respuestasGuionadas: true }), { ok: true, consultas: 1, compromisos: 1, propuestas: 1 });
   assert.deepEqual(await inventario(), antes, "stock físico, retiros y reservas sin cambios");
   assert.equal(antes.find((i) => i.materialId === "MAT-PLANCHA-YC")?.onHand, 0, "las planchas siguen en cero");
   assert.equal((await db.work.findUniqueOrThrow({ where: { workId: carla.workId } })).planVersion, planteado.planVersion);
@@ -183,7 +183,7 @@ test("responsable incierto: pregunta adentro a terreno, sin contactar al proveed
   assert.equal((await loadWorksite(sinProveedor, admin, db)).status, 200);
 
   const { cliente, estado } = modelo();
-  const r = await revisarObra({ db, modelo: cliente, actor: carla });
+  const r = await revisarObra({ db, modelo: cliente, actor: carla, respuestasGuionadas: true });
   assert.deepEqual(r, { ok: true, consultas: 1, compromisos: 0, propuestas: 0 });
   assert.equal(estado.llamadas, 0);
   const eventos = await db.auditEventRecord.findMany({ where: { category: "consulta" } });
@@ -196,7 +196,7 @@ test("responsable incierto: pregunta adentro a terreno, sin contactar al proveed
   assert.ok(pregunta.kind === "message" && pregunta.authorId === "agent");
   assert.match(pregunta.text, /^Carla, para la OC-1043 .* no sabemos a quién consultar el despacho\. La línea no tiene proveedor identificado\. ¿Quién es el responsable\?$/);
   // Revisar de nuevo no repite la pregunta interna (RN9).
-  assert.deepEqual(await revisarObra({ db, modelo: cliente, actor: carla }), { ok: true, consultas: 0, compromisos: 0, propuestas: 0 });
+  assert.deepEqual(await revisarObra({ db, modelo: cliente, actor: carla, respuestasGuionadas: true }), { ok: true, consultas: 0, compromisos: 0, propuestas: 0 });
 });
 
 // Decisión de terreno con las mismas piezas que el servicio de S4 de app-web: motor puro y
@@ -241,7 +241,7 @@ async function decidir(db: PrismaClient, proposalId: string, comando: { action: 
 
 test("decisiones en el chat: corrección del piso 4, propuesta del piso 6 y aprobación con pedido de conformidad a Luis", async (t) => {
   const { db, abrir } = await obraTemporal(t);
-  await revisarObra({ db, modelo: modelo().cliente, actor: carla });
+  await revisarObra({ db, modelo: modelo().cliente, actor: carla, respuestasGuionadas: true });
   const correccion = await decidir(db, "PROP-P-TAB-R2", { action: "corregir", frontId: "F-P4", reason: "El piso 4 está bloqueado por eléctricos." });
   assert.equal(correccion.replacement?.recommendedFrontId, "F-P6");
   await decidir(db, correccion.replacement!.proposalId, { action: "aprobar", reason: "El piso 6 está liberado." });

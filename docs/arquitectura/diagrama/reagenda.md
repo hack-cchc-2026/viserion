@@ -12,16 +12,17 @@ flowchart LR
     api-interna["API interna por lote<br/><small>POST autenticado; resultados por obra</small>"]
     motor["Motor de reglas<br/><small>Cobertura por bloque, avance y frentes</small>"]
     interp["Intérprete<br/><small>Agente con tools y validación Zod</small>"]
-    canal["Canal<br/><small>Mensajería interna por rol</small>"]
+    canal["Canal<br/><small>Mensajería interna por rol y WhatsApp del proveedor</small>"]
     db[("SQLite<br/><small>Partidas, asignaciones, OC, stock, registro</small>")]
     reloj["Scheduler y worker BullMQ<br/><small>Diario · 07:00 America/Santiago</small>"]
   end
   redis[("Redis · BullMQ<br/><small>Cola y recurrencia, no datos de negocio</small>")]
   claude(["Claude API<br/><small>Servicio externo</small>"])
+  kapso(["Kapso · WhatsApp<br/><small>Servicio externo; consulta y respuesta del proveedor</small>"])
   admin(["Administrador de obra<br/><small>Dueño; configura y pausa</small>"])
   jefa(["Jefe de terreno<br/><small>Aprueba o corrige; carga el parte diario</small>"])
   compras(["Abastecimiento<br/><small>Recibe aviso de OC faltante</small>"])
-  prov(["Proveedor<br/><small>Responde en vivo</small>"])
+  prov(["Proveedor<br/><small>Responde en vivo por WhatsApp; sin usuario en la app</small>"])
   sub(["Subcontratista<br/><small>Confirma su cuadrilla; avisa recepciones</small>"])
   bodega(["Jefe de bodega<br/><small>Recibe el aviso de cada recepción</small>"])
   csv(["CSV sintéticos<br/><small>Obra de ejemplo, formato ERP</small>"])
@@ -35,10 +36,12 @@ flowchart LR
   orq ==>|"1·5 calcular"| motor
   orq -->|"2 preguntar"| canal
   canal -->|"2 enviar"| chat
-  chat -->|"2 consulta OC"| prov
+  canal -->|"2 consulta OC por WhatsApp"| kapso
+  kapso -->|"2 consulta OC"| prov
   chat -->|"2 aviso sin OC"| compras
   chat -->|"2·8 pide aviso o propone cambio"| sub
-  prov ==>|"3 70 de 120"| chat
+  prov ==>|"3 70 de 120"| kapso
+  kapso ==>|"3 webhook firmado"| canal
   sub -->|"3·8 avisa recepción o confirma"| chat
   chat -->|"3·8 mensaje recibido"| canal
   chat -->|"3 llegada prevista"| bodega
@@ -52,9 +55,9 @@ flowchart LR
   jefa -->|"parte diario"| bandeja
   admin ==>|"configura o pausa"| bandeja
   csv -.->|"seed"| db
-  linkStyle 21,25 stroke:#f5a524,stroke-width:3px
+  linkStyle 15,23,27 stroke:#f5a524,stroke-width:3px
   classDef externo stroke-dasharray:4 3
-  class claude,admin,jefa,compras,prov,sub,bodega,csv externo
+  class claude,kapso,admin,jefa,compras,prov,sub,bodega,csv externo
 ```
 
 Leyenda: `==>` flujo principal, `-.->` carga inicial, óvalo = actor o servicio externo, cilindro = base de datos. La flecha naranja es donde decide una persona.
@@ -69,15 +72,16 @@ Leyenda: `==>` flujo principal, `-.->` carga inicial, óvalo = actor o servicio 
 | `api-interna` | API interna por lote | POST autenticado; resultados por obra | backend | POST /api/internal/daily-analysis valida credencial de servicio y cuerpo estricto, enumera todos los registros Work y solicita su análisis secuencial. No acepta actorId ni role del request. |
 | `motor` | Motor de reglas | Cobertura por bloque, avance y frentes | backend | packages/engine: TypeScript puro con tests (Vitest). No importa la IA ni la base de datos. |
 | `interp` | Intérprete | Agente con tools y validación Zod | backend | packages/agent: Claude mediante el AI SDK de Vercel (ai + @ai-sdk/anthropic) con herramientas acotadas y salida estructurada validada por Zod. En interpretar_respuesta_proveedor la validación determinista exige respaldo en el texto y pide aclaración si es ambiguo en vez de adivinar. |
-| `canal` | Canal | Mensajería interna por rol | backend |  |
+| `canal` | Canal | Mensajería interna por rol y WhatsApp del proveedor | backend | Avisos internos (InternalNotice) y chat propio por rol. Hacia el proveedor: canales/kapso.ts envía por WhatsApp y POST /api/webhooks/kapso recibe su respuesta con firma HMAC, deduplicación y un procedimiento fijo (propuesta add-live-multiuser-chat, enmienda de D5). |
 | `db` | SQLite | Partidas, asignaciones, OC, stock, registro | database | Prisma + SQLite. Nada se sobrescribe: cada aprobación crea una versión nueva y todo queda en el registro de auditoría. El esquema queda listo para migrar a Postgres; la migración no entra en la demo. |
 | `reloj` | Scheduler y worker BullMQ | Diario · 07:00 America/Santiago | backend | packages/scheduler registra una recurrencia estable en Redis y procesa un job global con un POST por lote. El botón Revisar ahora permanece como disparador manual independiente. |
 | `redis` | Redis · BullMQ | Cola y recurrencia, no datos de negocio | database | Estado operacional de la cola y la programación. Los resultados del lote no se persisten aquí como datos de negocio ni en una tabla de ejecuciones diaria. |
 | `claude` | Claude API | Servicio externo | external |  |
+| `kapso` | Kapso · WhatsApp | Servicio externo; consulta y respuesta del proveedor | external |  |
 | `admin` | Administrador de obra | Dueño; configura y pausa | external |  |
 | `jefa` | Jefe de terreno | Aprueba o corrige; carga el parte diario | external |  |
 | `compras` | Abastecimiento | Recibe aviso de OC faltante | external |  |
-| `prov` | Proveedor | Responde en vivo | external |  |
+| `prov` | Proveedor | Responde en vivo por WhatsApp; sin usuario en la app | external |  |
 | `sub` | Subcontratista | Confirma su cuadrilla; avisa recepciones | external |  |
 | `bodega` | Jefe de bodega | Recibe el aviso de cada recepción | external |  |
 | `csv` | CSV sintéticos | Obra de ejemplo, formato ERP | external |  |
@@ -98,10 +102,12 @@ El número es el paso del caso en [prototypes/arquitectura.html](../../prototype
 | 1·5 | `orq` → `motor` | calcular | emphasis |
 | 2 | `orq` → `canal` | preguntar | normal |
 | 2 | `canal` → `chat` | enviar | normal |
-| 2 | `chat` → `prov` | consulta OC | normal |
+| 2 | `canal` → `kapso` | consulta OC por WhatsApp | normal |
+| 2 | `kapso` → `prov` | consulta OC | normal |
 | 2 | `chat` → `compras` | aviso sin OC | normal |
 | 2·8 | `chat` → `sub` | pide aviso o propone cambio | normal |
-| 3 | `prov` → `chat` | 70 de 120 | emphasis |
+| 3 | `prov` → `kapso` | 70 de 120 | emphasis |
+| 3 | `kapso` → `canal` | webhook firmado | security |
 | 3·8 | `sub` → `chat` | avisa recepción o confirma | normal |
 | 3·8 | `chat` → `canal` | mensaje recibido | normal |
 | 3 | `chat` → `bodega` | llegada prevista | normal |
