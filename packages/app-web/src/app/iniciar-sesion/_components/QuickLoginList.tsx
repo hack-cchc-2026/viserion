@@ -46,7 +46,7 @@ export function QuickLoginList({ options, submit, pending }: QuickLoginListProps
                     <Icon className={`size-4 ${loading ? "motion-safe:animate-spin" : ""}`} aria-hidden />
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="text-sm leading-tight font-semibold">{option.roleLabel}</span>
+                    <span className="text-sm leading-tight font-semibold hyphens-auto wrap-break-word">{option.roleLabel}</span>
                     <span className="text-xs leading-4 text-texto/75">{option.personaName}</span>
                   </span>
                 </button>
