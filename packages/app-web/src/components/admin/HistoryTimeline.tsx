@@ -5,7 +5,6 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
 export type HistoryEntryTool = {
-  code: string;
   label: string;
   blocked?: boolean;
 };
@@ -42,10 +41,9 @@ export function HistoryTimeline({ entries }: { entries: HistoryEntry[] }) {
                 <Badge variant={entry.tool.blocked ? "destructive" : "secondary"}>
                   {entry.tool.blocked ? <ShieldAlert aria-hidden /> : <Wrench aria-hidden />}
                   <span>
-                    {entry.tool.blocked ? "Herramienta bloqueada" : "Herramienta"} · {entry.tool.label}
+                    {entry.tool.blocked ? "Bloqueado" : "Agente"} · {entry.tool.label}
                   </span>
                 </Badge>
-                <span className="lw-tabular text-xs text-muted-foreground">{entry.tool.code}</span>
               </div>
             )}
             <p className={cn(entry.superseded && "line-through")}>{entry.summary}</p>

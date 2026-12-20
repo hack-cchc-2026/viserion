@@ -36,7 +36,9 @@ export const reviewPtabDispatch = async (workId: string, db: PrismaClient = pris
     });
     if (!assignments.length) return { ok: false, status: 422, outcome: "bloques_desconocidos" } as const;
     const noticeId = `AV-DESPACHO-${workId}-P-TAB-${requirement.materialId}-R${work.revision}`;
-    const body = `${requirement.workItemId}: ${line.ordered - line.received} ${requirement.unit} de ${requirement.materialName} (${line.orderId}) sin despacho confirmado. Bloques: ${assignments.map((item) => item.aliasId ? `${item.aliasId} (${item.assignmentId})` : item.assignmentId).join(", ")}.`;
+    const blocks = assignments.map((item) => item.aliasId ?? item.assignmentId);
+    const blockList = blocks.length > 1 ? `${blocks.slice(0, -1).join(", ")} y ${blocks.at(-1)}` : blocks[0];
+    const body = `${requirement.workItemId}: ${line.ordered - line.received} ${requirement.materialName.toLowerCase()} de la ${line.orderId} no tienen despacho confirmado. Afecta a los bloques ${blockList}.`;
     const notice = await tx.internalNotice.upsert({
       where: { noticeId },
       create: {
