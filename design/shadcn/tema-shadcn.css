@@ -1,7 +1,8 @@
 /*
- * Leadway · tema de shadcn/ui · propuesta v1
+ * Leadway · tema de shadcn/ui · propuesta v2 (modo oscuro v2)
  * NO está importado en la app. Para usarlo: importarlo en globals.css después de tema.css.
- * Apunta las variables de shadcn a los roles de tema.css y a los tokens lw-* de tokens.css.
+ * Apunta las variables de shadcn a los roles de tema.css. Requiere los roles de
+ * design/tokens/tema-oscuro-v2.css (acento, estado-*, sobre-estado).
  * No lleva valores propios, salvo --radius, que es el valor por defecto de shadcn.
  */
 
@@ -20,12 +21,15 @@
   --muted-foreground: color-mix(in oklab, var(--tema-texto) 75%, transparent);
   --accent: var(--tema-superficie);
   --accent-foreground: var(--tema-texto);
-  --destructive: var(--color-lw-red);
-  --success: var(--color-lw-green);
-  --warning: var(--color-lw-amber);
+  --destructive: var(--tema-estado-critico);
+  --destructive-foreground: var(--tema-sobre-estado);
+  --success: var(--tema-estado-ok);
+  --success-foreground: var(--tema-sobre-estado);
+  --warning: var(--tema-estado-alerta);
+  --warning-foreground: var(--tema-sobre-estado);
   --border: color-mix(in oklab, var(--tema-texto) 10%, transparent);
   --input: color-mix(in oklab, var(--tema-texto) 15%, transparent);
-  --ring: var(--color-lw-teal);
+  --ring: var(--tema-acento);
   --radius: 0.625rem; /* TODO(tokens): diseño no entregó radios; es el valor por defecto de shadcn */
 }
 
@@ -45,15 +49,18 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
   /* tokens.css apaga la paleta de Tailwind (--color-*: initial). Varios componentes de shadcn
      usan text-white (destructive) y bg-black/50 (fondos de diálogo): se devuelven con tokens.
-     TODO(tokens): falta un token de texto sobre color lleno; mientras, lw-surface. */
+     Aun así, en button.tsx y badge.tsx conviene cambiar text-white por text-destructive-foreground. */
   --color-white: var(--color-lw-surface);
   --color-black: var(--color-lw-slate);
 

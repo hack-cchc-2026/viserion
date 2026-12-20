@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
 @import "../styles/tema.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 /*
  * next/font sirve las fuentes con un nombre interno propio, así que los
@@ -16,4 +18,10 @@ body {
   background: var(--color-fondo);
   color: var(--color-texto);
   font-family: var(--font-sans);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
 }

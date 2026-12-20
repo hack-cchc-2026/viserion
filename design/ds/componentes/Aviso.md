@@ -6,7 +6,7 @@ Mensaje breve sobre el resultado de una acción, con ícono, texto y botón para
 
 **Estado**: propuesta de diseño v1.
 
-**Variantes**: información (`Info`, `lw-teal`), éxito (`CircleCheck`, `lw-green`) y error (`OctagonX`, `lw-red`). El color está solo en el ícono; el texto va en el rol `texto`.
+**Variantes**: información (`Info`, `acento`), éxito (`CircleCheck`, `estado-ok`) y error (`OctagonX`, `estado-critico`). El color está solo en el ícono; el texto va en el rol `texto`.
 
 **Reglas**
 - Dice lo que pasó según el servidor, no lo que la interfaz supone.

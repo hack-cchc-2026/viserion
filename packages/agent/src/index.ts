@@ -22,9 +22,11 @@ export {
 } from "./consulta.ts";
 export {
   clavesConsultadas,
+  compromisosDeLinea,
   guardarCompromiso,
   hayCompromisoConfirmado,
   registrarDecision,
   type BaseAgente,
   type ResultadoRegistro,
 } from "./persistencia.ts";
+export { compromisoVigente, decidirLlegada, esMismoMensaje, type Llegada } from "./vigencia.ts";

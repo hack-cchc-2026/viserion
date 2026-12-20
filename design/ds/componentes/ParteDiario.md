@@ -7,7 +7,7 @@ Resumen del avance de una partida en la jornada: ejecutado, real frente a previs
 **Estado**: propuesta de diseño v1.
 
 **Estados**
-- **Con parte**: barra de avance real (`bg-texto`) con una marca del previsto (`lw-teal`), y las cifras en `lw-tabular`.
+- **Con parte**: barra de avance real (`bg-texto`) con una marca del previsto (`acento`), y las cifras en `lw-tabular`.
 - **Cero informado**: muestra el cero que registró la persona.
 - **Sin parte**: pasada la hora límite (18:00 en el caso cero), el avance del día es Desconocido (EstadoPartida). Nunca se muestra como cero.
 

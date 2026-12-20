@@ -18,17 +18,29 @@ Dos capas:
 | Capa | Tokens | Uso |
 |---|---|---|
 | Roles (cambian con el modo) | `fondo`, `superficie`, `texto` | Siempre para fondo y texto: `bg-fondo`, `bg-superficie`, `text-texto`. Tonos intermedios con opacidad: `text-texto/75` para texto secundario, `border-texto/10` para bordes. |
-| Paleta de diseño (igual en ambos modos) | `lw-teal`, `lw-amber`, `lw-red`, `lw-green` | Acento y estados, cada uno con significado fijo. |
+| Estados y acento (cambian con el modo, propuesta v2) | `acento`, `estado-ok`, `estado-alerta`, `estado-critico`, `sobre-estado` | Cada uno con significado fijo. Apuntan a los `lw-*` en claro y a tonos más claros en oscuro. |
+| Paleta de la entrega | `lw-teal`, `lw-amber`, `lw-red`, `lw-green` | Base de los roles de estado; no se usan directo. |
 | Base de los roles | `lw-slate`, `lw-surface`, `lw-surface-alt` | No se usan directo: en modo oscuro no cambian. |
 
 | Token | Significado |
 |---|---|
-| `lw-teal` | Acento, frente listo |
-| `lw-amber` | Alerta, restricción |
-| `lw-red` | Crítico, bloqueo |
-| `lw-green` | Validado, cierre |
+| `acento` (`lw-teal`) | Acento, frente listo |
+| `estado-alerta` (`lw-amber`) | Alerta, restricción |
+| `estado-critico` (`lw-red`) | Crítico, bloqueo |
+| `estado-ok` (`lw-green`) | Validado, cierre |
 
-**Modo oscuro provisional.** Diseño entregó solo la paleta clara. El modo oscuro intercambia `lw-slate` y `lw-surface`, igual que el isotipo dark, hasta que lleguen tokens oscuros. Por eso `lw-red` queda en 2,8:1 sobre el fondo oscuro, bajo el mínimo incluso para íconos, y `lw-amber` y `lw-green` en 3,6:1 (solo texto grande o íconos). `lw-teal` como texto pide 24px o más en modo claro (3,6:1 sobre `lw-surface`).
+**Modo oscuro · propuesta v2.** Diseño entregó solo la paleta clara, y en la v1 el oscuro intercambiaba `lw-slate` y `lw-surface` con los estados iguales que en claro: `lw-red` quedaba en 2,8:1 sobre el fondo y la superficie casi no se distinguía. La v2 agrega roles que cambian con el modo, sin tocar los `lw-*` de la entrega:
+
+| Rol | Claro | Oscuro | Contraste en oscuro sobre fondo |
+|---|---|---|---|
+| `superficie` | `lw-surface-alt` | `#1e293b` (slate-800) | 1,2:1, se separa con borde |
+| `acento` | `lw-teal` | `#2dd4bf` (teal-400) | 9,6:1 |
+| `estado-ok` | `lw-green` | `#4ade80` (green-400) | 10,3:1 |
+| `estado-alerta` | `lw-amber` | `#fbbf24` (amber-400) | 10,7:1 |
+| `estado-critico` | `lw-red` | `#f87171` (red-400) | 6,5:1 |
+| `sobre-estado` | `lw-surface` | `lw-slate` | texto sobre estado lleno: 6,5:1 o más |
+
+Los tonos oscuros son el paso 400 de la misma familia de Tailwind de cada color de la entrega (`lw-teal` es teal-600; `lw-amber`, `lw-red` y `lw-green` son el paso 700). En la interfaz los estados y el acento se usan siempre por su rol, nunca por el `lw-*` directo.
 
 Tailwind tiene su paleta apagada (`--color-*: initial`): `bg-white`, `text-black` o `bg-zinc-*` no generan CSS y el elemento queda sin color.
 
@@ -66,15 +78,14 @@ Componentes v1, agrupados por uso. Los marcados "existe en el código" están en
 Todos parten de **shadcn/ui** (estilo new-york, Tailwind 4): cada guía dice qué componente de shadcn usa, y [../shadcn/](../shadcn/) explica cómo sus variables apuntan a los tokens de Leadway. Las guías están en [componentes/](componentes/); las vistas previas, en el design system navegable.
 
 **Pendiente de diseño, detectado al armar los componentes**
-- Falta un token de texto sobre color lleno. Las etiquetas de estado y el botón de peligro usan `lw-surface` fijo.
+- Modo oscuro: la propuesta v2 (arriba) necesita la aprobación de diseño y luego el cambio en `tema.css`.
 - `lw-teal` no sirve de fondo de botón con texto de 14px (3,6:1). El `primary` de shadcn apunta al rol `texto`.
 - Radios: se usa el `--radius` por defecto de shadcn (0.625rem) hasta que diseño defina los suyos.
-- Colores de estado para modo oscuro: `lw-red` da 2,8:1 sobre el fondo oscuro.
 - Los prototipos usaban amarillo `#ffe600` como acento; no es un token y no se trajo.
 
 ## Qué no está en este documento
 
-- **Variables**: el `superficie` oscuro está escrito en el código como `color-mix(in oklab, lw-surface 6%, lw-slate)`; aquí va su resultado calculado, `#1a2235`. Las pilas de fuentes de `globals.css` que anteponen `var(--font-inter)` y `var(--font-plus-jakarta)` (nombres internos de `next/font`) no se traen; se conservan las pilas de diseño.
+- **Variables**: el `superficie` oscuro del código es `color-mix(in oklab, lw-surface 6%, lw-slate)` (#1a2235); este documento ya describe la propuesta v2, `#1e293b`. Los roles `acento`, `estado-*` y `sobre-estado` todavía no existen en el código: la propuesta está en [../tokens/tema-oscuro-v2.css](../tokens/tema-oscuro-v2.css). Las pilas de fuentes de `globals.css` que anteponen `var(--font-inter)` y `var(--font-plus-jakarta)` (nombres internos de `next/font`) no se traen; se conservan las pilas de diseño.
 - **Fuentes**: sin archivos en el repositorio (Google Fonts vía `next/font`).
 - **Componentes**: solo guías; las vistas previas están en el design system navegable. shadcn aún no está instalado.
 - `leadway-tokens-v2.css` dentro de `.agents/skills/usar-tokens-diseno/evals/` es un archivo de prueba, no una entrega: no se usa.
