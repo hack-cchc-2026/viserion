@@ -243,6 +243,11 @@ export function validateWorksiteSnapshot(
           rowRef,
           reason: `Asignación de OC apunta a requerimiento inexistente: ${alloc.requirementId}`,
         });
+      } else if (req.materialId !== line.materialId || req.suppliedBy !== "constructora") {
+        issues.push({
+          rowRef,
+          reason: `La línea de compra propia no corresponde al material o suministrador del requerimiento ${req.requirementId}`,
+        });
       } else if (req.unit !== line.unit) {
         issues.push({
           rowRef,
@@ -346,6 +351,45 @@ export function validateWorksiteSnapshot(
   return issues;
 }
 
+async function validateReceiptNotices(
+  snapshot: WorksiteSnapshot,
+  tx: Prisma.TransactionClient,
+): Promise<ValidationIssue[]> {
+  const linkedReceipts = snapshot.receipts.flatMap((receipt, index) =>
+    receipt.noticeId === null ? [] : [{ receipt, index, noticeId: receipt.noticeId }],
+  );
+  if (linkedReceipts.length === 0) return [];
+
+  const notices = await tx.internalNotice.findMany({
+    where: {
+      workId: snapshot.workId,
+      kind: "aviso_recepcion_confirmado",
+      recipientRole: "warehouse",
+      noticeId: { in: linkedReceipts.map(({ noticeId }) => noticeId) },
+    },
+    select: { noticeId: true, workItemId: true, materialId: true },
+  });
+  const noticeById = new Map(notices.map((notice) => [notice.noticeId, notice]));
+  const issues: ValidationIssue[] = [];
+
+  for (const { receipt, index, noticeId } of linkedReceipts) {
+    const rowRef = `receipts[${index}](${receipt.deliveryId})`;
+    const notice = noticeById.get(noticeId);
+    if (!notice) {
+      issues.push({ rowRef, reason: `No existe un aviso confirmado a bodega en esta obra para ${noticeId}` });
+    } else if (notice.materialId !== receipt.materialId || !snapshot.requirements.some((requirement) =>
+      requirement.workItemId === notice.workItemId &&
+      requirement.materialId === receipt.materialId &&
+      requirement.unit === receipt.unit &&
+      requirement.suppliedBy === "subcontratista",
+    )) {
+      issues.push({ rowRef, reason: "El aviso no corresponde a la partida, material, unidad o suministrador de la recepción" });
+    }
+  }
+
+  return issues;
+}
+
 async function writeWorksiteOperationalData(
   tx: Prisma.TransactionClient,
   snapshot: WorksiteSnapshot,
@@ -403,7 +447,10 @@ async function writeWorksiteOperationalData(
 
   // Limpia SOLO datos operativos de la obra; NUNCA toca DemoAccount ni DemoSession.
   await tx.auditEventRecord.deleteMany({ where: { workId } });
-  await tx.internalNotice.deleteMany({ where: { workId } });
+  const receiptNoticeIds = snapshot.receipts.flatMap(({ noticeId }) => noticeId === null ? [] : [noticeId]);
+  await tx.internalNotice.deleteMany({
+    where: { workId, noticeId: { notIn: receiptNoticeIds } },
+  });
   await tx.decisionEventRecord.deleteMany({ where: { workId } });
   await tx.alternativeProposalRecord.deleteMany({ where: { workId } });
   await tx.deliveryCommitmentRecord.deleteMany({ where: { workId } });
@@ -629,17 +676,13 @@ export async function loadWorksite(
     };
   }
 
-  const issues = validateWorksiteSnapshot(snapshot);
-  if (issues.length > 0) {
-    return {
-      ok: false,
-      status: 422,
-      error: "Revisión rechazada por inconsistencias; se conserva la versión anterior.",
-      errors: issues,
-    };
-  }
+  const issues = await db.$transaction(async (tx) => {
+    const snapshotIssues = validateWorksiteSnapshot(snapshot);
+    if (snapshotIssues.length > 0) return snapshotIssues;
 
-  await db.$transaction(async (tx) => {
+    const noticeIssues = await validateReceiptNotices(snapshot, tx);
+    if (noticeIssues.length > 0) return noticeIssues;
+
     await writeWorksiteOperationalData(
       tx,
       snapshot,
@@ -649,7 +692,16 @@ export async function loadWorksite(
       null,
     );
     await seedDemoAccounts(tx);
+    return [];
   });
+  if (issues.length > 0) {
+    return {
+      ok: false,
+      status: 422,
+      error: "Revisión rechazada por inconsistencias; se conserva la versión anterior.",
+      errors: issues,
+    };
+  }
 
   return {
     ok: true,

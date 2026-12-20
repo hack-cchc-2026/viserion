@@ -157,3 +157,120 @@ export const submitDailyProgress = async ({
     return { ok: true, reportId: `PARTE-${actor.workId}-${reportDate}`, summaries } as const;
   });
 };
+
+/**
+ * Revisa el vencimiento del cierre de parte diario (HU-12 / S7):
+ * - Antes de `dailyReportDeadline` o con parte ya presentado (incluso en 0 explícito) no recuerda.
+ * - Tras el plazo y sin parte, emite un único aviso deduplicado por obra y jornada para terreno
+ *   sin sustituir el avance desconocido por cero, respetando la pausa del agente (RN18).
+ */
+export const reviewDailyProgressDeadline = async ({
+  workId,
+  now,
+  db = prisma,
+}: {
+  workId: string;
+  now?: string;
+  db?: PrismaClient;
+}) => {
+  return db.$transaction(async (tx) => {
+    const work = await tx.work.findUnique({
+      where: { workId },
+      include: { actors: { where: { role: "site_manager" }, orderBy: { actorId: "asc" } } },
+    });
+    if (!work) return { ok: false, status: 404, outcome: "obra_desconocida" } as const;
+
+    const currentNow = now ?? work.simulatedNow;
+    const reportDate = currentNow.slice(0, 10);
+    const localTime = currentNow.slice(11, 16);
+
+    if (!isDate(reportDate) || !/^\d{2}:\d{2}$/.test(localTime)) {
+      return { ok: false, status: 422, outcome: "fecha_invalida" } as const;
+    }
+    if (work.agentPaused) {
+      return { ok: true, status: 200, outcome: "en_pausa", reminded: false } as const;
+    }
+    if (localTime < work.dailyReportDeadline) {
+      return { ok: true, status: 200, outcome: "antes_del_plazo", reminded: false } as const;
+    }
+
+    const scheduled = await tx.workAssignment.findMany({
+      where: { workId, date: reportDate, isCandidate: false },
+      orderBy: { startTime: "asc" },
+      select: { assignmentId: true, workItemId: true },
+    });
+    if (scheduled.length === 0) {
+      return { ok: true, status: 200, outcome: "sin_asignaciones", reminded: false } as const;
+    }
+
+    const existingReport = await tx.dailyProgressReport.findUnique({
+      where: { workId_reportDate: { workId, reportDate } },
+      select: { reportDate: true },
+    });
+    if (existingReport) {
+      return { ok: true, status: 200, outcome: "parte_registrado", reminded: false } as const;
+    }
+
+    const siteManager = work.actors[0];
+    if (!siteManager) {
+      return { ok: false, status: 422, outcome: "sin_destinatario" } as const;
+    }
+
+    const noticeId = `AV-PARTE-${workId}-${reportDate}`;
+    const existingNotice = await tx.internalNotice.findUnique({
+      where: { noticeId },
+      select: { noticeId: true },
+    });
+    if (existingNotice) {
+      return { ok: true, status: 200, outcome: "ya_registrado", reminded: false } as const;
+    }
+
+    const workItemId = scheduled[0].workItemId;
+    const body = `Falta el parte diario del ${reportDate} (cierre ${work.dailyReportDeadline}). El avance de hoy figura como desconocido hasta registrarlo.`;
+    const notice = await tx.internalNotice.create({
+      data: {
+        noticeId,
+        workId,
+        workItemId,
+        materialId: "PARTE_DIARIO",
+        kind: "recordatorio_parte_diario",
+        revision: work.revision,
+        recipientId: siteManager.actorId,
+        recipientRole: siteManager.role,
+        body,
+      },
+    });
+    await tx.auditEventRecord.upsert({
+      where: { eventId: `EVT-${noticeId}` },
+      create: {
+        eventId: `EVT-${noticeId}`,
+        workId,
+        workItemId,
+        proposalId: null,
+        revision: work.revision,
+        category: "aviso",
+        actorId: "agente",
+        role: "agent",
+        action: "recordar_parte_diario",
+        summary: body,
+        reason: null,
+        occurredAt: currentNow,
+        evidenceJson: JSON.stringify({
+          workId,
+          revision: work.revision,
+          source: "motor_s7",
+          sourceRecordId: noticeId,
+          observedAt: currentNow,
+          receivedAt: currentNow,
+          reportedBy: "agente",
+          verificationStatus: "verificado",
+          validUntil: null,
+        }),
+        resultingPlanVersion: work.planVersion,
+      },
+      update: {},
+    });
+
+    return { ok: true, status: 200, outcome: "recordatorio_registrado", reminded: true, notice } as const;
+  });
+};

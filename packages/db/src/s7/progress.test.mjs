@@ -28,7 +28,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dbPackageDir = path.resolve(__dirname, "../..");
 const { createPrismaClient } = await import("../index.ts");
 const { CASO_CERO_WORK_ID, getCurrentWorksite, loadCasoCeroFromCsvDir, loadWorksite } = await import("../s0/index.ts");
-const { getDailyProgressSummaries, submitDailyProgress } = await import("./index.ts");
+const { getDailyProgressSummaries, reviewDailyProgressDeadline, submitDailyProgress } = await import("./index.ts");
 const { evaluarObra } = await import("../../../engine/src/evaluar-obra.ts");
 
 function createTempDb() {
@@ -136,6 +136,59 @@ test("HU-11: distingue parte ausente de cero explícito y valida rol, jornada y 
     assert.equal(negative.status, 422);
     const unchanged = (await getDailyProgressSummaries(CASO_CERO_WORK_ID, "2026-12-14", client)).find((item) => item.workItemId === "P-MOL");
     assert.equal(unchanged.dailyExecutedQuantity, 0);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("HU-12: recuerda una sola vez tras el cierre sin parte, conserva avance desconocido y respeta cero informado y pausa", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    await seed(client);
+    const afterDeadline = "2026-12-14T18:05:00-03:00";
+
+    // Antes del plazo (08:00): no envía recordatorio.
+    const early = await reviewDailyProgressDeadline({ workId: CASO_CERO_WORK_ID, db: client });
+    assert.equal(early.ok, true);
+    assert.equal(early.outcome, "antes_del_plazo");
+    assert.equal(await client.internalNotice.count({ where: { kind: "recordatorio_parte_diario" } }), 0);
+
+    // En pausa tras el plazo: no envía recordatorio (RN18).
+    await client.work.update({ where: { workId: CASO_CERO_WORK_ID }, data: { agentPaused: true } });
+    const paused = await reviewDailyProgressDeadline({ workId: CASO_CERO_WORK_ID, now: afterDeadline, db: client });
+    assert.equal(paused.ok, true);
+    assert.equal(paused.outcome, "en_pausa");
+    assert.equal(await client.internalNotice.count({ where: { kind: "recordatorio_parte_diario" } }), 0);
+    await client.work.update({ where: { workId: CASO_CERO_WORK_ID }, data: { agentPaused: false } });
+
+    // Dos revisiones tras las 18:00 sin parte: un solo recordatorio para Carla y avance sigue desconocido (null).
+    const first = await reviewDailyProgressDeadline({ workId: CASO_CERO_WORK_ID, now: afterDeadline, db: client });
+    const second = await reviewDailyProgressDeadline({ workId: CASO_CERO_WORK_ID, now: "2026-12-14T18:30:00-03:00", db: client });
+    assert.equal(first.ok && first.outcome, "recordatorio_registrado");
+    assert.equal(second.ok && second.outcome, "ya_registrado");
+    const notices = await client.internalNotice.findMany({ where: { kind: "recordatorio_parte_diario" } });
+    assert.equal(notices.length, 1);
+    assert.equal(notices[0].recipientId, "ACT-TERRENO");
+    assert.equal(notices[0].recipientRole, "site_manager");
+
+    const stillUnknown = (await getDailyProgressSummaries(CASO_CERO_WORK_ID, "2026-12-14", client)).find((item) => item.workItemId === "P-MOL");
+    assert.equal(stillUnknown.dailyExecutedQuantity, null);
+    assert.equal(stillUnknown.progress, null);
+    assert.equal(stillUnknown.reportedForDate, false);
+
+    // Cero informado explícito en una jornada sin recordatorio previo: no recuerda y muestra 0 observado.
+    await client.internalNotice.deleteMany({ where: { kind: "recordatorio_parte_diario" } });
+    const actor = { actorId: "ACT-TERRENO", role: "site_manager", workId: CASO_CERO_WORK_ID };
+    assert.equal(
+      (await submitDailyProgress({ actor, reportDate: "2026-12-14", lines: [{ assignmentId: "MOL1", executedQuantity: 0, laborHours: 0 }], db: client })).ok,
+      true,
+    );
+    const withZero = await reviewDailyProgressDeadline({ workId: CASO_CERO_WORK_ID, now: afterDeadline, db: client });
+    assert.equal(withZero.ok && withZero.outcome, "parte_registrado");
+    assert.equal(await client.internalNotice.count({ where: { kind: "recordatorio_parte_diario" } }), 0);
+    const observedZero = (await getDailyProgressSummaries(CASO_CERO_WORK_ID, "2026-12-14", client)).find((item) => item.workItemId === "P-MOL");
+    assert.equal(observedZero.dailyExecutedQuantity, 0);
+    assert.equal(observedZero.reportedForDate, true);
   } finally {
     await cleanup();
   }
