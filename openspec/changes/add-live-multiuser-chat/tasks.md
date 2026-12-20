@@ -14,7 +14,7 @@ Notas para quien implemente:
 
 ## 1. Canal de WhatsApp mediante Kapso
 
-- [ ] 1.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: ninguno.** Cliente de Kapso.
+- [x] 1.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: ninguno.** Cliente de Kapso.
   - Crear `packages/agent/src/canales/kapso.ts` con `enviarWhatsApp`, `verificarFirmaKapso`, `leerMensajeEntrante` y `proveedorPorNumero` (design.md, decisión 2), con `fetch` inyectable y sin dependencias nuevas.
   - Exportarlos desde [index.ts](../../../packages/agent/src/index.ts).
   - Agregar los nombres `KAPSO_*` y `LEADWAY_RESPUESTAS_GUIONADAS` a `.env.example` sin valores.
@@ -25,6 +25,8 @@ Notas para quien implemente:
   - firma válida, inválida y ausente;
   - lectura de un mensaje de texto y omisión de otros tipos;
   - normalización del número.
+
+  **Evidencia (2026-12-20):** `packages/agent/src/canales/kapso.ts` y `kapso.test.ts` (6 pruebas sin red; 125 en `agent`), typecheck, lint y build en verde. Envío real con `pnpm --filter @reagenda/agent probar:kapso` al Sandbox de WhatsApp de Oscar: Kapso aceptó el mensaje y devolvió un id `wamid…`.
 - [ ] 1.2 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 1.1.** Enviar la consulta y apagar el guion por defecto.
   - En [revisar.ts](../../../packages/agent/src/orquestador/revisar.ts), agregar `respuestasGuionadas?: boolean` (por defecto `false`); en `/api/reviews`, activarlo solo con `LEADWAY_RESPUESTAS_GUIONADAS=true`.
   - Pasar `true` en las pruebas que dependen del guion y en `scripts/ensayo-api.ts`.
@@ -47,6 +49,8 @@ Notas para quien implemente:
   - Verificar si el modo de prueba exige la ventana de 24 h.
 
   **Aceptación:** un mensaje de prueba enviado desde la aplicación llega al teléfono, y una respuesta llega al *webhook*. Anotar en este archivo el resultado y la fecha, sin claves ni números.
+
+  **Avance (2026-12-20):** cuenta de Kapso con Sandbox de WhatsApp conectado al celular de Oscar; `KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID` y `KAPSO_PROVEEDOR_ACT_PROV` en `.env`; envío real aceptado por Kapso con `probar:kapso`. Falta: confirmar la recepción en el teléfono, el túnel o despliegue (con autorización), registrar el *webhook*, `KAPSO_WEBHOOK_SECRET` y la regla de 24 h.
 
 ## 2. Respuesta del proveedor por WhatsApp
 
@@ -91,12 +95,12 @@ Notas para quien implemente:
 - [ ] 3.2 **P0 · Responsable sugerido: Nico · Prerrequisitos: 3.1.** Destinatario correcto y solicitud automática.
   - En `notificar_usuarios` ([catalogo.ts](../../../packages/agent/src/tools/catalogo.ts)), usar `findAffectedCrew(...).ownerActorId` como destinatario de `solicitud_conformidad`.
   - Al aprobar desde la ruta, emitir la solicitud si no existe, de forma idempotente.
-  - Retirar `subcontractorConfirmation` y el modo `confirm` de `confirmar_propuesta`, y ajustar sus pruebas.
+  - No modificar `confirmar_propuesta` ni `subcontractorConfirmation` (spec vigente `agent-tools`).
 
   **Aceptación:**
   - una prueba verifica que, tras aprobar, existe un único `InternalNotice` `solicitud_conformidad` para `ACT-SUB-TB` y ninguno para otro subcontratista;
   - las pruebas de `tools/` siguen en verde;
-  - se actualiza la decisión 2 de [add-bounded-agent-tools/design.md](../add-bounded-agent-tools/design.md) con un enlace a este cambio.
+  - el escenario «Doble conformidad verificada» de [agent-tools](../../specs/agent-tools/spec.md) sigue cubierto por sus pruebas.
 - [ ] 3.3 **P0 · Responsable sugerido: Mike · Prerrequisitos: 3.2.** Tarjeta de conformidad en `/chat`.
   - En [conversation.schemas.ts](../../../packages/app-web/src/lib/contracts/conversation.schemas.ts), agregar la entrada `conformity_request` (campos de design.md, decisión 6) y producirla en `construirConversacion` para el chat interno, con `canAct` verdadero solo para el dueño de la cuadrilla.
   - Dibujar la tarjeta en `/chat`: «Confirmar cuadrilla» con motivo opcional y «No puedo» con motivo obligatorio, que llaman a `POST /api/proposals/[proposalId]/decision`.

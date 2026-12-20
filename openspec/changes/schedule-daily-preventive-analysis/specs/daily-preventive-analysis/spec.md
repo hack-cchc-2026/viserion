@@ -32,7 +32,7 @@ La API SHALL aceptar la activación del lote solo con credencial de servicio vá
 
 #### Scenario: Identidad enviada por el cliente
 - **WHEN** el cuerpo incluye `actorId` o `role`
-- **THEN** la API no usa esos valores para atribuir autoridad ni omitir controles del servidor.
+- **THEN** la API rechaza la petición como inválida antes de iniciar el procesamiento.
 
 ### Requirement: Resultado por cada obra registrada
 

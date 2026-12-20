@@ -60,7 +60,7 @@ Los responsables y las ventanas son los acordados en el plan original. Las tarea
 | 10 | Después de H4 | Integración y cierre · [coordinación](../openspec/changes/coordinate-material-shortage/tasks.md), [vigilancia](../openspec/changes/archive/2026-12-20-monitor-partida-readiness/tasks.md), [avance diario](../openspec/changes/record-daily-progress/tasks.md) y [agente acotado](../openspec/changes/archive/2026-12-20-add-bounded-agent-tools/tasks.md) | Ensayar los 14 pasos, reunir evidencia y solicitar revisión humana antes de sincronizar y archivar. | Seba (ensayo y cierre OpenSpec) | Pendiente. | Posterior 11 y 16 · [coordinación 3.1–3.2](../openspec/changes/coordinate-material-shortage/tasks.md) y cierre de los cambios pertinentes que siguen abiertos. |
 | 11 | Después de H4 · P2 | `worksite-documents` · [ingesta documental](../openspec/changes/ingest-worksite-documents/tasks.md) | Pilotar EETT y cubicación versionadas, revisión de oficina técnica y confirmación de S0 antes de recalcular. | Por asignar [R] | Pendiente (0 de 6). | Posterior 15 · [ingesta 1.1–3.1](../openspec/changes/ingest-worksite-documents/tasks.md) |
 
-Especificaciones vigentes en `openspec/specs/` para este plan: `demo-role-access`, `case-zero-backoffice`, `supply-confirmation`, `work-readiness` y `agent-tools`. Siguen abiertos coordinación (0 de 10 marcadas, avance real parcial), avance diario (0 de 4), ingesta documental (0 de 6), chat multiusuario en vivo (0 de 13, propuesta) y análisis preventivo diario (propuesta). Vigilancia y agente acotado se archivaron el 20 de diciembre.
+Especificaciones vigentes en `openspec/specs/` para este plan: `demo-role-access`, `case-zero-backoffice`, `supply-confirmation`, `work-readiness` y `agent-tools`. Siguen abiertos coordinación (0 de 10 marcadas, avance real parcial), avance diario (0 de 4), ingesta documental (0 de 6), chat multiusuario en vivo (1 de 13, implementación en curso) y análisis preventivo diario (0 de 16, propuesta). Vigilancia y agente acotado se archivaron el 20 de diciembre.
 
 ### Estado por tarea de las primeras 4 horas
 
@@ -76,7 +76,7 @@ Especificaciones vigentes en `openspec/specs/` para este plan: `demo-role-access
 | 2.1 | Hecho | `cobertura.test.ts` y la [prueba S0 → S1 → S4](../packages/db/src/s4/persist-conformity.test.mjs). |
 | 2.2 | Hecho | Aviso de OC-1043 en el chat desde «Revisar ahora», sin duplicar y bloqueado en pausa. Falta la aceptación de Nico. |
 | 2.3 | Hecho | `consulta.test.ts` y `persistencia.test.ts`: una consulta por línea y revisión. |
-| 2.4 | Parcial | `validar.test.ts` y el orquestador cubren tramos, ambigüedad, saldo, dato ausente e instrucción ajena. El flujo de la app usa el texto del [guion](../packages/agent/src/orquestador/guion.ts). Falta recibir una respuesta inédita de Rosa por WhatsApp mediante Kapso y ensayarla con el equipo ([add-live-multiuser-chat](../openspec/changes/add-live-multiuser-chat/tasks.md), grupos 1–2 y tarea 6.2). |
+| 2.4 | Parcial | `validar.test.ts` y el orquestador cubren tramos, ambigüedad, saldo, dato ausente e instrucción ajena. El flujo de la app usa el texto del [guion](../packages/agent/src/orquestador/guion.ts). El cliente de Kapso está implementado. Falta conectarlo al flujo, recibir una respuesta inédita de Rosa por WhatsApp y ensayarla con el equipo ([add-live-multiuser-chat](../openspec/changes/add-live-multiuser-chat/tasks.md), grupos 1–2 y tarea 6.2). |
 | 2.5 | Pendiente | P1. B2 sin requisito. |
 | 2.6 | Hecho | [Agente](../openspec/changes/archive/2026-12-20-add-bounded-agent-tools/tasks.md) archivado con 8 de 8 tareas. La 3.3 se revisó en `/admin` (`failing: 0`, 320 a 1440 px). El [ensayo 4.1](../openspec/changes/archive/2026-12-20-add-bounded-agent-tools/evidencia-ensayo-4.1.md) cubrió 8 escenarios, incluida la doble conformidad simulada. |
 | 3.1 | Hecho | `alternatives.test.ts`. Falta la aceptación de Seba. |
@@ -105,7 +105,7 @@ Especificaciones vigentes en `openspec/specs/` para este plan: `demo-role-access
 | [decision-service.ts](../packages/app-web/src/lib/s4/decision-service.ts) sin uso desde que el backoffice llama al orquestador | Acordar si se retira | Nico y Mike |
 | Observaciones de foco del backoffice: el foco vuelve al inicio tras pausar, reanudar o corregir, y los paneles de pestañas no muestran anillo | Corrección menor antes de 5.1 | Mike |
 | Producción atrasada respecto de `main` | Tarea 5.2 | Mike |
-| Corrida diaria a las 07:00 que dispara «Revisar ahora» para todas las obras | [schedule-daily-preventive-analysis](../openspec/changes/schedule-daily-preventive-analysis/proposal.md), propuesta sin tareas en el plan | Por asignar |
+| Corrida diaria a las 07:00 que dispara «Revisar ahora» para todas las obras | [schedule-daily-preventive-analysis](../openspec/changes/schedule-daily-preventive-analysis/proposal.md), propuesta con [tareas en OpenSpec](../openspec/changes/schedule-daily-preventive-analysis/tasks.md), sin tareas asignadas en este plan | Por asignar |
 
 ---
 
