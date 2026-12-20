@@ -1,9 +1,16 @@
-import { authorOf, proposalView, shortageRows } from "./conversation-view";
+import { authorOf, conformityView, proposalView, shortageRows } from "./conversation-view";
 import { ChatMessage } from "@/components/conversation/ChatMessage";
 import { Notice } from "@/components/status/Notice";
+import { ConformityCard } from "@/components/work-items/ConformityCard";
 import { ProposalCard } from "@/components/work-items/ProposalCard";
 import { ShortageCard } from "@/components/work-items/ShortageCard";
-import type { Conversation, ConversationEntry, PlanUpdatedEntry, ProposalEntry } from "@/lib/contracts/conversation.schemas";
+import type {
+  ConformityRequestEntry,
+  Conversation,
+  ConversationEntry,
+  PlanUpdatedEntry,
+  ProposalEntry,
+} from "@/lib/contracts/conversation.schemas";
 import type { ProposalDecisionRequest } from "@/lib/contracts/proposal-decision.schemas";
 import { timeOf } from "@/lib/format/dates";
 import { plural } from "@/lib/format/text";
@@ -63,7 +70,48 @@ export function ConversationEntryView({ conversation, entry, canAct, busy, onDec
     return <ProposalEntryView conversation={conversation} entry={entry} canAct={canAct} busy={busy} onDecide={onDecide} />;
   }
 
+  if (entry.kind === "conformity_request") {
+    return <ConformityEntryView conversation={conversation} entry={entry} busy={busy} onDecide={onDecide} />;
+  }
+
   return <PlanUpdatedView conversation={conversation} entry={entry} />;
+}
+
+function ConformityEntryView({
+  conversation,
+  entry,
+  busy,
+  onDecide,
+}: Pick<ConversationEntryViewProps, "conversation" | "busy" | "onDecide"> & { entry: ConformityRequestEntry }) {
+  const view = conformityView(conversation, entry);
+  return (
+    <ChatMessage
+      kind="agent"
+      author="Leadway"
+      time={timeOf(entry.occurredAt)}
+      attachments={
+        <ConformityCard
+          // Al cambiar el estado se vuelve a montar: el motivo escrito solo se conserva mientras siga pendiente.
+          key={entry.status}
+          title={`Conformidad · ${entry.workItemId}`}
+          state={view.state}
+          stateLabel={view.stateLabel}
+          summary={view.summary}
+          blocks={view.blocks}
+          note={view.note}
+          canAct={entry.canAct}
+          lockedReason={
+            conversation.agentPaused ? "No puedes responder mientras el agente está en pausa. Solo administración lo reanuda." : undefined
+          }
+          busy={busy}
+          onConfirm={(reason) =>
+            onDecide(entry.proposalId, reason ? { action: "confirmar_cuadrilla", reason } : { action: "confirmar_cuadrilla" })
+          }
+          onDecline={(reason) => onDecide(entry.proposalId, { action: "declinar_cuadrilla", reason })}
+        />
+      }
+    />
+  );
 }
 
 function ProposalEntryView({

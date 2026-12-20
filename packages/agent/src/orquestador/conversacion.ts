@@ -34,7 +34,19 @@ export type EntradaConversacion =
   | (Base & { kind: "message"; authorId: string; text: string })
   | (Base & { kind: "shortage"; text: string; evaluation: ReadinessEvaluation; commitment: DeliveryCommitment })
   | (Base & { kind: "proposal"; text: string | null; proposal: AlternativeProposal })
-  | (Base & { kind: "plan_updated"; planVersion: number; decisions: DecisionRecord[] });
+  | (Base & { kind: "plan_updated"; planVersion: number; decisions: DecisionRecord[] })
+  | (Base & {
+      kind: "conformity_request";
+      text: string;
+      proposalId: string;
+      workItemId: string;
+      frontId: string | null;
+      frontName: string;
+      ownerActorId: string;
+      blocks: Array<{ assignmentId: string; aliasId: string | null; date: string; startTime: string; endTime: string }>;
+      status: "pendiente" | "confirmada" | "declinada" | "vencida";
+      canAct: boolean;
+    });
 
 export type Conversacion = {
   contractVersion: "1.1";
@@ -42,6 +54,7 @@ export type Conversacion = {
   workName: string;
   viewerActorId: string;
   agentPaused: boolean;
+  awaitingSupplierReply: boolean;
   planVersion: number;
   actors: ActorDirectoryEntry[];
   fronts: WorkFront[];
@@ -49,7 +62,8 @@ export type Conversacion = {
   entries: EntradaConversacion[];
 };
 
-const ACCIONES_VISIBLES = ["consultar_proveedor", "solicitar_aclaracion_interna", "consulta_bloqueada"];
+// `envio_whatsapp`: entrega de la consulta por WhatsApp o su falla (add-live-multiuser-chat 1.2).
+const ACCIONES_VISIBLES = ["consultar_proveedor", "solicitar_aclaracion_interna", "consulta_bloqueada", "envio_whatsapp"];
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
 function diaSemana(fecha: string): string {
@@ -96,6 +110,8 @@ export async function construirConversacion({
     ),
   );
   for (const a of avisos) {
+    // La solicitud de conformidad se muestra como tarjeta para todos (más abajo), no como aviso.
+    if (a.kind === "solicitud_conformidad") continue;
     entradas.push({
       entryId: `ENT-${a.noticeId}`,
       kind: "message",
@@ -114,7 +130,7 @@ export async function construirConversacion({
         { category: "chat" },
       ],
     },
-    orderBy: { occurredAt: "asc" },
+    orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
   });
   for (const e of eventos) {
     if (e.action === "respuesta_agente") {
@@ -140,11 +156,15 @@ export async function construirConversacion({
     });
   }
 
+  const idsEventos = new Set(eventos.map((e) => e.eventId));
   const lineas = obra.purchaseOrderLines.map((l) => l.lineId).filter((id): id is string => id !== null);
   for (const lineId of lineas) {
     const compromisos = await compromisosDeLinea(db, workId, lineId);
     for (const c of compromisos) {
-      entradas.push({ entryId: `ENT-${c.eventId}`, kind: "message", occurredAt: c.evidence.receivedAt, authorId: c.supplierId, text: c.original });
+      // Si llegó por WhatsApp, el mensaje de Rosa ya está como `mensaje_usuario` (add-live-multiuser-chat 2.3): no se repite.
+      if (!idsEventos.has(`EVT-WA-IN-${c.evidence.sourceRecordId}`)) {
+        entradas.push({ entryId: `ENT-${c.eventId}`, kind: "message", occurredAt: c.evidence.receivedAt, authorId: c.supplierId, text: c.original });
+      }
       if (c.status !== "confirmado") {
         const proveedor = obra.actors.find((a) => a.actorId === c.supplierId)?.personaName ?? "el proveedor";
         entradas.push({
@@ -228,6 +248,15 @@ export async function construirConversacion({
         authorId: AUTOR_AGENTE,
         text: "Rechazada. Quedó registrado con tu motivo y el plan no cambia.",
       });
+    } else if (d.action === "declinar_cuadrilla") {
+      const sub = obra.actors.find((a) => a.actorId === d.actorId)?.personaName ?? "El subcontratista";
+      entradas.push({
+        entryId: `ENT-${d.eventId}-AGENTE`,
+        kind: "message",
+        occurredAt: d.occurredAt,
+        authorId: AUTOR_AGENTE,
+        text: `${sub} no puede tomar la propuesta. Quedó registrado con su motivo y el plan sigue en la versión ${d.resultingPlanVersion}.`,
+      });
     } else if (d.action === "confirmar_cuadrilla") {
       const aprobacion = decisiones.find((x) => x.action === "aprobar" && x.proposalId === d.proposalId);
       entradas.push({
@@ -263,6 +292,45 @@ export async function construirConversacion({
     });
   }
 
+  // Solicitudes de conformidad (add-live-multiuser-chat 3.3): una tarjeta por propuesta aprobada, visible
+  // para todo el chat interno; solo el dueño de la cuadrilla puede actuar mientras esté pendiente.
+  const solicitudes = await db.internalNotice.findMany({ where: { workId, kind: "solicitud_conformidad" }, orderBy: { createdAt: "asc" } });
+  for (const s of solicitudes) {
+    const proposalId = s.noticeId.slice(`AV-CONF-${workId}-`.length);
+    const fila = porId.get(proposalId);
+    if (!fila) continue;
+    const aprobacion = decisiones.find((d) => d.action === "aprobar" && d.proposalId === proposalId);
+    const respuesta = decisiones.find((d) => (d.action === "confirmar_cuadrilla" || d.action === "declinar_cuadrilla") && d.proposalId === proposalId);
+    const status =
+      fila.status === "espera_conformidad"
+        ? ("pendiente" as const)
+        : respuesta?.action === "confirmar_cuadrilla"
+          ? ("confirmada" as const)
+          : respuesta?.action === "declinar_cuadrilla"
+            ? ("declinada" as const)
+            : ("vencida" as const);
+    const afectados = JSON.parse(fila.affectedAssignmentsJson) as string[];
+    const blocks = afectados
+      .map((id) => base.plan.find((b) => b.assignmentId === id))
+      .filter((b): b is NonNullable<typeof b> => Boolean(b))
+      .map((b) => ({ assignmentId: b.assignmentId, aliasId: b.aliasId ?? null, date: b.date, startTime: b.startTime, endTime: b.endTime }));
+    if (!blocks.length) continue;
+    entradas.push({
+      entryId: `ENT-${s.noticeId}`,
+      kind: "conformity_request",
+      occurredAt: aprobacion?.occurredAt ?? obra.simulatedNow,
+      text: s.body,
+      proposalId,
+      workItemId: fila.workItemId,
+      frontId: fila.recommendedFrontId,
+      frontName: nombreFrente(fila.recommendedFrontId),
+      ownerActorId: s.recipientId,
+      blocks,
+      status,
+      canAct: status === "pendiente" && viewerActorId === s.recipientId,
+    });
+  }
+
   function textoPropuesta(proposalId: string): string {
     // Un reemplazo lleva el identificador de la corrección que lo originó: «{original}:{eventId}».
     const correccion = correcciones.get(proposalId.slice(proposalId.lastIndexOf(":") + 1));
@@ -279,6 +347,8 @@ export async function construirConversacion({
     workName: obra.workName,
     viewerActorId,
     agentPaused: obra.control.agentPaused,
+    // Tras una respuesta aceptada la revisión avanza, así que solo cuenta la consulta de la revisión vigente.
+    awaitingSupplierReply: eventos.some((e) => e.action === "consultar_proveedor" && e.revision === obra.revision),
     planVersion: obra.planVersion,
     actors: obra.actors,
     fronts: obra.fronts,

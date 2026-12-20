@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  canalProveedorDesdeEntorno,
   crearModelo,
   ejecutarAgenteConHerramientas,
   limpiarTextoPlano,
@@ -158,6 +159,8 @@ export async function POST(request: NextRequest) {
     mode: role === "site_manager" ? "terrain_correction" : "review",
     promptUsuario,
     modelId: modeloConfigurado(),
+    // add-live-multiuser-chat 1.2: si el agente consulta al proveedor desde el chat, la consulta sale por WhatsApp.
+    canal: canalProveedorDesdeEntorno(),
   });
 
   if (!resultado.ok) {

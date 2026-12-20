@@ -7,6 +7,9 @@ export const proposalDecisionRequestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("aprobar"), reason: reasonSchema }),
   z.object({ action: z.literal("corregir"), frontId: z.string().min(1), reason: reasonSchema }),
   z.object({ action: z.literal("rechazar"), reason: reasonSchema }),
+  // add-live-multiuser-chat 3.1: conformidad del subcontratista; el motivo es opcional solo al confirmar.
+  z.object({ action: z.literal("confirmar_cuadrilla"), reason: reasonSchema.optional() }),
+  z.object({ action: z.literal("declinar_cuadrilla"), reason: reasonSchema }),
 ]);
 
 export const proposalDecisionResponseSchema = z.object({

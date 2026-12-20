@@ -9,12 +9,13 @@ import type { AuditEvent, CanonicalRole, ReadinessEvaluation, WorksiteSnapshot }
 import { getCurrentWorksite } from "@reagenda/db/s0";
 import { proposeAlternative } from "@reagenda/engine/proposal-review";
 import type { ContextoLinea } from "../compromiso.ts";
-import { ErrorConsulta, idEventoConsulta, prepararConsulta } from "../consulta.ts";
+import { ErrorConsulta, claveConsulta as claveConsultaRevision, idEventoConsulta, prepararConsulta } from "../consulta.ts";
 import { ErrorModelo, interpretarRespuesta, type ModeloLenguaje } from "../extraer.ts";
 import { clavesConsultadas, compromisosDeLinea, guardarCompromiso, registrarDecision } from "../persistencia.ts";
 import { compromisoVigente, decidirLlegada } from "../vigencia.ts";
 import { evaluarLinea } from "./evaluacion.ts";
 import { respuestaGuionada } from "./guion.ts";
+import { canalProveedorDesdeEntorno, entregarConsulta, type CanalProveedor } from "../canales/proveedor.ts";
 import { sumarMinutos } from "./reloj.ts";
 import { ejecutarAgenteConHerramientas, type CorredorHerramientas } from "../tools/ejecutor.ts";
 import type { RegistroInvocacionTool } from "../tools/contexto.ts";
@@ -67,9 +68,11 @@ async function procesarRespuesta(
   obra: WorksiteSnapshot,
   lineId: string,
   consultadaEn: string,
+  respuestasGuionadas: boolean,
 ): Promise<"guardado" | "sin_cambio"> {
   const linea = obra.purchaseOrderLines.find((l) => l.lineId === lineId)!;
-  const guion = respuestaGuionada(obra.workId, lineId, linea.supplierId);
+  // Sin guion la respuesta llega por WhatsApp (procesarRespuestaProveedor); aquí no hay nada que leer.
+  const guion = respuestasGuionadas ? respuestaGuionada(obra.workId, lineId, linea.supplierId) : null;
   if (!guion || !linea.supplierId) return "sin_cambio";
   const recibidos = await compromisosDeLinea(db, obra.workId, lineId);
   // Una reentrega ya procesada se reconoce antes de llamar al modelo: no gasta tokens.
@@ -118,7 +121,7 @@ async function procesarRespuesta(
   return "guardado";
 }
 
-async function evaluarYProponer(db: PrismaClient, workId: string, lineId: string): Promise<number> {
+export async function evaluarYProponer(db: PrismaClient, workId: string, lineId: string): Promise<number> {
   const obra = await getCurrentWorksite(workId, db);
   if (!obra) return 0;
   const recibidos = await compromisosDeLinea(db, obra.workId, lineId);
@@ -198,7 +201,7 @@ function construirPromptRevision(
     .map((p) =>
       p.guion
         ? `- Línea ${p.lineId} (partida ${p.workItemId}). Respuesta recibida del proveedor (messageId=${p.guion.messageId}, receivedAt=${p.guion.receivedAt}):\n<mensaje>\n${p.guion.texto}\n</mensaje>`
-        : `- Línea ${p.lineId} (partida ${p.workItemId}). Sin respuesta del proveedor todavía.`,
+        : `- Línea ${p.lineId} (partida ${p.workItemId}). Sin respuesta del proveedor todavía: solo consúltalo; no evalúes ni propongas hasta que responda.`,
     )
     .join("\n");
 
@@ -222,13 +225,19 @@ export async function revisarObra({
   actor,
   usarHerramientas = false,
   runner,
+  respuestasGuionadas = false,
+  enviar = canalProveedorDesdeEntorno().enviar,
 }: {
   db: PrismaClient;
   modelo: ModeloLenguaje;
   actor: ActorRevision;
   usarHerramientas?: boolean;
   runner?: CorredorHerramientas;
+  /** add-live-multiuser-chat 4b: el guion de Rosa solo se usa si se pide explícitamente. */
+  respuestasGuionadas?: boolean;
+  enviar?: CanalProveedor["enviar"];
 }): Promise<ResultadoRevision> {
+  const canal: CanalProveedor = { respuestasGuionadas, enviar };
   if (!ROLES_QUE_REVISAN.includes(actor.role)) return { ok: false, status: 403, error: "Tu cargo no puede revisar la obra." };
   const inicial = await getCurrentWorksite(actor.workId, db);
   if (!inicial) return { ok: false, status: 404, error: `La obra ${actor.workId} aún no ha sido cargada.` };
@@ -263,11 +272,13 @@ export async function revisarObra({
       const req = inicial.requirements.find((r) => linea.allocations.some((a) => a.requirementId === r.requirementId));
       const workItemId = req?.workItemId ?? "P-TAB";
       const recibidos = await compromisosDeLinea(db, inicial.workId, linea.lineId);
-      const guion = respuestaGuionada(inicial.workId, linea.lineId, linea.supplierId);
+      const guion = respuestasGuionadas ? respuestaGuionada(inicial.workId, linea.lineId, linea.supplierId) : null;
+      const yaConsultada = claves.has(claveConsultaRevision(inicial.workId, linea.lineId, inicial.revision));
+      // Sin guion, una línea ya consultada espera la respuesta real: no se vuelve a llamar al modelo.
+      if (!guion && yaConsultada) continue;
       const yaProcesado =
         compromisoVigente(recibidos) !== null ||
         (guion ? recibidos.some((c) => c.evidence.sourceRecordId === guion.messageId) : false);
-      const yaConsultada = claves.has(`${inicial.workId}:${linea.lineId}:R${inicial.revision}`);
       if (yaProcesado && (yaConsultada || recibidos.length > 0)) continue;
       pendientes.push({
         lineId: linea.lineId,
@@ -294,6 +305,9 @@ export async function revisarObra({
       detenerAlProponer: true,
       promptUsuario: construirPromptRevision(inicial, pendientes),
       runner,
+      canal,
+      // Sin respuesta que leer, el agente solo avisa y consulta: no evalúa ni propone (spec supplier-messaging, «Sin guion»).
+      herramientasPermitidas: pendientes.some((p) => p.guion) ? undefined : ["notificar_usuarios", "contactar_proveedores"],
     });
     if (!res.ok) return { ok: false, status: res.status, error: res.error };
 
@@ -380,14 +394,27 @@ export async function revisarObra({
         await registrarDecision(db, decision);
         return { ok: false, status: 409, error: "El agente está en pausa. No se envió nada y quedó registrado." };
       }
-      if (decision.accion !== "omitir" && (await registrarDecision(db, decision)) === "registrada") consultas++;
+      if (decision.accion !== "omitir" && (await registrarDecision(db, decision)) === "registrada") {
+        consultas++;
+        if (decision.accion === "enviar" && !respuestasGuionadas) {
+          await entregarConsulta(db, {
+            obra,
+            clave: decision.consulta.clave,
+            workItemId: decision.consulta.workItemId,
+            toActorId: decision.mensaje.toActorId,
+            texto: decision.mensaje.texto,
+            occurredAt: decision.evento.occurredAt,
+            enviar,
+          });
+        }
+      }
 
       const clave =
         decision.accion === "enviar" ? decision.consulta.clave : decision.accion === "omitir" && decision.motivo === "duplicada" ? decision.clave : null;
       const evento = clave
         ? await db.auditEventRecord.findUnique({ where: { eventId: idEventoConsulta(clave) }, select: { occurredAt: true } })
         : null;
-      if (evento && (await procesarRespuesta(db, modelo, obra, lineId, evento.occurredAt)) === "guardado") compromisos++;
+      if (evento && (await procesarRespuesta(db, modelo, obra, lineId, evento.occurredAt, respuestasGuionadas)) === "guardado") compromisos++;
       // Cuenta y propuesta se reintentan siempre: son idempotentes y cubren una revisión cortada a medias.
       propuestas += await evaluarYProponer(db, obra.workId, lineId);
     }
