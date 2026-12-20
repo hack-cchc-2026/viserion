@@ -1,10 +1,13 @@
 # Levanta Leadway en local; el scheduler diario requiere el perfil opt-in daily-analysis.
-#   docker compose up --build    → http://localhost:4820
-#   docker compose --profile daily-analysis up --build → web, Redis y scheduler
+#   docker compose up --wait → construye la web desde el código local y arranca en http://localhost:4820
+#   docker compose --profile daily-analysis up --wait → web, Redis y scheduler
 #   docker compose down -v       → borra la base y la cola persistidas
 services:
   web:
-    build: .
+    build:
+      context: .
+      target: web
+    pull_policy: build
     ports:
       - "127.0.0.1:${LEADWAY_PORT:-4820}:4820"
     environment:
@@ -14,7 +17,6 @@ services:
       DAILY_ANALYSIS_SERVICE_TOKEN: ${DAILY_ANALYSIS_SERVICE_TOKEN:-}
     volumes:
       - leadway-data:/data
-
   redis:
     image: redis:7.4-alpine
     profiles: [daily-analysis]
@@ -28,7 +30,6 @@ services:
       retries: 10
       start_period: 5s
     restart: unless-stopped
-
   scheduler:
     build:
       context: .
