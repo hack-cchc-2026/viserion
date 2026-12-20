@@ -158,7 +158,7 @@ const PHASES = [
     ["Avisos en otras partidas", "done",
       "El agente también avisa en otras partidas: a compras si cerámica no tiene orden de compra, y a bodega cuando el subcontratista de pintura avisa que llega material."],
     ["Registro diario de avance", "doing",
-      "Que el jefe de terreno anote cada día cuánto se avanzó, y que la app lo compare con lo planificado.\n\nHecho: el cálculo y el guardado del avance, con pruebas.\n\nFalta: el recordatorio cuando no llega el registro y cerrar las tareas en OpenSpec."],
+      "Que el jefe de terreno anote cada día cuánto se avanzó, y que la app lo compare con lo planificado.\n\nHecho: cálculo de avance real frente al previsto (65 % vs. 70 %) y consumo restante, guardado por API, recordatorio único tras el cierre en bandeja y bloqueo en pausa, con pruebas en SQLite y contrato (3 de 4 tareas en OpenSpec).\n\nFalta: revisión visual en navegador, decidir el formulario en pantalla y cerrar el cambio en OpenSpec."],
     ["Avisar a bodega si llega menos material", "todo",
       "Cuando el proveedor manda menos de lo pedido, avisar al jefe de bodega para que no espere el pedido completo."],
     ["Leer los documentos de la obra", "todo",

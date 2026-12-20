@@ -35,7 +35,7 @@ import {
 - `TB1`–`TB4` corresponden a `A1`, `A2`, `B1`, `B2` de `docs/DEFINICION-FUNCIONAL.md §10` (incluido como `aliasId`).
 - `requirementId` y `specialty` en `plan` y `requirements` separan las asignaciones de planchas (`REQ-PTAB-PLANCHAS`) de la estructura alternativa con perfiles (`REQ-PTAB-PERFILES`).
 - `F-P4` parte con `released: true` en `01-obra-cargada.json` (brecha `B1`) para que el agente lo proponga primero y terreno lo bloquee en la corrección.
-- Pendiente para cerrar la tarea OpenSpec `1.2` completa: validar con S0 los valores provisionales de `P-CER`, `P-PIN` y `P-MOL`, ampliar los ejemplos JSON y probar el origen de recepción por aviso del subcontratista (`noticeId`).
+- Tareas OpenSpec `1.2` y `1.3` cubiertas: las cuatro partidas (`P-TAB`, `P-CER`, `P-PIN`, `P-MOL`), los dos orígenes de recepción (`lineId` de OC propia y `noticeId` de aviso confirmado de subcontratista), el rechazo ante origen inválido o unidad incompatible y la distinción entre stock desconocido (`null`) y cero observado (`0`) quedan validados por `worksite-service.ts` y `worksite-service.test.mjs`.
 
 ## Ampliación provisional de la carga CSV
 

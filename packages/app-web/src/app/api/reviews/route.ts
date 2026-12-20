@@ -1,5 +1,6 @@
 import { construirConversacion, crearModelo, revisarPreventivamente } from "@reagenda/agent";
 import { prisma } from "@reagenda/db";
+import { reviewDailyProgressDeadline } from "@reagenda/db/s7";
 import { connection, type NextRequest } from "next/server";
 import { resolveChatActor } from "@/lib/auth/api-guards";
 import { reviewResponseSchema } from "@/lib/contracts/conversation.schemas";
@@ -28,6 +29,8 @@ export async function POST(request: NextRequest) {
 
   const { actorId, workId, role } = resolved.actor;
   const before = await countEntries(workId, actorId);
+  const deadlineReview = await reviewDailyProgressDeadline({ workId });
+  if (!deadlineReview.ok) return Response.json({ ok: false, error: "No se pudo revisar el cierre del parte diario." }, { status: deadlineReview.status });
   const modelo = crearModelo();
   if (!modelo) {
     return Response.json({ ok: false, error: "El intérprete no está configurado en el servidor." }, { status: 503 });

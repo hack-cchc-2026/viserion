@@ -28,7 +28,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dbPackageDir = path.resolve(__dirname, "../..");
 const { createPrismaClient } = await import("../index.ts");
 const { CASO_CERO_WORK_ID, getCurrentWorksite, loadCasoCeroFromCsvDir, loadWorksite } = await import("../s0/index.ts");
-const { getDailyProgressSummaries, submitDailyProgress } = await import("./index.ts");
+const { getDailyProgressSummaries, reviewDailyProgressDeadline, submitDailyProgress } = await import("./index.ts");
 const { evaluarObra } = await import("../../../engine/src/evaluar-obra.ts");
 
 function createTempDb() {
@@ -73,28 +73,44 @@ test("HU-11: P-MOL pasa a 65 %, desviación -10 m y saldos 10/70 sin duplicar el
     assert.deepEqual({
       total: summary.totalQuantity,
       progress: summary.progress,
+      plannedToDate: summary.plannedToDate,
+      plannedProgress: summary.plannedProgress,
       deviation: summary.deviation,
       executed: summary.executedQuantity,
       todayPlanned: summary.dailyPlannedQuantity,
       todayExecuted: summary.dailyExecutedQuantity,
       todayRemaining: summary.dailyRemainingQuantity,
       totalRemaining: summary.remainingTotalQuantity,
+      expectedConsumptionRemaining: summary.expectedConsumptionRemaining,
       lastReportDate: summary.lastReportDate,
     }, {
       total: 200,
       progress: 65,
+      plannedToDate: 140,
+      plannedProgress: 70,
       deviation: -10,
       executed: 130,
       todayPlanned: 40,
       todayExecuted: 30,
       todayRemaining: 10,
       totalRemaining: 70,
+      expectedConsumptionRemaining: 70,
       lastReportDate: "2026-12-14",
     });
     assert.equal(await client.dailyProgressReport.count({ where: { workId: CASO_CERO_WORK_ID } }), 2);
     assert.equal(await client.dailyProgressEntry.count({ where: { workId: CASO_CERO_WORK_ID } }), 2);
-    const events = await client.auditEventRecord.count({ where: { workId: CASO_CERO_WORK_ID, action: "registrar_parte_diario", workItemId: "P-MOL" } });
-    assert.equal(events, 2);
+    const auditEvents = await client.auditEventRecord.findMany({
+      where: { workId: CASO_CERO_WORK_ID, action: "registrar_parte_diario", workItemId: "P-MOL" },
+    });
+    assert.equal(auditEvents.length, 2);
+    for (const evt of auditEvents) {
+      assert.equal(evt.category, "control");
+      const ev = JSON.parse(evt.evidenceJson);
+      assert.equal(ev.workId, CASO_CERO_WORK_ID);
+      assert.equal(ev.reportedBy, "ACT-TERRENO");
+      assert.equal(ev.verificationStatus, "verificado");
+      assert.ok(ev.observedAt && ev.receivedAt && ev.sourceRecordId);
+    }
 
     const current = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
     assert.equal(JSON.stringify(current.plan), planBefore);
@@ -136,6 +152,64 @@ test("HU-11: distingue parte ausente de cero explícito y valida rol, jornada y 
     assert.equal(negative.status, 422);
     const unchanged = (await getDailyProgressSummaries(CASO_CERO_WORK_ID, "2026-12-14", client)).find((item) => item.workItemId === "P-MOL");
     assert.equal(unchanged.dailyExecutedQuantity, 0);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("HU-12: recuerda una sola vez tras el cierre sin parte, conserva avance desconocido y respeta cero informado y pausa", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    await seed(client);
+    const afterDeadline = "2026-12-14T18:05:00-03:00";
+
+    // Antes del plazo (08:00): no envía recordatorio.
+    const early = await reviewDailyProgressDeadline({ workId: CASO_CERO_WORK_ID, db: client });
+    assert.equal(early.ok, true);
+    assert.equal(early.outcome, "antes_del_plazo");
+    assert.equal(await client.internalNotice.count({ where: { kind: "recordatorio_parte_diario" } }), 0);
+
+    // En pausa tras el plazo: no envía recordatorio y registra bloqueo en auditoría (RN18).
+    await client.work.update({ where: { workId: CASO_CERO_WORK_ID }, data: { agentPaused: true } });
+    const paused = await reviewDailyProgressDeadline({ workId: CASO_CERO_WORK_ID, now: afterDeadline, db: client });
+    assert.equal(paused.ok, true);
+    assert.equal(paused.outcome, "en_pausa");
+    assert.equal(await client.internalNotice.count({ where: { kind: "recordatorio_parte_diario" } }), 0);
+    const pauseAudit = await client.auditEventRecord.findFirst({
+      where: { workId: CASO_CERO_WORK_ID, action: "recordatorio_parte_bloqueado_pausa" },
+    });
+    assert.ok(pauseAudit, "debe registrar el bloqueo por pausa en AuditEventRecord");
+    assert.equal(pauseAudit.category, "control");
+    await client.work.update({ where: { workId: CASO_CERO_WORK_ID }, data: { agentPaused: false } });
+
+    // Dos revisiones tras las 18:00 sin parte: un solo recordatorio para Carla y avance sigue desconocido (null).
+    const first = await reviewDailyProgressDeadline({ workId: CASO_CERO_WORK_ID, now: afterDeadline, db: client });
+    const second = await reviewDailyProgressDeadline({ workId: CASO_CERO_WORK_ID, now: "2026-12-14T18:30:00-03:00", db: client });
+    assert.equal(first.ok && first.outcome, "recordatorio_registrado");
+    assert.equal(second.ok && second.outcome, "ya_registrado");
+    const notices = await client.internalNotice.findMany({ where: { kind: "recordatorio_parte_diario" } });
+    assert.equal(notices.length, 1);
+    assert.equal(notices[0].recipientId, "ACT-TERRENO");
+    assert.equal(notices[0].recipientRole, "site_manager");
+
+    const stillUnknown = (await getDailyProgressSummaries(CASO_CERO_WORK_ID, "2026-12-14", client)).find((item) => item.workItemId === "P-MOL");
+    assert.equal(stillUnknown.dailyExecutedQuantity, null);
+    assert.equal(stillUnknown.progress, null);
+    assert.equal(stillUnknown.reportedForDate, false);
+
+    // Cero informado explícito en una jornada sin recordatorio previo: no recuerda y muestra 0 observado.
+    await client.internalNotice.deleteMany({ where: { kind: "recordatorio_parte_diario" } });
+    const actor = { actorId: "ACT-TERRENO", role: "site_manager", workId: CASO_CERO_WORK_ID };
+    assert.equal(
+      (await submitDailyProgress({ actor, reportDate: "2026-12-14", lines: [{ assignmentId: "MOL1", executedQuantity: 0, laborHours: 0 }], db: client })).ok,
+      true,
+    );
+    const withZero = await reviewDailyProgressDeadline({ workId: CASO_CERO_WORK_ID, now: afterDeadline, db: client });
+    assert.equal(withZero.ok && withZero.outcome, "parte_registrado");
+    assert.equal(await client.internalNotice.count({ where: { kind: "recordatorio_parte_diario" } }), 0);
+    const observedZero = (await getDailyProgressSummaries(CASO_CERO_WORK_ID, "2026-12-14", client)).find((item) => item.workItemId === "P-MOL");
+    assert.equal(observedZero.dailyExecutedQuantity, 0);
+    assert.equal(observedZero.reportedForDate, true);
   } finally {
     await cleanup();
   }
