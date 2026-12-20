@@ -34,3 +34,10 @@ export { ErrorEntregas, entregasDelCompromiso, type Entrega } from "./entregas.t
 export { crearClienteModelo } from "./extraer.ts";
 export { construirConversacion, AUTOR_AGENTE, type Conversacion, type EntradaConversacion } from "./orquestador/conversacion.ts";
 export { revisarObra, type ActorRevision, type ResultadoRevision } from "./orquestador/revisar.ts";
+export { buildAuditLog, type AuditLogResult, type AuditLogView } from "./orquestador/audit-log.ts";
+export { controlAgent, type AgentControlAction, type AgentControlResult } from "./orquestador/agent-control.ts";
+export { buildInbox, type Inbox, type InboxNotification } from "./orquestador/inbox.ts";
+export { decideProposal, type ProposalDecisionInput, type ProposalDecisionResult } from "./orquestador/proposal-decision.ts";
+export { CASE_ZERO_WORK_ITEM_ID } from "./orquestador/case-zero.ts";
+export { evaluateWorksite } from "./orquestador/supply.ts";
+export { plural } from "./orquestador/text.ts";

@@ -5,7 +5,8 @@
 // La forma coincide con conversationSchema de app-web (lib/contracts), que valida la respuesta.
 // [R] La cuenta se recalcula sobre la línea base (plan v1) de S0, porque las evaluaciones no se
 // guardan. Vale mientras las revisiones ocurran antes de cambiar el plan, como en el caso cero.
-// Decisiones, plan actualizado y mensajes libres quedan fuera de este primer incremento.
+// Las decisiones de terreno (DecisionEventRecord) entran como mensajes con su motivo.
+// Plan actualizado y mensajes libres quedan fuera de este incremento.
 import type { PrismaClient } from "@reagenda/db";
 import type {
   ActorDirectoryEntry,
@@ -20,6 +21,7 @@ import { getCurrentWorksite } from "@reagenda/db/s0";
 import type { Compromiso } from "../compromiso.ts";
 import { compromisosDeLinea } from "../persistencia.ts";
 import { evaluarLinea } from "./evaluacion.ts";
+import { toDecision, toProposal } from "./records.ts";
 import { sumarMinutos } from "./reloj.ts";
 
 export const AUTOR_AGENTE = "agent";
@@ -44,6 +46,10 @@ export type Conversacion = {
 };
 
 const ACCIONES_VISIBLES = ["consultar_proveedor", "solicitar_aclaracion_interna", "consulta_bloqueada"];
+const ORIGEN_CORRECCION = "decision_terreno";
+const TEXTO_PROPUESTA = "Para que la cuadrilla no pierda la jornada, te propongo esto:";
+const TEXTO_REEMPLAZO = "Con la corrección de terreno, revisé de nuevo los frentes y te propongo otro:";
+const TEXTO_SIN_REEMPLAZO = "Con esa corrección no queda otro frente viable para esos bloques. El plan no cambia.";
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
 function diaSemana(fecha: string): string {
@@ -118,26 +124,23 @@ export async function construirConversacion({
     }
   }
 
-  const propuestas = await db.alternativeProposalRecord.findMany({ where: { workId }, orderBy: { createdAt: "asc" } });
-  for (const p of propuestas) {
-    const proposal: AlternativeProposal = {
-      contractVersion: "1.1",
-      proposalId: p.proposalId,
-      workId: p.workId,
-      revision: p.revision,
-      workItemId: p.workItemId,
-      affectedAssignments: JSON.parse(p.affectedAssignmentsJson),
-      recommendedFrontId: p.recommendedFrontId,
-      alternatives: JSON.parse(p.alternativesJson),
-      status: p.status as AlternativeProposal["status"],
-      reasons: JSON.parse(p.reasonsJson),
-      evidence: JSON.parse(p.evidenceJson),
-    };
+  const decisiones = (await db.decisionEventRecord.findMany({ where: { workId }, orderBy: { createdAt: "asc" } })).map(toDecision);
+  const propuestas = (await db.alternativeProposalRecord.findMany({ where: { workId }, orderBy: { createdAt: "asc" } })).map((p) =>
+    toProposal(p, decisiones),
+  );
+  for (const d of decisiones) {
+    entradas.push({ entryId: `ENT-${d.eventId}`, kind: "message", occurredAt: d.occurredAt, authorId: d.actorId, text: d.reason });
+    const reemplazada = propuestas.some((p) => p.evidence.source === ORIGEN_CORRECCION && p.evidence.sourceRecordId === d.eventId);
+    if (d.action === "corregir" && !reemplazada) {
+      entradas.push({ entryId: `ENT-${d.eventId}-SIN-FRENTE`, kind: "message", occurredAt: d.occurredAt, authorId: AUTOR_AGENTE, text: TEXTO_SIN_REEMPLAZO });
+    }
+  }
+  for (const proposal of propuestas) {
     entradas.push({
-      entryId: `ENT-${p.proposalId}`,
+      entryId: `ENT-${proposal.proposalId}`,
       kind: "proposal",
       occurredAt: proposal.evidence.observedAt,
-      text: "Para que la cuadrilla no pierda la jornada, te propongo esto:",
+      text: proposal.evidence.source === ORIGEN_CORRECCION ? TEXTO_REEMPLAZO : TEXTO_PROPUESTA,
       proposal,
     });
   }
