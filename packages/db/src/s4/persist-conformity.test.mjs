@@ -9,6 +9,9 @@ import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import baseline from "../contracts/mocks/caso-cero-ptab/01-obra-cargada.json" with { type: "json" };
 import shortages from "../contracts/mocks/caso-cero-ptab/02-faltante-por-bloque.json" with { type: "json" };
+import commitment from "../contracts/mocks/caso-cero-ptab/03-respuesta-interpretada.json" with { type: "json" };
+import { entregasDelCompromiso } from "../../../agent/src/entregas.ts";
+import { calcularCobertura } from "../../../engine/src/cobertura.ts";
 import { respondToConformity } from "../../../engine/src/conformity.ts";
 import { proposeAlternative, reviewProposal } from "../../../engine/src/proposal-review.ts";
 import { persistConfirmedConformity } from "./persist-conformity.ts";
@@ -26,13 +29,13 @@ registerHooks({
 });
 
 const { createPrismaClient } = await import("../index.ts");
-const { getCurrentWorksite, loadWorksite } = await import("../s0/index.ts");
+const { getCurrentWorksite, loadCasoCeroFromCsvDir, loadWorksite } = await import("../s0/index.ts");
 const packageDir = fileURLToPath(new URL("../../", import.meta.url));
 const { workId } = baseline;
 const terrain = { workId, actorId: "ACT-TERRENO" };
 const subcontractor = { workId, actorId: "ACT-SUB-TB" };
 
-async function prepare(t) {
+function createTemporaryDatabase(t) {
   const temporary = mkdtempSync(join(tmpdir(), "leadway-s4-"));
   const databaseFile = join(temporary, "test.db");
   const databaseUrl = `file:${databaseFile}`;
@@ -53,7 +56,11 @@ async function prepare(t) {
   } finally {
     setup.close();
   }
+  return db;
+}
 
+async function prepare(t) {
+  const db = createTemporaryDatabase(t);
   const initial = { ...baseline, revision: shortages.revision, evidence: { ...baseline.evidence, revision: shortages.revision } };
   const proposed = proposeAlternative(initial, shortages, "PROP-01");
   assert.ok(proposed);
@@ -122,3 +129,78 @@ test("una pausa entre evaluación y guardado revierte el cambio de estado de la 
   assert.equal((await db.alternativeProposalRecord.findUnique({ where: { proposalId } })).status, "espera_conformidad");
   assert.equal(await db.decisionEventRecord.count({ where: { proposalId, action: "confirmar_cuadrilla" } }), 0);
 });
+
+for (const { name, secondTranche, expectedShortages, affected, total } of [
+  {
+    name: "70/50 sin hora",
+    secondTranche: commitment.tranches[1],
+    expectedShortages: [["TB1", 0], ["TB2", 0], ["TB3", 25], ["TB4", 25]],
+    affected: ["TB3", "TB4"],
+    total: 50,
+  },
+  {
+    name: "50 el viernes a las 13:00",
+    secondTranche: { ...commitment.tranches[1], date: "2026-12-18", time: "13:00" },
+    expectedShortages: [["TB1", 0], ["TB2", 0], ["TB3", 25], ["TB4", 0]],
+    affected: ["TB3"],
+    total: 25,
+  },
+]) {
+  test(`S0 → S1 → S4 en SQLite conserva el plan v1: ${name}`, async (t) => {
+    const db = createTemporaryDatabase(t);
+    const loaded = await loadWorksite(loadCasoCeroFromCsvDir(), { actorId: "ACT-ADMIN", role: "admin" }, db);
+    assert.ok(loaded.ok);
+    assert.equal(loaded.planVersion, 1);
+    const snapshot = await getCurrentWorksite(workId, db);
+    assert.ok(snapshot);
+    assert.equal(snapshot.planVersion, 1);
+    const line = snapshot.purchaseOrderLines.find((item) => item.lineId === commitment.lineId);
+    assert.ok(line);
+    assert.equal(line.materialId, commitment.materialId);
+    const requirement = snapshot.requirements.find((item) => item.materialId === line.materialId);
+    assert.ok(requirement);
+    const stock = snapshot.inventory.find((item) => item.materialId === requirement.materialId);
+    assert.ok(stock);
+    assert.equal(stock.onHand, 0);
+
+    const delivery = entregasDelCompromiso(
+      { ...commitment, tranches: [commitment.tranches[0], secondTranche] },
+      { requerimiento: requirement, control: snapshot.control },
+    );
+    const coverage = calcularCobertura({
+      asignaciones: snapshot.plan.filter((block) => block.requirementId === requirement.requirementId),
+      requerimiento: requirement,
+      stockLibre: stock.onHand - stock.reserved.reduce((sum, item) => sum + item.quantity, 0),
+      entregas: delivery,
+    });
+    assert.equal(coverage.faltanteTotal, total);
+    assert.deepEqual(coverage.bloques.map((block) => [block.assignmentId, block.shortageQuantity]), expectedShortages);
+
+    const proposal = proposeAlternative(snapshot, {
+      contractVersion: snapshot.contractVersion,
+      workId: snapshot.workId,
+      workItemId: requirement.workItemId,
+      revision: snapshot.revision,
+      evaluatedAt: commitment.evidence.receivedAt,
+      readiness: "rojo",
+      progress: null,
+      deviation: null,
+      physicalStockOnHand: stock.onHand,
+      totalShortageQuantity: coverage.faltanteTotal,
+      shortages: coverage.bloques,
+      restrictions: [],
+      evidence: { ...snapshot.evidence, source: "ensayo_cobertura", sourceRecordId: commitment.eventId },
+    }, "PROP-PTAB-ENSAYO");
+    assert.ok(proposal);
+    assert.equal(proposal.status, "propuesta");
+    assert.equal(proposal.revision, snapshot.revision);
+    assert.deepEqual(proposal.affectedAssignments, affected);
+    assert.equal(proposal.recommendedFrontId, "F-P4");
+    assert.equal(proposal.alternatives.find((item) => item.frontId === "F-P6")?.requiredMaterialTotal, 100 * affected.length);
+
+    const persisted = await getCurrentWorksite(workId, db);
+    assert.equal(persisted?.planVersion, 1);
+    assert.deepEqual(persisted?.plan, snapshot.plan);
+    assert.deepEqual(persisted?.inventory, snapshot.inventory);
+  });
+}
