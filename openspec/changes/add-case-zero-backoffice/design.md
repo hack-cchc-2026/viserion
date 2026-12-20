@@ -2,7 +2,7 @@
 
 ## Context
 
-`packages/app-web` tiene una portada pública y tokens de diseño. Las vistas previstas para el caso están en las tareas 1.4, 3.2–3.3 y 4.1–4.2 del plan. El panel depende de la sesión de `add-demo-role-login`.
+`packages/app-web` tiene una portada pública y tokens de diseño. Las vistas previstas para el caso están en las tareas `1.4`, `3.2b–3.3b` y `4.1b–4.2b` del [plan](../../../docs/PLAN-MVP-CASO-CERO.md#tasks). El panel depende de la sesión de [add-demo-role-login](../add-demo-role-login/design.md).
 
 ## Goals / Non-Goals
 

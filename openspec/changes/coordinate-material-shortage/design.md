@@ -2,7 +2,7 @@
 
 ## Context
 
-Track 2, decisiones D1–D8 de la [definición funcional](../../../docs/DEFINICION-FUNCIONAL.md) y priorización inicial del [plan del MVP del caso cero](../../../docs/PLAN-MVP-CASO-CERO.md) (§10.1). El [modelo de dominio](../../../docs/diagrama-division-trabajo.mermaid) relaciona planificación, suministro y decisiones. Se usa una obra sintética con fecha simulada 2026-12-14 en Santiago. No mezclar el caso de puertas OB-24. Para los ejemplos compartidos del caso cero, las asignaciones `TB1`–`TB4` equivalen a `A1`, `A2`, `B1` y `B2` de §10, y los actores se identifican por rol canónico con su etiqueta de cargo/persona simulada (administrador/Ana, jefe de terreno/Carla, jefe de bodega/Marta, proveedor/Rosa, subcontratista/Luis).
+Track 2, decisiones D1–D8 de la [definición funcional](../../../docs/DEFINICION-FUNCIONAL.md) y priorización inicial del [plan del MVP del caso cero](../../../docs/PLAN-MVP-CASO-CERO.md) ([§10.1](../../../docs/DEFINICION-FUNCIONAL.md#101-caso-cero-el-caso-del-pitch)). El [modelo de dominio](../../../docs/diagrama-division-trabajo.mermaid) relaciona planificación, suministro y decisiones. Se usa una obra sintética con fecha simulada 2026-12-14 en Santiago. No mezclar el caso de puertas OB-24. Para los ejemplos compartidos del caso cero, las asignaciones `TB1`–`TB4` equivalen a `A1`, `A2`, `B1` y `B2` de [§10](../../../docs/DEFINICION-FUNCIONAL.md#10-flujo-principal-de-demostración), y los actores se identifican por rol canónico con su etiqueta de cargo/persona simulada (administrador/Ana, jefe de terreno/Carla, jefe de bodega/Marta, proveedor/Rosa, subcontratista/Luis).
 
 ## Goals / Non-Goals
 
