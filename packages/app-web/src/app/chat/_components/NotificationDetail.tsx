@@ -47,7 +47,7 @@ export function NotificationDetail({ notification, onBack, onOpenChat }: Notific
         )}
         {notification.note && <p className="text-xs text-muted-foreground">{notification.note}</p>}
         {notification.action === "open_chat" && (
-          <Button className="h-11" onClick={onOpenChat}>
+          <Button className="h-11 lg:hidden" onClick={onOpenChat}>
             <MessageSquare aria-hidden />
             Ver en el chat
           </Button>

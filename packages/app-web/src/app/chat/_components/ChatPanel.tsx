@@ -65,7 +65,7 @@ export function ChatPanel({ conversation }: { conversation: Conversation }) {
         disabled={paused || sendMessage.isPending}
         onSend={(text) => {
           decision.reset();
-          sendMessage.mutate(text);
+          return sendMessage.mutateAsync(text);
         }}
       />
     </>

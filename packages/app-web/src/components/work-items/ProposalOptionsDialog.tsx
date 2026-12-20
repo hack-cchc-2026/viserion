@@ -3,7 +3,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogFooter,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -26,7 +28,7 @@ export function ProposalOptionsDialog({ options }: { options: ProposalOption[] }
           Ver otras opciones
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-dvh overflow-y-auto">
+      <DialogContent showCloseButton={false} className="max-h-dvh overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Frentes que revisó Leadway</DialogTitle>
           <DialogDescription>Para cada frente, por qué sirve o por qué se descartó.</DialogDescription>
@@ -61,6 +63,13 @@ export function ProposalOptionsDialog({ options }: { options: ProposalOption[] }
             </li>
           ))}
         </ul>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline" className="h-11">
+              Cerrar
+            </Button>
+          </DialogClose>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

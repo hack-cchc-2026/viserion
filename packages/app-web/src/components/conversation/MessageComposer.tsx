@@ -8,18 +8,22 @@ import { Input } from "@/components/ui/input";
 type MessageComposerProps = {
   placeholder: string;
   disabled?: boolean;
-  onSend: (text: string) => void;
+  onSend: (text: string) => Promise<unknown> | void;
 };
 
 export function MessageComposer({ placeholder, disabled, onSend }: MessageComposerProps) {
   const [text, setText] = useState("");
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const message = text.trim();
     if (!message) return;
-    onSend(message);
-    setText("");
+    try {
+      await onSend(message);
+      setText("");
+    } catch {
+      return;
+    }
   }
 
   return (
