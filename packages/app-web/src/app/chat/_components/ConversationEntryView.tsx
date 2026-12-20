@@ -1,5 +1,6 @@
 import { authorOf, conformityView, proposalView, shortageRows } from "./conversation-view";
 import { ChatMessage } from "@/components/conversation/ChatMessage";
+import { RevealText } from "@/components/conversation/RevealText";
 import { Notice } from "@/components/status/Notice";
 import { ConformityCard } from "@/components/work-items/ConformityCard";
 import { ProposalCard } from "@/components/work-items/ProposalCard";
@@ -23,10 +24,11 @@ type ConversationEntryViewProps = {
   canAct: boolean;
   busy: boolean;
   continued?: boolean;
+  entering?: boolean;
   onDecide: (proposalId: string, decision: ProposalDecisionRequest) => void;
 };
 
-export function ConversationEntryView({ conversation, entry, canAct, busy, continued, onDecide }: ConversationEntryViewProps) {
+export function ConversationEntryView({ conversation, entry, canAct, busy, continued, entering, onDecide }: ConversationEntryViewProps) {
   const time = timeOf(entry.occurredAt);
 
   if (entry.kind === "message") {
@@ -38,8 +40,9 @@ export function ConversationEntryView({ conversation, entry, canAct, busy, conti
         roleLabel={author.kind === "person" ? author.roleLabel : undefined}
         time={time}
         continued={continued}
+        entering={entering}
       >
-        {entry.text}
+        <RevealText text={entry.text} active={Boolean(entering)} />
       </ChatMessage>
     );
   }
@@ -54,6 +57,7 @@ export function ConversationEntryView({ conversation, entry, canAct, busy, conti
         author="Leadway"
         time={time}
         continued={continued}
+        entering={entering}
         attachments={
           <ShortageCard
             title={`La cuenta · ${evaluation.workItemId}`}
@@ -64,17 +68,17 @@ export function ConversationEntryView({ conversation, entry, canAct, busy, conti
           />
         }
       >
-        {entry.text}
+        <RevealText text={entry.text} active={Boolean(entering)} />
       </ChatMessage>
     );
   }
 
   if (entry.kind === "proposal") {
-    return <ProposalEntryView conversation={conversation} entry={entry} canAct={canAct} busy={busy} continued={continued} onDecide={onDecide} />;
+    return <ProposalEntryView conversation={conversation} entry={entry} canAct={canAct} busy={busy} continued={continued} entering={entering} onDecide={onDecide} />;
   }
 
   if (entry.kind === "conformity_request") {
-    return <ConformityEntryView conversation={conversation} entry={entry} busy={busy} continued={continued} onDecide={onDecide} />;
+    return <ConformityEntryView conversation={conversation} entry={entry} busy={busy} continued={continued} entering={entering} onDecide={onDecide} />;
   }
 
   return <PlanUpdatedView conversation={conversation} entry={entry} />;
@@ -85,8 +89,9 @@ function ConformityEntryView({
   entry,
   busy,
   continued,
+  entering,
   onDecide,
-}: Pick<ConversationEntryViewProps, "conversation" | "busy" | "continued" | "onDecide"> & { entry: ConformityRequestEntry }) {
+}: Pick<ConversationEntryViewProps, "conversation" | "busy" | "continued" | "entering" | "onDecide"> & { entry: ConformityRequestEntry }) {
   const view = conformityView(conversation, entry);
   return (
     <ChatMessage
@@ -94,6 +99,7 @@ function ConformityEntryView({
       author="Leadway"
       time={timeOf(entry.occurredAt)}
       continued={continued}
+        entering={entering}
       attachments={
         <ConformityCard
           // Al cambiar el estado se vuelve a montar: el motivo escrito solo se conserva mientras siga pendiente.
@@ -125,6 +131,7 @@ function ProposalEntryView({
   canAct,
   busy,
   continued,
+  entering,
   onDecide,
 }: Omit<ConversationEntryViewProps, "entry"> & { entry: ProposalEntry }) {
   const { proposal } = entry;
@@ -137,6 +144,7 @@ function ProposalEntryView({
       author="Leadway"
       time={timeOf(entry.occurredAt)}
       continued={continued}
+        entering={entering}
       attachments={
         <ProposalCard
           title={`Propuesta · ${proposal.workItemId}`}
@@ -166,7 +174,7 @@ function ProposalEntryView({
         />
       }
     >
-      {entry.text}
+      <RevealText text={entry.text} active={Boolean(entering)} />
     </ChatMessage>
   );
 }

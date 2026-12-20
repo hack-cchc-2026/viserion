@@ -82,6 +82,15 @@ function primerMotivo(c: Compromiso): string {
   return (c.clarificationReason ?? "La respuesta no es clara.").split(/(?<=\.)\s/)[0];
 }
 
+function leerEvidencia(json: string): Record<string, unknown> {
+  try {
+    const valor: unknown = JSON.parse(json);
+    return valor && typeof valor === "object" ? (valor as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
 async function lineaBase(db: PrismaClient, obra: WorksiteSnapshot): Promise<WorksiteSnapshot> {
   const fila = await db.worksiteBaseline.findUnique({ where: { workId: obra.workId } });
   return fila ? (JSON.parse(fila.snapshotJson) as WorksiteSnapshot) : obra;
@@ -126,13 +135,43 @@ export async function construirConversacion({
       workId,
       OR: [
         { category: "consulta", action: { in: ACCIONES_VISIBLES } },
-        { category: "control", action: { in: ["mensaje_usuario", "respuesta_agente"] } },
+        { category: "control", action: { in: ["mensaje_usuario", "respuesta_agente", "mensaje_chat", "solicitar_aclaracion_interna"] } },
         { category: "chat" },
       ],
     },
     orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
   });
+  const destinatario = new Map<string, string>();
+  let ultimoInterno: string | undefined;
   for (const e of eventos) {
+    const evidencia = leerEvidencia(e.evidenceJson);
+    if (e.action === "mensaje_usuario" && e.role !== "supplier") {
+      ultimoInterno = e.actorId;
+      destinatario.set(e.eventId, e.actorId);
+    } else if (e.category === "chat" || (e.category === "control" && (e.action === "mensaje_chat" || e.action === "solicitar_aclaracion_interna"))) {
+      const autor = typeof evidencia.actorId === "string" ? evidencia.actorId : e.actorId;
+      destinatario.set(e.eventId, autor);
+    } else if (e.action === "respuesta_agente" && e.eventId.startsWith("EVT-AG-")) {
+      const pregunta = typeof evidencia.toActorId === "string" ? evidencia.toActorId : ultimoInterno;
+      if (pregunta) destinatario.set(e.eventId, pregunta);
+    }
+  }
+  const visible = (eventId: string) => (destinatario.get(eventId) ?? viewerActorId) === viewerActorId;
+  const decisionesPropias = new Set(
+    (await db.decisionEventRecord.findMany({ where: { workId, actorId: viewerActorId }, select: { eventId: true } })).map((d) => d.eventId),
+  );
+  const esSubcontratista = obra.actors.find((a) => a.actorId === viewerActorId)?.role === "subcontractor";
+  const leCorresponde = (entrada: EntradaConversacion) => {
+    if (!esSubcontratista) return true;
+    if (entrada.kind === "conformity_request") return entrada.ownerActorId === viewerActorId;
+    const origen = entrada.entryId.slice("ENT-".length).replace(/-(AGENTE|PLAN)$/, "");
+    if (decisionesPropias.has(origen)) return true;
+    if (destinatario.get(origen) === viewerActorId) return true;
+    return avisos.some((a) => a.noticeId === origen);
+  };
+
+  for (const e of eventos) {
+    if (!visible(e.eventId)) continue;
     if (e.action === "respuesta_agente") {
       // Omitimos registros legados de resumen redundante al final de «Revisar ahora».
       if (e.eventId.startsWith("EVT-REV-TOOLS-")) continue;
@@ -151,7 +190,7 @@ export async function construirConversacion({
       entryId: `ENT-${e.eventId}`,
       kind: "message",
       occurredAt: e.occurredAt,
-      authorId: e.action === "mensaje_usuario" ? e.actorId : AUTOR_AGENTE,
+      authorId: e.action === "mensaje_usuario" || e.action === "mensaje_chat" ? e.actorId : AUTOR_AGENTE,
       text: e.summary,
     });
   }
@@ -212,7 +251,7 @@ export async function construirConversacion({
     // motivo: no se repite. Se reconoce porque lo último que escribió alguien antes de la decisión fue
     // un mensaje de la misma persona, sin respuesta del agente entre medio.
     const previo = eventos.filter((e) => Date.parse(e.occurredAt) <= Date.parse(d.occurredAt)).at(-1);
-    const vinoDelChat = previo?.action === "mensaje_usuario" && previo.actorId === d.actorId;
+    const vinoDelChat = previo?.action === "mensaje_usuario" && previo.actorId === d.actorId && visible(previo.eventId);
     if (!vinoDelChat) {
       entradas.push({ entryId: `ENT-${d.eventId}`, kind: "message", occurredAt: d.occurredAt, authorId: d.actorId, text: d.reason });
     }
@@ -353,6 +392,6 @@ export async function construirConversacion({
     actors: obra.actors,
     fronts: obra.fronts,
     crews: obra.crews,
-    entries: ordenadas.map(({ e }) => e),
+    entries: ordenadas.map(({ e }) => e).filter(leCorresponde),
   };
 }

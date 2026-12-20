@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import { createPrismaClient } from "@reagenda/db";
 import { reviewSupplyRestrictions } from "@reagenda/db/s1";
 import { CASO_CERO_WORK_ID, createDemoSession, getDemoSessionAccount, loadCasoCeroFromCsvDir, loadWorksite } from "@reagenda/db/s0";
-import { construirConversacion } from "@reagenda/agent";
+import { buildAuditLog, construirConversacion } from "@reagenda/agent";
+import { auditLogViewSchema } from "../contracts/admin.schemas.ts";
 import { saveMessage } from "./save-message.ts";
 
 const appPackageDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../");
@@ -125,8 +126,32 @@ test("la pausa bloquea el mensaje y su posible aviso", async () => {
     await client.work.update({ where: { workId: CASO_CERO_WORK_ID }, data: { agentPaused: true } });
     const result = await saveMessage({ actor: diego!, text: "P-PIN: 80 litros de pintura el 2026-12-16 a las 08:00", db: client });
     assert.deepEqual(result, { ok: false, status: 423, error: "El agente está en pausa; el chat está bloqueado." });
-    assert.equal(await client.auditEventRecord.count({ where: { category: "chat" } }), 0);
+    assert.equal(await client.auditEventRecord.count({ where: { action: "mensaje_chat" } }), 0);
     assert.equal(await client.internalNotice.count(), 0);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("el mensaje de Luis queda en la auditoría dentro del contrato y solo él lo ve en su chat", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    await loadActors(client);
+    const luis = { actorId: "ACT-SUB-TB", role: "subcontractor" as const, workId: CASO_CERO_WORK_ID };
+    const saved = await saveMessage({ actor: luis, text: "Hola, ¿cómo va lo de las planchas?", db: client });
+    assert.equal(saved.ok, true);
+
+    const log = await buildAuditLog({ db: client, workId: CASO_CERO_WORK_ID, workItemId: "P-TAB" });
+    assert.ok(log.ok);
+    const parsed = auditLogViewSchema.safeParse(log.log);
+    assert.ok(parsed.success, JSON.stringify(parsed.error?.issues.slice(0, 3)));
+
+    const mensajes = async (viewerActorId: string) =>
+      (await construirConversacion({ db: client, workId: CASO_CERO_WORK_ID, viewerActorId }))!.entries.filter(
+        (e) => e.kind === "message" && e.text.includes("planchas?"),
+      );
+    assert.deepEqual((await mensajes("ACT-SUB-TB")).map((e) => e.kind === "message" && e.authorId), ["ACT-SUB-TB"]);
+    assert.equal((await mensajes("ACT-TERRENO")).length, 0);
   } finally {
     await cleanup();
   }
