@@ -10,11 +10,17 @@ type AdminBarProps = {
   log: AuditLogView;
   control: ReturnType<typeof useAgentControl>;
   review: ReturnType<typeof useAdminReview>;
+  busy: boolean;
+  onAction: () => void;
 };
 
-export function AdminBar({ log, control, review }: AdminBarProps) {
+export function AdminBar({ log, control, review, busy, onAction }: AdminBarProps) {
+  const run = (action: () => void) => () => {
+    onAction();
+    action();
+  };
+
   const paused = log.agentPaused;
-  const busy = control.isPending || review.isPending;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-12">
@@ -40,18 +46,18 @@ export function AdminBar({ log, control, review }: AdminBarProps) {
           aria-label="Revisar ahora"
           title="Revisar ahora"
           disabled={busy}
-          onClick={() => review.mutate()}
+          onClick={run(() => review.mutate())}
         >
           <RefreshCw aria-hidden className={review.isPending ? "animate-spin" : undefined} />
           <span className="hidden sm:inline">Revisar ahora</span>
         </Button>
         {paused ? (
-          <Button className="h-11 px-3" disabled={busy} onClick={() => control.mutate("reanudar_agente")}>
+          <Button className="h-11 px-3" disabled={busy} onClick={run(() => control.mutate("reanudar_agente"))}>
             <Play aria-hidden />
             Reanudar agente
           </Button>
         ) : (
-          <Button variant="outline" className="h-11 px-3" disabled={busy} onClick={() => control.mutate("pausar_agente")}>
+          <Button variant="outline" className="h-11 px-3" disabled={busy} onClick={run(() => control.mutate("pausar_agente"))}>
             <Pause aria-hidden />
             Pausar agente
           </Button>

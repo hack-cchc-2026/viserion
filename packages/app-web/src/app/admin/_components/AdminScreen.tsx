@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { AdminBar } from "./AdminBar";
 import { AdminFeedback } from "./AdminFeedback";
+import { ResetWorksiteCard } from "./ResetWorksiteCard";
 import { lastPauseChange, toHistoryEntries } from "./audit-view";
 import { AgentStatus } from "@/components/admin/AgentStatus";
 import { HistoryTimeline } from "@/components/admin/HistoryTimeline";
@@ -10,7 +11,7 @@ import { SessionHeader } from "@/components/access/SessionHeader";
 import { SignOutButton } from "@/components/access/SignOutButton";
 import { Notice } from "@/components/status/Notice";
 import { Button } from "@/components/ui/button";
-import { useAdminReview, useAgentControl } from "@/hooks/use-admin-mutations";
+import { useAdminReview, useAgentControl, useWorksiteReset } from "@/hooks/use-admin-mutations";
 import { useAuditLog } from "@/hooks/use-audit-log";
 import { API_MOCKS_ENABLED } from "@/lib/api/http";
 import { useSessionViewer } from "@/lib/auth/session-context";
@@ -66,12 +67,19 @@ function ScreenFrame({ children }: { children: ReactNode }) {
 function AdminLayout({ log }: { log: AuditLogView }) {
   const control = useAgentControl();
   const review = useAdminReview();
+  const reset = useWorksiteReset();
+  const busy = control.isPending || review.isPending || reset.isPending;
+  const clearFeedback = () => {
+    control.reset();
+    review.reset();
+    reset.reset();
+  };
   const pauseChange = lastPauseChange(log);
 
   return (
     <ScreenFrame>
-      <AdminBar log={log} control={control} review={review} />
-      <AdminFeedback log={log} control={control} review={review} />
+      <AdminBar log={log} control={control} review={review} busy={busy} onAction={clearFeedback} />
+      <AdminFeedback log={log} control={control} review={review} reset={reset} />
       <main className="relative min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-6 sm:px-12 lg:grid-cols-3">
           <section aria-labelledby="audit-title" className="flex min-w-0 flex-col gap-3 lg:col-span-2">
@@ -85,13 +93,14 @@ function AdminLayout({ log }: { log: AuditLogView }) {
               <HistoryTimeline entries={toHistoryEntries(log)} />
             </div>
           </section>
-          <aside aria-label="Estado del agente" className="lg:pt-14">
+          <aside aria-label="Estado del agente y ensayo" className="flex flex-col gap-4 lg:pt-14">
             <AgentStatus
               paused={log.agentPaused}
               pausedBy={pauseChange?.by}
               pausedAt={pauseChange?.at}
               canControl={false}
             />
+            <ResetWorksiteCard reset={reset} disabled={busy} onAction={clearFeedback} />
           </aside>
         </div>
       </main>

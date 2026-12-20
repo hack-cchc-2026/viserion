@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { controlAgent } from "@/lib/api/admin";
+import { controlAgent, resetWorksite } from "@/lib/api/admin";
 import { requestReview } from "@/lib/api/conversation";
 import { queryKeys } from "@/lib/api/query-keys";
 import type { AgentControlAction } from "@/lib/contracts/admin.schemas";
@@ -25,6 +25,16 @@ export function useAdminReview() {
   const refresh = useRefreshAuditLog();
   return useMutation({
     mutationFn: requestReview,
+    onSettled: refresh,
+  });
+}
+
+const RESET_REASON = "Reinicio de la obra sintética desde administración para ensayar la demo.";
+
+export function useWorksiteReset() {
+  const refresh = useRefreshAuditLog();
+  return useMutation({
+    mutationFn: () => resetWorksite({ reason: RESET_REASON }),
     onSettled: refresh,
   });
 }

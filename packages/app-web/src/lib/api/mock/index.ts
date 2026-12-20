@@ -1,8 +1,8 @@
 import { buildAuditLog, buildConversation, buildInbox } from "./responses";
-import { controlAgent, decide, hydrateFromUrl, review, ScenarioError, sendViewerMessage } from "./scenario";
+import { controlAgent, decide, hydrateFromUrl, resetScenario, review, ScenarioError, sendViewerMessage } from "./scenario";
 import type { RequestOptions } from "../http";
 import { API_ROUTES } from "../routes";
-import { agentControlRequestSchema } from "@/lib/contracts/admin.schemas";
+import { agentControlRequestSchema, resetWorksiteRequestBodySchema } from "@/lib/contracts/admin.schemas";
 import { sendMessageRequestSchema } from "@/lib/contracts/conversation.schemas";
 import { proposalDecisionRequestSchema } from "@/lib/contracts/proposal-decision.schemas";
 
@@ -29,6 +29,12 @@ function route(path: string, method: string, body: unknown): Response {
     const input = agentControlRequestSchema.safeParse(body);
     if (!input.success) return fail(422, "La acción sobre el agente no es válida.");
     return json(controlAgent(input.data.action));
+  }
+
+  if (method === "POST" && path === API_ROUTES.worksiteReset) {
+    const input = resetWorksiteRequestBodySchema.safeParse(body);
+    if (!input.success) return fail(422, "Solicitud de reinicio inválida.");
+    return json(resetScenario(input.data.reason));
   }
 
   if (method === "POST" && path === API_ROUTES.conversationMessages) {

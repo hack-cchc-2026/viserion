@@ -20,7 +20,7 @@ import {
   worksite,
 } from "./fixtures";
 import { AGENT_AUTHOR_ID, type ConversationEntry, type MessageEntry } from "@/lib/contracts/conversation.schemas";
-import { joinWithAnd } from "@/lib/format/text";
+import { joinWithAnd, plural } from "@/lib/format/text";
 import { longDay, weekdayOf } from "@/lib/format/dates";
 
 type ClosingDecision = { action: "aprobar" | "rechazar"; proposalId: string; reason: string };
@@ -55,20 +55,24 @@ const PROPOSALS: Record<string, AlternativeProposal> = {
   [SECOND_PROPOSAL_ID]: secondProposal,
 };
 
-const state: ScenarioState = {
-  minutes: 0,
-  eventCount: 0,
-  reviewed: false,
-  correctionReason: null,
-  closing: null,
-  confirmed: false,
-  paused: false,
-  planVersion: worksite.planVersion,
-  log: [],
-  decisions: [],
-  audit: [],
-  failControl: false,
-};
+function initialState(): ScenarioState {
+  return {
+    minutes: 0,
+    eventCount: 0,
+    reviewed: false,
+    correctionReason: null,
+    closing: null,
+    confirmed: false,
+    paused: false,
+    planVersion: worksite.planVersion,
+    log: [],
+    decisions: [],
+    audit: [],
+    failControl: false,
+  };
+}
+
+const state: ScenarioState = initialState();
 
 function instant(minutes: number) {
   const hours = String(8 + Math.floor(minutes / 60)).padStart(2, "0");
@@ -119,6 +123,15 @@ function audit({ actor, reason = null, proposalId = null, revision = evaluation.
 function aliasesOf(proposal: AlternativeProposal) {
   const ids = new Set(proposal.affectedAssignments);
   return joinWithAnd(evaluation.shortages.filter((item) => ids.has(item.assignmentId)).map((item) => item.aliasId ?? item.assignmentId));
+}
+
+function shortageSummary() {
+  const short = evaluation.shortages.filter((item) => item.shortageQuantity > 0);
+  const blocks = short.map(
+    (item) => `${item.aliasId ?? item.assignmentId}: ${item.coveredByStock + item.coveredByProjection} de ${item.requiredQuantity}`,
+  );
+  const day = short[0] ? ` el ${longDay(short[0].date)}` : "";
+  return `Faltan ${plural(evaluation.totalShortageQuantity, short[0]?.unit ?? "unidad")}${day} (${blocks.join(", ")}).`;
 }
 
 function auditProposal(proposal: AlternativeProposal, occurredAt: string) {
@@ -201,7 +214,7 @@ function addReview() {
   audit({
     category: "compromiso",
     action: "interpretar_compromiso",
-    summary: auditSummaryTemplate("interpretar_compromiso") ?? commitment.original,
+    summary: `${supplier.personaName} informó ${joinWithAnd(commitment.tranches.map((item) => `${plural(item.quantity, item.unit)} el ${longDay(item.date)}`))} sobre ${commitment.lineId}. Stock físico sin cambios (${evaluation.physicalStockOnHand ?? "sin dato"}).`,
     occurredAt: instant(state.minutes),
     actor: supplier,
   });
@@ -217,7 +230,7 @@ function addReview() {
   audit({
     category: "evaluacion",
     action: "calcular_faltante",
-    summary: auditSummaryTemplate("calcular_faltante") ?? `Faltan ${evaluation.totalShortageQuantity} unidades de ${evaluation.workItemId}.`,
+    summary: shortageSummary(),
     occurredAt: instant(state.minutes),
   });
   state.log.push({
@@ -406,6 +419,30 @@ export function controlAgent(action: "pausar_agente" | "reanudar_agente") {
   }
   const event = recordControl(action, advanceTo(state.minutes + 1));
   return { agentPaused: state.paused, event };
+}
+
+export function resetScenario(reason: string) {
+  if (state.failControl) {
+    throw new ScenarioError(503, "El servidor no pudo reiniciar la obra.");
+  }
+  Object.assign(state, initialState());
+  const event = audit({
+    category: "control",
+    action: "reiniciar_obra",
+    summary: `${admin.personaName} reinició la obra sintética. El plan vuelve a la versión ${state.planVersion} y el agente queda activo.`,
+    occurredAt: instant(0),
+    actor: admin,
+    reason,
+    revision: 1,
+  });
+  return {
+    ok: true as const,
+    workId: worksite.workId,
+    planVersion: state.planVersion,
+    revision: 1,
+    simulatedNow: worksite.simulatedNow,
+    restoredAt: event.occurredAt,
+  };
 }
 
 export function snapshot() {

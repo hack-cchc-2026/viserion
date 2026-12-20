@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { actorDirectoryEntrySchema, auditLogResponseSchema } from "./v1.1.schemas";
+import { actorDirectoryEntrySchema, auditLogResponseSchema, isoDateTimeSchema } from "./v1.1.schemas";
 
 export const auditEventSchema = auditLogResponseSchema.shape.events.element;
 
@@ -20,8 +20,23 @@ export const agentControlResponseSchema = z.object({
   event: auditEventSchema,
 });
 
+export const resetWorksiteRequestBodySchema = z.object({
+  reason: z.string().trim().min(1).max(500),
+});
+
+export const resetWorksiteResponseSchema = z.object({
+  ok: z.literal(true),
+  workId: z.string().min(1),
+  planVersion: z.number().int().positive(),
+  revision: z.number().int().positive(),
+  simulatedNow: isoDateTimeSchema,
+  restoredAt: isoDateTimeSchema,
+});
+
 export type AuditEvent = z.infer<typeof auditEventSchema>;
 export type AuditLogView = z.infer<typeof auditLogViewSchema>;
 export type AgentControlAction = z.infer<typeof agentControlActionSchema>;
 export type AgentControlRequest = z.infer<typeof agentControlRequestSchema>;
 export type AgentControlResponse = z.infer<typeof agentControlResponseSchema>;
+export type ResetWorksiteRequestBody = z.infer<typeof resetWorksiteRequestBodySchema>;
+export type ResetWorksiteResponse = z.infer<typeof resetWorksiteResponseSchema>;

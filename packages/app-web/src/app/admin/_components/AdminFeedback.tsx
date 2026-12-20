@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { actorName, agentStateLabel } from "./audit-view";
 import { Notice } from "@/components/status/Notice";
-import type { useAdminReview, useAgentControl } from "@/hooks/use-admin-mutations";
+import type { useAdminReview, useAgentControl, useWorksiteReset } from "@/hooks/use-admin-mutations";
 import type { AuditLogView } from "@/lib/contracts/admin.schemas";
 import { timeOf } from "@/lib/format/dates";
 
@@ -13,6 +13,7 @@ type AdminFeedbackProps = {
   log: AuditLogView;
   control: ReturnType<typeof useAgentControl>;
   review: ReturnType<typeof useAdminReview>;
+  reset: ReturnType<typeof useWorksiteReset>;
 };
 
 function useDismissOnSuccess(status: string, reset: () => void) {
@@ -28,9 +29,10 @@ function reviewMessage(newEntries: number) {
   return `Revisé las partidas: ${newEntries === 1 ? "hay 1 novedad" : `hay ${newEntries} novedades`}.`;
 }
 
-export function AdminFeedback({ log, control, review }: AdminFeedbackProps) {
+export function AdminFeedback({ log, control, review, reset }: AdminFeedbackProps) {
   useDismissOnSuccess(control.status, control.reset);
   useDismissOnSuccess(review.status, review.reset);
+  useDismissOnSuccess(reset.status, reset.reset);
 
   const notices = [];
 
@@ -60,6 +62,21 @@ export function AdminFeedback({ log, control, review }: AdminFeedbackProps) {
     notices.push(
       <Notice key="review" tone="info">
         {reviewMessage(review.data.newEntries)}
+      </Notice>,
+    );
+  }
+
+  if (reset.error) {
+    notices.push(
+      <Notice key="reset" tone="error">
+        {reset.error.message} La obra sigue en el plan versión {log.currentPlanVersion}.
+      </Notice>,
+    );
+  } else if (reset.data) {
+    notices.push(
+      <Notice key="reset" tone="success">
+        Obra reiniciada: plan versión {reset.data.planVersion} y agente activo. Quedó registrado a las{" "}
+        {timeOf(reset.data.restoredAt)}.
       </Notice>,
     );
   }
