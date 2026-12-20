@@ -2,7 +2,6 @@
 // Requisitos «Consulta anticipada» e «Interpretación de compromisos» de supply-confirmation;
 // tarea 2.1 de coordinate-material-shortage. Comprueba pausa, revisión y vigencia antes de actuar.
 // Idempotente: revisar dos veces no repite consulta, respuesta, cuenta ni propuesta.
-import type Anthropic from "@anthropic-ai/sdk";
 import type { PrismaClient } from "@reagenda/db";
 import { reviewPtabDispatch } from "@reagenda/db/s1";
 import type { AuditEvent, CanonicalRole, ReadinessEvaluation, WorksiteSnapshot } from "@reagenda/db/contracts";
@@ -10,7 +9,7 @@ import { getCurrentWorksite } from "@reagenda/db/s0";
 import { proposeAlternative } from "@reagenda/engine/proposal-review";
 import type { ContextoLinea } from "../compromiso.ts";
 import { ErrorConsulta, idEventoConsulta, prepararConsulta } from "../consulta.ts";
-import { ErrorModelo, interpretarRespuesta } from "../extraer.ts";
+import { ErrorModelo, interpretarRespuesta, type ModeloLenguaje } from "../extraer.ts";
 import { clavesConsultadas, compromisosDeLinea, guardarCompromiso, registrarDecision } from "../persistencia.ts";
 import { compromisoVigente, decidirLlegada } from "../vigencia.ts";
 import { evaluarLinea } from "./evaluacion.ts";
@@ -48,7 +47,7 @@ function eventoAgente(
 
 async function procesarRespuesta(
   db: PrismaClient,
-  cliente: Anthropic,
+  modelo: ModeloLenguaje,
   obra: WorksiteSnapshot,
   lineId: string,
   consultadaEn: string,
@@ -72,7 +71,7 @@ async function procesarRespuesta(
     today: obra.simulatedNow.slice(0, 10),
   };
   const { compromiso } = await interpretarRespuesta(
-    cliente,
+    modelo,
     { eventId: guion.eventId, messageId: guion.messageId, original: guion.texto, receivedAt: sumarMinutos(consultadaEn, guion.minutosDespues) },
     contexto,
   );
@@ -175,7 +174,7 @@ export function resumenEvaluacion(e: ReadinessEvaluation): string {
   return `Faltan ${e.totalShortageQuantity} ${unidad}s en ${faltantes.map((b) => b.aliasId ?? b.assignmentId).join(" y ")}.`;
 }
 
-export async function revisarObra({ db, cliente, actor }: { db: PrismaClient; cliente: Anthropic; actor: ActorRevision }): Promise<ResultadoRevision> {
+export async function revisarObra({ db, modelo, actor }: { db: PrismaClient; modelo: ModeloLenguaje; actor: ActorRevision }): Promise<ResultadoRevision> {
   if (!ROLES_QUE_REVISAN.includes(actor.role)) return { ok: false, status: 403, error: "Tu cargo no puede revisar la obra." };
   const inicial = await getCurrentWorksite(actor.workId, db);
   if (!inicial) return { ok: false, status: 404, error: `La obra ${actor.workId} aún no ha sido cargada.` };
@@ -218,7 +217,7 @@ export async function revisarObra({ db, cliente, actor }: { db: PrismaClient; cl
       const evento = clave
         ? await db.auditEventRecord.findUnique({ where: { eventId: idEventoConsulta(clave) }, select: { occurredAt: true } })
         : null;
-      if (evento && (await procesarRespuesta(db, cliente, obra, lineId, evento.occurredAt)) === "guardado") compromisos++;
+      if (evento && (await procesarRespuesta(db, modelo, obra, lineId, evento.occurredAt)) === "guardado") compromisos++;
       // Cuenta y propuesta se reintentan siempre: son idempotentes y cubren una revisión cortada a medias.
       propuestas += await evaluarYProponer(db, obra.workId, lineId);
     }

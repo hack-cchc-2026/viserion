@@ -1,7 +1,7 @@
 // Prueba manual del intérprete contra el modelo real. Gasta tokens: no corre en el CI ni en `pnpm test`.
 // Uso: pnpm --filter @reagenda/agent probar:modelo
 // Mensajes propios y sintéticos. No usar los de la prueba ciega de Vichi (plan 1.6).
-import Anthropic from "@anthropic-ai/sdk";
+import { modeloMedido } from "./modelo-medido.ts";
 import type { ContextoLinea, MensajeProveedor } from "../src/compromiso.ts";
 import { ErrorModelo, interpretarRespuesta, modeloConfigurado } from "../src/extraer.ts";
 
@@ -41,24 +41,10 @@ const casos: Caso[] = [
   },
 ];
 
-// Cliente que registra el uso de tokens de cada llamada.
-const real = new Anthropic();
-let uso = { input_tokens: 0, output_tokens: 0 };
-const cliente = {
-  beta: {
-    messages: {
-      parse: async (...args: Parameters<typeof real.beta.messages.parse>) => {
-        const r = await real.beta.messages.parse(...args);
-        uso = { input_tokens: r.usage.input_tokens, output_tokens: r.usage.output_tokens };
-        return r;
-      },
-    },
-  },
-} as unknown as Anthropic;
+// Modelo real que registra el uso de tokens de cada llamada.
+const { modelo: cliente, registro } = modeloMedido();
 
 let fallas = 0;
-let totalEntrada = 0;
-let totalSalida = 0;
 console.log(`Modelo: ${modeloConfigurado()}\n`);
 
 for (const [i, caso] of casos.entries()) {
@@ -78,9 +64,7 @@ for (const [i, caso] of casos.entries()) {
       (caso.tramos === undefined || tramos === caso.tramos) &&
       (!caso.ignoradas || r.instruccionesIgnoradas.length > 0);
     if (!ok) fallas++;
-    totalEntrada += uso.input_tokens;
-    totalSalida += uso.output_tokens;
-    console.log(`${ok ? "OK   " : "FALLA"} ${caso.nombre} (${segundos} s, ${uso.input_tokens} entrada / ${uso.output_tokens} salida)`);
+    console.log(`${ok ? "OK   " : "FALLA"} ${caso.nombre} (${registro.llamadas.at(-1) ?? `${segundos} s`})`);
     console.log(`      estado: ${r.compromiso.status}${tramos ? ` · tramos: ${tramos}` : ""}`);
     if (r.motivos.length) console.log(`      motivos: ${r.motivos.map((m) => m.codigo).join(", ")}`);
     if (r.instruccionesIgnoradas.length) console.log(`      ignoradas: ${r.instruccionesIgnoradas.join(" / ")}`);
@@ -91,5 +75,5 @@ for (const [i, caso] of casos.entries()) {
   }
 }
 
-console.log(`\nTokens: ${totalEntrada} entrada, ${totalSalida} salida. Fallas: ${fallas} de ${casos.length}.`);
+console.log(`\nTokens: ${registro.entrada} entrada, ${registro.salida} salida. Fallas: ${fallas} de ${casos.length}.`);
 process.exitCode = fallas > 0 ? 1 : 0;

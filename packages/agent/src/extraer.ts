@@ -2,8 +2,10 @@
 // El modelo solo extrae datos del mensaje del proveedor; validarCompromiso decide si se aceptan.
 // Diseño: «El modelo interpreta texto como dato» y «Acordar el adaptador del modelo y su contingencia».
 // Este módulo no decide la contingencia: ante un fallo lanza ErrorModelo y el orquestador resuelve.
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+// Se llama a Claude con el AI SDK de Vercel (ai + @ai-sdk/anthropic): generateText con
+// Output.object valida la salida contra el esquema Zod.
+import { createAnthropic, type AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
+import { APICallError, generateText, NoObjectGeneratedError, NoOutputGeneratedError, Output, RetryError, type LanguageModel } from "ai";
 import { z } from "zod";
 import type { ContextoLinea, MensajeProveedor, ResultadoInterpretacion } from "./compromiso.ts";
 import { validarCompromiso } from "./validar.ts";
@@ -72,56 +74,63 @@ export class ErrorModelo extends Error {
   }
 }
 
-export type OpcionesExtraccion = { modelo?: string };
+// Modelo de lenguaje del AI SDK. En producción lo crea crearModelo; en pruebas, un modelo falso.
+export type ModeloLenguaje = LanguageModel;
+
+// Opciones de Anthropic: esfuerzo bajo para extraer, salida estructurada nativa y respaldo
+// automático (fallbacks) si el modelo se niega por un falso positivo. Sonnet 5.5 rechaza
+// thinking disabled y tool_choice forzado, por eso no se envían.
+const OPCIONES_ANTHROPIC = {
+  effort: "low",
+  structuredOutputMode: "outputFormat",
+  fallbacks: "default",
+} satisfies AnthropicLanguageModelOptions;
 
 // Llama al modelo y devuelve su salida sin validar. Lanza ErrorModelo si no hay salida usable.
-export async function extraerTramos(
-  cliente: Anthropic,
-  mensaje: MensajeProveedor,
-  contexto: ContextoLinea,
-  opciones: OpcionesExtraccion = {},
-): Promise<unknown> {
-  let respuesta;
+export async function extraerTramos(modelo: ModeloLenguaje, mensaje: MensajeProveedor, contexto: ContextoLinea): Promise<unknown> {
   try {
-    respuesta = await cliente.beta.messages.parse({
-      model: opciones.modelo ?? modeloConfigurado(),
-      max_tokens: 16000,
-      // Si el modelo se niega por un falso positivo, la misma llamada se repite en otro modelo.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low", format: betaZodOutputFormat(SalidaModelo) },
+    const respuesta = await generateText({
+      model: modelo,
       system: SISTEMA,
-      messages: [{ role: "user", content: contenidoUsuario(mensaje, contexto) }],
+      prompt: contenidoUsuario(mensaje, contexto),
+      output: Output.object({ schema: SalidaModelo, name: "compromiso_entrega" }),
+      maxOutputTokens: 16000,
+      providerOptions: { anthropic: OPCIONES_ANTHROPIC },
     });
+    if (respuesta.finishReason === "content-filter") {
+      throw new ErrorModelo("rechazo", "El modelo se negó a procesar el mensaje.");
+    }
+    return respuesta.output;
   } catch (error) {
-    if (error instanceof Anthropic.APIError) {
+    if (error instanceof ErrorModelo) throw error;
+    if (NoObjectGeneratedError.isInstance(error)) {
+      if (error.finishReason === "content-filter") throw new ErrorModelo("rechazo", "El modelo se negó a procesar el mensaje.", { cause: error });
+      throw new ErrorModelo("sin_salida", `El modelo no devolvió datos válidos (finishReason: ${error.finishReason}).`, { cause: error });
+    }
+    if (NoOutputGeneratedError.isInstance(error)) {
+      throw new ErrorModelo("sin_salida", "El modelo no devolvió datos.", { cause: error });
+    }
+    if (APICallError.isInstance(error) || RetryError.isInstance(error)) {
       throw new ErrorModelo("api", `El modelo no respondió: ${error.message}`, { cause: error });
     }
     throw error;
   }
-  if (respuesta.stop_reason === "refusal") {
-    throw new ErrorModelo("rechazo", "El modelo se negó a procesar el mensaje.");
-  }
-  if (respuesta.parsed_output === null || respuesta.parsed_output === undefined) {
-    throw new ErrorModelo("sin_salida", `El modelo no devolvió datos válidos (stop_reason: ${respuesta.stop_reason}).`);
-  }
-  return respuesta.parsed_output;
 }
 
 // Extrae con el modelo y valida con reglas propias. Un ErrorModelo no es una respuesta ambigua
 // del proveedor: no se le pide aclaración a Rosa por un fallo nuestro.
 export async function interpretarRespuesta(
-  cliente: Anthropic,
+  modelo: ModeloLenguaje,
   mensaje: MensajeProveedor,
   contexto: ContextoLinea,
-  opciones: OpcionesExtraccion = {},
 ): Promise<ResultadoInterpretacion> {
-  const salida = await extraerTramos(cliente, mensaje, contexto, opciones);
+  const salida = await extraerTramos(modelo, mensaje, contexto);
   return validarCompromiso(mensaje, contexto, salida);
 }
 
-// Cliente del servidor. Sin ANTHROPIC_API_KEY devuelve null para que la ruta responda 503
+// Modelo del servidor. Sin ANTHROPIC_API_KEY devuelve null para que la ruta responda 503
 // sin intentar la llamada (contingencia de plan 1.5).
-export function crearClienteModelo(): Anthropic | null {
-  return process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+export function crearModelo(): ModeloLenguaje | null {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  return apiKey ? createAnthropic({ apiKey })(modeloConfigurado()) : null;
 }

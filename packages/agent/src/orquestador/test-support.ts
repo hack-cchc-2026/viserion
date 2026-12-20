@@ -4,9 +4,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type Anthropic from "@anthropic-ai/sdk";
 import { createPrismaClient, type PrismaClient } from "@reagenda/db";
 import { loadCasoCeroFromCsvDir, loadWorksite } from "@reagenda/db/s0";
+import { modeloFalso } from "../modelo-falso.ts";
 
 const dbDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../db");
 
@@ -23,10 +23,7 @@ const recordedSupplierReply = {
   instruccionesAjenas: [],
 };
 
-export const recordedModel = (): Anthropic =>
-  ({
-    beta: { messages: { parse: async () => ({ stop_reason: "end_turn", parsed_output: recordedSupplierReply }) } },
-  }) as unknown as Anthropic;
+export const recordedModel = () => modeloFalso({ salida: recordedSupplierReply }).modelo;
 
 export const temporaryWorksite = async (t: { after: (fn: () => Promise<void>) => void }): Promise<PrismaClient> => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "leadway-backoffice-"));

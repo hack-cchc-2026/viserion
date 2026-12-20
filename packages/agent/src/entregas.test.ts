@@ -2,7 +2,7 @@
 // compromiso vigente → entregas → cobertura de S1 (packages/engine, Seba) → faltante del mock 02.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type Anthropic from "@anthropic-ai/sdk";
+import { modeloFalso } from "./modelo-falso.ts";
 import type { MaterialRequirement, ReadinessEvaluation, WorksiteSnapshot } from "@reagenda/db/contracts";
 import type { Compromiso, ContextoLinea } from "./compromiso.ts";
 import { ErrorEntregas, entregasDelCompromiso } from "./entregas.ts";
@@ -90,18 +90,15 @@ test("cadena con S1: una respuesta antigua no cambia el faltante (no se suman tr
 
 test("cadena completa sin red: texto de Rosa → intérprete → vigente → cobertura", async () => {
   // Salida grabada del modelo para el texto del mock 03 (sin llamada real).
-  const cliente = {
-    beta: { messages: { parse: async () => ({
-      stop_reason: "end_turn",
-      parsed_output: {
-        tramos: [
-          { quantity: 70, unit: "planchas", date: "2026-12-16", time: null, tentative: false },
-          { quantity: 50, unit: "planchas", date: "2026-12-21", time: null, tentative: false },
-        ],
-        instruccionesAjenas: [],
-      },
-    }) } },
-  } as unknown as Anthropic;
+  const { modelo: cliente } = modeloFalso({
+    salida: {
+      tramos: [
+        { quantity: 70, unit: "planchas", date: "2026-12-16", time: null, tentative: false },
+        { quantity: 50, unit: "planchas", date: "2026-12-21", time: null, tentative: false },
+      ],
+      instruccionesAjenas: [],
+    },
+  });
   const linea = obra.purchaseOrderLines.find((l) => l.lineId === "OC-1043-L1")!;
   const contexto: ContextoLinea = {
     workId: obra.workId, revision: 2, lineId: linea.lineId!, materialId: linea.materialId, supplierId: linea.supplierId!,

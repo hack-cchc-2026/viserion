@@ -24,26 +24,15 @@ const tmp = mkdtempSync(path.join(os.tmpdir(), "leadway-s3-api-"));
 const url = `file:${path.join(tmp, "ensayo.db")}`;
 execFileSync(path.join(dbDir, "node_modules/.bin/prisma"), ["db", "push"], { cwd: dbDir, env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" });
 
-const { default: Anthropic } = await import("@anthropic-ai/sdk");
+const { modeloMedido } = await import("./modelo-medido.ts");
 const { createPrismaClient } = await import("@reagenda/db");
 const { loadWorksite, getCurrentWorksite } = await import("@reagenda/db/s0");
 const s3 = await import("../src/index.ts");
 const obraMock = (await import("../../db/src/contracts/mocks/caso-cero-ptab/01-obra-cargada.json", { with: { type: "json" } })).default;
 
-// Cliente real que anota tokens y latencia de cada llamada.
-const real = new Anthropic();
-const llamadas: string[] = [];
-let entrada = 0;
-let salida = 0;
-const cliente = {
-  beta: { messages: { parse: async (...a: Parameters<typeof real.beta.messages.parse>) => {
-    const t = Date.now();
-    const r = await real.beta.messages.parse(...a);
-    entrada += r.usage.input_tokens; salida += r.usage.output_tokens;
-    llamadas.push(`${((Date.now() - t) / 1000).toFixed(1)} s, ${r.usage.input_tokens}/${r.usage.output_tokens} tokens`);
-    return r;
-  } } },
-} as unknown as InstanceType<typeof Anthropic>;
+// Modelo real que anota tokens y latencia de cada llamada.
+const { modelo: cliente, registro } = modeloMedido();
+const llamadas = registro.llamadas;
 
 const db = createPrismaClient(url);
 try {
@@ -94,7 +83,7 @@ try {
   const esperado = ["reemplazar", "reemplazar", "aclarar", "duplicado"];
   const ok = JSON.stringify(resultados) === JSON.stringify(esperado) && vigente.eventId === "EVT-ROSA-2" && total === 120;
   console.log(`\n${ok ? "ENSAYO OK" : `ENSAYO CON DIFERENCIAS: esperado ${esperado.join(", ")}`}`);
-  console.log(`Llamadas: ${llamadas.length} · tokens ${entrada} entrada / ${salida} salida · ≈ US$${((entrada * 2 + salida * 10) / 1e6).toFixed(4)}`);
+  console.log(`Llamadas: ${llamadas.length} · tokens ${registro.entrada} entrada / ${registro.salida} salida · ≈ US$${((registro.entrada * 2 + registro.salida * 10) / 1e6).toFixed(4)}`);
   process.exitCode = ok ? 0 : 1;
 } finally {
   await db.$disconnect();

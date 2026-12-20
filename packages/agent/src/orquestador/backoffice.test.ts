@@ -11,7 +11,7 @@ import { decideProposal } from "./proposal-decision.ts";
 import { revisarObra } from "./revisar.ts";
 import { ana, carla, recordedModel, rosa, temporaryWorksite, WORK_ID } from "./test-support.ts";
 
-const review = (db: PrismaClient) => revisarObra({ db, cliente: recordedModel(), actor: carla });
+const review = (db: PrismaClient) => revisarObra({ db, modelo: recordedModel(), actor: carla });
 
 const auditLog = async (db: PrismaClient) => {
   const result = await buildAuditLog({ db, workId: WORK_ID, workItemId: CASE_ZERO_WORK_ITEM_ID });
