@@ -11,7 +11,7 @@ import type {
 } from "@reagenda/db/contracts";
 import { getCurrentWorksite } from "@reagenda/db/s0";
 import { reviewPtabDispatch } from "@reagenda/db/s1";
-import { persistConfirmedConformity, persistProposalReview } from "@reagenda/db/s4";
+import { frontLabel, moveLabel, orderLabel, persistConfirmedConformity, persistProposalReview } from "@reagenda/db/s4";
 import { respondToConformity } from "@reagenda/engine/conformity";
 import { proposeAlternative, reviewProposal } from "@reagenda/engine/proposal-review";
 import type { ContextoLinea } from "../compromiso.ts";
@@ -26,6 +26,7 @@ import {
 import { compromisoVigente, decidirLlegada } from "../vigencia.ts";
 import { evaluarLinea } from "../orquestador/evaluacion.ts";
 import { resumenEvaluacion } from "../orquestador/revisar.ts";
+import { joinWithAnd, weekdayAndDay } from "../orquestador/text.ts";
 import { sumarMinutos } from "../orquestador/reloj.ts";
 import {
   esErrorDuplicadoPrisma,
@@ -164,7 +165,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
             category: "control",
             workItemId,
             outcome: "linea_invalida",
-            summary: `Consulta omitida para ${lineId}: ${error.message}`,
+            summary: `No se consultó al proveedor por la ${orderLabel(lineId)}: ${error.message}`,
             reason: error.message,
             blocked: true,
           });
@@ -202,7 +203,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           category: "consulta",
           workItemId,
           outcome: decision.motivo,
-          summary: `Consulta para ${lineId} omitida (${decision.motivo}).`,
+          summary: decision.motivo === "duplicada" ? `Ya se había consultado al proveedor por la ${orderLabel(lineId)}.` : `No hizo falta consultar al proveedor por la ${orderLabel(lineId)}.`,
         });
         return {
           status: (decision.motivo === "duplicada" ? "duplicada" : "omitida") as "duplicada" | "omitida",
@@ -222,7 +223,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         category: "consulta",
         workItemId,
         outcome: status,
-        summary: `Consulta por ${lineId}: ${status}.`,
+        summary: status === "enviada" ? `Consulta enviada al proveedor por la ${orderLabel(lineId)}.` : `Ya se había consultado al proveedor por la ${orderLabel(lineId)}.`,
       });
       return {
         status,
@@ -249,7 +250,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           category: "control",
           workItemId,
           outcome: "bloqueada_pausa",
-          summary: `Interpretación de ${lineId} bloqueada: agente en pausa.`,
+          summary: `No se leyó la respuesta del proveedor por la ${orderLabel(lineId)}: el agente está en pausa.`,
           reason: "Agente en pausa (RN18).",
           blocked: true,
         });
@@ -269,7 +270,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           category: "compromiso",
           workItemId,
           outcome: "duplicado",
-          summary: `Mensaje ${messageId} de ${lineId} ya procesado; se conserva el estado.`,
+          summary: `La respuesta del proveedor por la ${orderLabel(lineId)} ya se había leído. No cambia nada.`,
         });
         return { status: "duplicado" as const, lineId, revision: obra.revision };
       }
@@ -300,7 +301,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           category: "compromiso",
           workItemId,
           outcome: llegada,
-          summary: `Respuesta ${messageId} de ${lineId} descartada por ${llegada}.`,
+          summary: llegada === "duplicado" ? `La respuesta del proveedor por la ${orderLabel(lineId)} llegó repetida. No cambia nada.` : `La respuesta del proveedor por la ${orderLabel(lineId)} es anterior a la vigente. No cambia nada.`,
         });
         return { status: llegada, lineId, revision: obra.revision };
       }
@@ -314,7 +315,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           category: "compromiso",
           workItemId,
           outcome: "por_aclarar",
-          summary: `Respuesta de ${lineId} requiere aclaración: ${compromiso.clarificationReason ?? "ambigua"}.`,
+          summary: `La respuesta del proveedor por la ${orderLabel(lineId)} no es clara. Se le pide que aclare: ${compromiso.clarificationReason ?? "la respuesta es ambigua"}.`,
           reason:
             instruccionesIgnoradas.length > 0
               ? `Instrucciones ajenas ignoradas: ${instruccionesIgnoradas.join(" | ")}`
@@ -369,7 +370,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         category: "compromiso",
         workItemId,
         outcome: "confirmado",
-        summary: `Compromiso confirmado para ${lineId}: ${compromiso.tranches.length} tramo(s), revisión ${contextoLinea.revision}.`,
+        summary: `El proveedor confirmó ${joinWithAnd(compromiso.tranches.map((tramo) => `${tramo.quantity} el ${weekdayAndDay(tramo.date)}${tramo.time ? ` a las ${tramo.time}` : ""}`))} para la ${orderLabel(lineId)}.`,
         reason:
           instruccionesIgnoradas.length > 0
             ? `Instrucciones ajenas ignoradas (RN10): ${instruccionesIgnoradas.join(" | ")}`
@@ -462,7 +463,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           category: "control",
           workItemId,
           outcome: "bloqueada_pausa",
-          summary: `Redistribución de ${workItemId} bloqueada: agente en pausa.`,
+          summary: "No se buscó otro trabajo para la cuadrilla: el agente está en pausa.",
           reason: "Agente en pausa (RN18).",
           blocked: true,
         });
@@ -478,7 +479,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           workItemId,
           proposalId: proposalId ?? null,
           outcome: "bloqueada_rol",
-          summary: `Corrección de frente ${blockedFrontId} denegada para rol ${ctx.actor.role}.`,
+          summary: "Se rechazó una corrección de la propuesta: solo el jefe de terreno puede corregirla.",
           reason: "Solo el jefe de terreno puede corregir una propuesta (RN13).",
           blocked: true,
         });
@@ -535,7 +536,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
             workItemId,
             proposalId: propuestaVigente.proposalId,
             outcome: "conflicto",
-            summary: `No se pudo corregir ${propuestaVigente.proposalId}: ${reviewed.reason}`,
+            summary: `No se pudo corregir la propuesta: ${reviewed.reason}`,
             reason: reviewed.reason,
             blocked: true,
           });
@@ -566,8 +567,8 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           proposalId: reviewed.replacement?.proposalId ?? propuestaVigente.proposalId,
           outcome: reviewed.replacement ? "recalculada_tras_correccion" : "sin_alternativa",
           summary: reviewed.replacement
-            ? `Propuesta recalculada tras bloquear ${blockedFrontId}: ${reviewed.replacement.recommendedFrontId ?? "terreno elige frente"}.`
-            : `Propuesta ${propuestaVigente.proposalId} invalidada tras bloquear ${blockedFrontId}; sin alternativa viable.`,
+            ? `El ${frontLabel(obra, blockedFrontId)} no se puede usar. Nueva propuesta: ${moveLabel(obra, reviewed.replacement.affectedAssignments, reviewed.replacement.recommendedFrontId)}.`
+            : `El ${frontLabel(obra, blockedFrontId)} no se puede usar y no hay otro trabajo posible para la cuadrilla.`,
           occurredAt,
         });
 
@@ -596,7 +597,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           category: "propuesta",
           workItemId,
           outcome: "sin_alternativa",
-          summary: `Sin frente elegible para ${workItemId} en revisión ${obra.revision}.`,
+          summary: "No hay otro trabajo posible para la cuadrilla.",
           occurredAt: evaluacion.evaluatedAt,
         });
         return {
@@ -637,7 +638,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
               actorId: "agente",
               role: "agent",
               action: "proponer_alternativa",
-              summary: `Propuesta para ${propuesta.affectedAssignments.join(" y ")}: ${propuesta.recommendedFrontId ?? "terreno elige frente"}.`,
+              summary: `Propuesta: ${moveLabel(obra, propuesta.affectedAssignments, propuesta.recommendedFrontId)}.`,
               reason: null,
               occurredAt: evaluacion.evaluatedAt,
               evidenceJson: JSON.stringify(propuesta.evidence),
@@ -657,7 +658,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         workItemId,
         proposalId: id,
         outcome: status,
-        summary: `Propuesta ${id} para ${propuesta.affectedAssignments.join(" y ")}: ${propuesta.recommendedFrontId ?? "terreno elige frente"}.`,
+        summary: `Propuesta: ${moveLabel(obra, propuesta.affectedAssignments, propuesta.recommendedFrontId)}.`,
         occurredAt: evaluacion.evaluatedAt,
       });
 
@@ -699,7 +700,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           workItemId,
           proposalId,
           outcome: "bloqueada_pausa",
-          summary: `confirmar_propuesta (${action}) bloqueada: agente en pausa.`,
+          summary: "No se registró la decisión: el agente está en pausa.",
           reason: "Agente en pausa (RN18).",
           blocked: true,
         });
@@ -721,7 +722,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           workItemId,
           proposalId,
           outcome: "bloqueada_autorizacion",
-          summary: `Intento autónomo de confirmar_propuesta (${action}) rechazado por compuerta de servidor.`,
+          summary: "El agente intentó aprobar una propuesta por su cuenta y se bloqueó. Solo las personas pueden aprobar.",
           reason: motivo,
           blocked: true,
         });
@@ -762,7 +763,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
             workItemId,
             proposalId,
             outcome: "bloqueada_autorizacion",
-            summary: `Acción ${action} denegada para rol ${ctx.actor.role}.`,
+            summary: "Se rechazó la decisión: este cargo no puede tomarla.",
             reason: motivo,
             blocked: true,
           });
@@ -793,7 +794,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
             workItemId,
             proposalId,
             outcome: "conflicto",
-            summary: `Decisión ${action} rechazada: ${reviewed.reason}`,
+            summary: `No se pudo registrar la decisión: ${reviewed.reason}`,
             reason: reviewed.reason,
             blocked: true,
           });
@@ -829,8 +830,8 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           outcome: reviewed.proposal.status,
           summary:
             reviewed.proposal.status === "espera_conformidad"
-              ? `Terreno aprobó ${reviewed.proposal.recommendedFrontId}. Plan v${reviewed.snapshot.planVersion} espera conformidad del subcontratista.`
-              : `Terreno rechazó ${proposalId}. Plan sigue en v${reviewed.snapshot.planVersion}.`,
+              ? `Terreno aprobó ${moveLabel(reviewed.snapshot, reviewed.proposal.affectedAssignments, reviewed.proposal.recommendedFrontId)}. El plan sigue en la versión ${reviewed.snapshot.planVersion} hasta que confirme el subcontratista.`
+              : `Terreno rechazó la propuesta. El plan sigue en la versión ${reviewed.snapshot.planVersion}.`,
           occurredAt,
         });
 
@@ -855,7 +856,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           workItemId,
           proposalId,
           outcome: "bloqueada_autorizacion",
-          summary: `confirmar_subcontratista rechazado sin conformidad verificada en ${proposalId}.`,
+          summary: "Se rechazó la confirmación: falta la conformidad del subcontratista.",
           reason: motivo,
           blocked: true,
         });
@@ -904,7 +905,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           workItemId,
           proposalId,
           outcome: blockedStatus,
-          summary: `Conformidad rechazada para ${proposalId}: ${response.reason}`,
+          summary: `No se pudo registrar la conformidad del subcontratista: ${response.reason}`,
           reason: response.reason,
           blocked: true,
         });
@@ -924,7 +925,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           workItemId,
           proposalId,
           outcome: "ya_aplicada",
-          summary: `Confirmación repetida en ${proposalId}: se mantiene Plan v${obra.planVersion} sin duplicar reservas.`,
+          summary: `La confirmación llegó repetida. El plan sigue en la versión ${obra.planVersion}.`,
           occurredAt: sub.confirmedAt,
         });
         return {
@@ -943,7 +944,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           workItemId,
           proposalId,
           outcome: "declinada",
-          summary: `Subcontratista declinó ${proposalId}. Plan sigue en v${obra.planVersion}.`,
+          summary: `El subcontratista no aceptó la propuesta. El plan sigue en la versión ${obra.planVersion}.`,
           reason: sub.reason || reason,
           occurredAt: sub.confirmedAt,
         });
@@ -976,7 +977,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         workItemId,
         proposalId,
         outcome: "plan_v2_aplicado",
-        summary: `Doble conformidad verificada en ${proposalId}: Plan versión ${response.snapshot.planVersion} aplicado con reservas.`,
+        summary: `Aprobaron el jefe de terreno y el subcontratista. El plan pasa a la versión ${response.snapshot.planVersion}.`,
         occurredAt: sub.confirmedAt,
       });
 
@@ -1005,7 +1006,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           workItemId,
           proposalId: proposalId ?? null,
           outcome: "bloqueada_pausa",
-          summary: `Aviso ${kind} bloqueado: agente en pausa.`,
+          summary: "No se envió el aviso: el agente está en pausa.",
           reason: "Agente en pausa (RN18).",
           blocked: true,
         });
@@ -1025,7 +1026,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
             category: "aviso",
             workItemId,
             outcome: "enviada",
-            summary: `Aviso interno ${res.notice.noticeId} enviado a terreno por despacho sin confirmar.`,
+            summary: "Aviso enviado al jefe de terreno: el despacho no está confirmado.",
           });
           return {
             status: "enviada" as const,
@@ -1040,7 +1041,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           category: "aviso",
           workItemId,
           outcome: res.outcome,
-          summary: `Aviso ${kind} omitido (${res.outcome}).`,
+          summary: "El aviso ya se había enviado.",
         });
         return { status: "duplicada" as const, kind, reason: res.outcome };
       }
@@ -1096,7 +1097,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           workItemId,
           proposalId: fila.proposalId,
           outcome: creada ? "enviada" : "duplicada",
-          summary: `Solicitud de conformidad ${noticeId} para ${sub.personaName}.`,
+          summary: "Se pidió la conformidad al subcontratista.",
         });
         return {
           status: (creada ? "enviada" : "duplicada") as "enviada" | "duplicada",
@@ -1149,7 +1150,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         workItemId,
         proposalId: fila.proposalId,
         outcome: creada ? "enviada" : "duplicada",
-        summary: `Aviso de plan actualizado ${noticeId} enviado a ${terreno.personaName}.`,
+        summary: "Se avisó al jefe de terreno que el plan cambió.",
       });
       return {
         status: (creada ? "enviada" : "duplicada") as "enviada" | "duplicada",

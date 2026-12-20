@@ -196,7 +196,7 @@ test("corrección: Carla descarta el piso 4, la propuesta se invalida y nace otr
     ["decision", "corregir", "ACT-TERRENO"],
     ["propuesta", "proponer_alternativa", "agente"],
   ]);
-  assert.equal(log.events.at(-2)!.summary, "Terreno corrigió el frente F-P4: se invalidó PROP-P-TAB-R2.");
+  assert.equal(log.events.at(-2)!.summary, "Terreno indicó que el piso 4 no se puede usar. La propuesta anterior queda sin efecto.");
 
   const { notifications } = await inbox(db);
   assert.equal(notifications[0].title, "Propuesta por aprobar: mover B1 y B2 al piso 6");
@@ -227,7 +227,7 @@ test("aprobación vigente: queda en espera de conformidad de Luis y el plan cons
   assert.equal(notifications.some((item) => item.pending), false);
   assert.equal(
     (await auditLog(db)).events.at(-1)!.summary,
-    "Terreno aprobó F-P4. Plan sigue en versión 1 a la espera de conformidad.",
+    "Terreno aprobó mover B1 y B2 al piso 4. El plan sigue en la versión 1 hasta que confirme el subcontratista.",
   );
 });
 
@@ -246,7 +246,7 @@ test("rechazo: se cierra con motivo sin cambiar el plan ni reservar", async (t) 
   assert.deepEqual([after.planVersion, after.revision], [1, before.revision]);
   assert.deepEqual(after.inventory, before.inventory);
 
-  assert.equal((await auditLog(db)).events.at(-1)!.summary, "Terreno rechazó PROP-P-TAB-R2. El plan sigue en versión 1.");
+  assert.equal((await auditLog(db)).events.at(-1)!.summary, "Terreno rechazó la propuesta. El plan sigue en la versión 1.");
   const { notifications } = await inbox(db);
   assert.equal(notifications[0].status, "rejected");
   assert.deepEqual(notifications[0].evidence.at(-1), { label: "Motivo", value: reason });

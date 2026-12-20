@@ -13,6 +13,7 @@ COPY packages/app-web/package.json packages/app-web/
 COPY packages/agent/package.json packages/agent/
 COPY packages/engine/package.json packages/engine/
 COPY packages/db/package.json packages/db/
+COPY packages/scheduler/package.json packages/scheduler/
 COPY packages/db/prisma packages/db/prisma
 COPY packages/db/prisma.config.ts packages/db/
 COPY packages/db/src/database-url.ts packages/db/src/
@@ -21,9 +22,18 @@ COPY . .
 RUN pnpm db:generate && pnpm --filter @reagenda/web build
 # Paquete autónomo con Prisma CLI para aplicar el esquema al arrancar.
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm --filter @reagenda/db deploy --legacy /migrator
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm --filter @reagenda/scheduler deploy --legacy /scheduler
 # pnpm deploy no vuelve a correr el postinstall de @prisma/engines: copiar los motores ya descargados.
 RUN cp /repo/node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines/schema-engine-* \
        /migrator/node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines/
+
+# Imagen del worker diario; no contiene la aplicación web ni necesita Prisma.
+FROM node:24-slim AS scheduler
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build /scheduler ./
+USER node
+CMD ["node", "src/main.ts"]
 
 # Imagen final: servidor standalone de Next + migrador.
 FROM node:24-slim AS web

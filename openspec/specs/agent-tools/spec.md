@@ -1,10 +1,10 @@
-# Spec Delta
+# agent-tools Specification
 
 ## Purpose
 
 Permitir que el agente de Leadway ejecute la coordinación del caso cero mediante un catálogo cerrado de seis herramientas acotadas, conservando compuertas deterministas, doble conformidad humana y trazabilidad verificable en SQLite.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Catálogo cerrado y bucle acotado del agente
 
@@ -88,7 +88,7 @@ El sistema SHALL mostrar en el chat de terreno (`/chat`) únicamente mensajes br
 #### Scenario: Revisión en el chat sin mensaje técnico redundante y traza visible en auditoría
 
 - **WHEN** el agente finaliza una revisión preventiva («Revisar ahora») tras invocar herramientas del catálogo cerrado sin bloqueos
-- **THEN** el chat de terreno muestra solo las piezas operativas (aviso, consulta, respuesta del proveedor, cuenta por bloque y propuesta) sin agregar un resumen repetitivo ni códigos internos, mientras la auditoría de administración (`/admin`) muestra cada herramienta invocada con su etiqueta, código y versión resultante del plan tras recargar o reiniciar.
+- **THEN** el chat de terreno muestra solo las piezas operativas (aviso, consulta, respuesta del proveedor, cuenta por bloque y propuesta) sin agregar un resumen repetitivo ni códigos internos, mientras la auditoría de administración (`/admin`) muestra cada herramienta invocada con una etiqueta legible junto al hecho que produjo, una sola vez, sin códigos internos y con la versión resultante del plan tras recargar o reiniciar.
 
 #### Scenario: Respuesta natural en chat libre y bloqueo visible en auditoría
 

@@ -4,6 +4,7 @@
 // Idempotente: revisar dos veces no repite consulta, respuesta, cuenta ni propuesta.
 import type { PrismaClient } from "@reagenda/db";
 import { reviewPtabDispatch } from "@reagenda/db/s1";
+import { moveLabel } from "@reagenda/db/s4";
 import type { AuditEvent, CanonicalRole, ReadinessEvaluation, WorksiteSnapshot } from "@reagenda/db/contracts";
 import { getCurrentWorksite } from "@reagenda/db/s0";
 import { proposeAlternative } from "@reagenda/engine/proposal-review";
@@ -172,7 +173,7 @@ async function evaluarYProponer(db: PrismaClient, workId: string, lineId: string
           revision: propuesta.revision,
           category: "propuesta",
           action: "proponer_alternativa",
-          summary: `Propuesta para ${propuesta.affectedAssignments.join(" y ")}: ${propuesta.recommendedFrontId ?? "terreno elige frente"}.`,
+          summary: `Propuesta: ${moveLabel(obra, propuesta.affectedAssignments, propuesta.recommendedFrontId)}.`,
           occurredAt: evaluacion.evaluatedAt,
           evidence: propuesta.evidence,
         }),

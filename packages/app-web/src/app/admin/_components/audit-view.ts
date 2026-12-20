@@ -19,30 +19,42 @@ const categoryLabels: Record<AuditEvent["category"], string> = {
 const pauseActions = new Set(["pausar_agente", "reanudar_agente"]);
 const TOOL_PREFIX = "tool:";
 const TOOL_LABELS: Record<string, string> = {
-  contactar_proveedores: "Contactar proveedores",
-  interpretar_respuesta_proveedor: "Interpretar respuesta",
-  evaluar_cuadrillas: "Evaluar cuadrillas",
-  redistribuir_carga: "Redistribuir carga",
-  confirmar_propuesta: "Confirmar propuesta",
-  notificar_usuarios: "Notificar usuarios",
+  contactar_proveedores: "Consultar al proveedor",
+  interpretar_respuesta_proveedor: "Leer la respuesta del proveedor",
+  evaluar_cuadrillas: "Calcular faltantes",
+  redistribuir_carga: "Buscar otro trabajo",
+  confirmar_propuesta: "Registrar una decisión",
+  notificar_usuarios: "Enviar un aviso",
 };
 
+const isTool = (event: AuditEvent) => event.action.startsWith(TOOL_PREFIX);
+
 function toolOf(event: AuditEvent): HistoryEntry["tool"] {
-  if (!event.action.startsWith(TOOL_PREFIX)) return undefined;
+  if (!isTool(event)) return undefined;
   const code = event.action.slice(TOOL_PREFIX.length);
-  const label = TOOL_LABELS[code] ?? code.replaceAll("_", " ");
+  const label = TOOL_LABELS[code] ?? "Acción del agente";
   const blocked =
     event.eventId.includes("-bloqueada") ||
     event.eventId.includes("-linea_invalida") ||
-    /bloquead|en pausa|requiere aprobaci|sin permiso/i.test(`${event.summary} ${event.reason ?? ""}`);
-  return { code, label, blocked };
+    /bloquead|en pausa|requiere aprobaci|sin permiso|no puede/i.test(`${event.summary} ${event.reason ?? ""}`);
+  return { label, blocked };
+}
+
+function twinOf(events: AuditEvent[], index: number, used: Set<number>): number {
+  const tool = events[index];
+  for (let i = index - 1; i >= 0 && events[i].occurredAt === tool.occurredAt; i -= 1) {
+    const candidate = events[i];
+    if (used.has(i) || isTool(candidate) || candidate.role !== "agent") continue;
+    if (candidate.workItemId !== tool.workItemId) continue;
+    if (candidate.category === tool.category || tool.category === "control") return i;
+  }
+  return -1;
 }
 
 function detailOf(reason: string | null): string | undefined {
-  if (!reason) return undefined;
-  const trimmed = reason.trim();
-  if (!trimmed || trimmed.startsWith("{")) return undefined;
-  return `Motivo: ${trimmed}`;
+  const text = reason?.replace(/\s*\(RN\d+\)/g, "").trim();
+  if (!text || text.startsWith("{") || /^[a-z0-9_]+$/.test(text)) return undefined;
+  return `Motivo: ${text}`;
 }
 
 export function actorName(log: AuditLogView, event: AuditEvent) {
@@ -55,7 +67,7 @@ export function toHistoryEntries(log: AuditLogView): HistoryEntry[] {
     log.events.filter((event) => event.action === "corregir" && event.proposalId).map((event) => event.proposalId),
   );
 
-  return log.events.map((event) => ({
+  const entries: (HistoryEntry | null)[] = log.events.map((event) => ({
     id: event.eventId,
     actor: actorName(log, event),
     time: timeOf(event.occurredAt),
@@ -66,6 +78,20 @@ export function toHistoryEntries(log: AuditLogView): HistoryEntry[] {
     superseded: event.category === "propuesta" && corrected.has(event.proposalId),
     tool: toolOf(event),
   }));
+
+  const used = new Set<number>();
+  log.events.forEach((event, index) => {
+    if (!isTool(event)) return;
+    const twin = twinOf(log.events, index, used);
+    const target = twin >= 0 ? entries[twin] : null;
+    if (!target) return;
+    used.add(twin);
+    target.tool = toolOf(event);
+    target.detail ??= detailOf(event.reason);
+    entries[index] = null;
+  });
+
+  return entries.filter((entry): entry is HistoryEntry => entry !== null);
 }
 
 export function lastPauseChange(log: AuditLogView) {

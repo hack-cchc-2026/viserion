@@ -26,11 +26,11 @@ async function closeRedis(connection: Redis): Promise<void> {
 export async function startScheduler(config: SchedulerConfig = loadSchedulerConfig()): Promise<{ close: () => Promise<void> }> {
   const queueConnection = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
   const workerConnection = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
-  let queue: Queue<DailyAnalysisJobData, DailyAnalysisBatchSummary, typeof DAILY_ANALYSIS_JOB_NAME> | undefined;
+  let queue: Queue<DailyAnalysisJobData, DailyAnalysisBatchSummary, string> | undefined;
   let worker: ReturnType<typeof createDailyAnalysisWorker> | undefined;
 
   try {
-    queue = new Queue<DailyAnalysisJobData, DailyAnalysisBatchSummary, typeof DAILY_ANALYSIS_JOB_NAME>(
+    queue = new Queue<DailyAnalysisJobData, DailyAnalysisBatchSummary, string>(
       DAILY_ANALYSIS_QUEUE_NAME,
       { connection: queueConnection, defaultJobOptions: DAILY_ANALYSIS_JOB_OPTIONS },
     );

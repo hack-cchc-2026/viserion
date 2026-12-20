@@ -58,6 +58,21 @@ La base SQLite vive en el volumen `/data` y no cambia al volver atrás. Si una v
 
 Al arrancar, el contenedor aplica el esquema SQLite y carga P-TAB con sus seis cuentas sintéticas antes de iniciar Next. Si P-TAB ya existe, conserva los datos de la obra y completa las cuentas que falten.
 
+## Scheduler diario y Redis (pendiente de implementación y configuración)
+
+El disparador diario es una propuesta OpenSpec y no está desplegado en producción. No habilitar ni presentar una corrida diaria hasta verificar el endpoint autenticado y el flujo preventivo completo, obtener revisión humana y autorizar explícitamente el despliegue.
+
+Cuando se autorice, operar `@reagenda/scheduler` como un servicio separado con el target `scheduler` del `Dockerfile`, junto con una instancia Redis privada y persistente. BullMQ requiere Redis 5 o posterior y recomienda 6.2 o posterior (localmente se usa `redis:7.4-alpine`), AOF habilitado y un volumen duradero; no publicar su puerto a Internet. El servicio web y el scheduler deben comunicarse por la red privada de Coolify.
+
+| Variable / servicio | Configuración requerida |
+|---|---|
+| Redis | Crear o asignar una instancia privada con persistencia AOF; configurar `REDIS_URL` en el scheduler con credenciales administradas fuera del repositorio. |
+| `DAILY_ANALYSIS_URL` | URL privada del endpoint web `POST /api/internal/daily-analysis`. |
+| `DAILY_ANALYSIS_SERVICE_TOKEN` | Secreto administrado por la persona operadora y compartido entre web y scheduler; no guardarlo en Git, imágenes, logs ni ejemplos. |
+| `DAILY_ANALYSIS_TIMEOUT_MS` | Timeout HTTP en milisegundos; por defecto `300000` (5 minutos), ajustable tras medir la duración del lote. |
+
+Coolify debe construir el target `scheduler` desde el mismo tag aprobado que web, y mantener ambos servicios y Redis dentro de una red privada. El pipeline actual documenta solo la aplicación web: la integración del target scheduler y la creación/configuración de servicios de producción quedan pendientes de autorización; no se han generado secretos ni se ha desplegado ningún componente.
+
 ## Instalar el vigilante en la VPS
 
 El token de API de Coolify (permisos de lectura, escritura y despliegue) lo crea y guarda una persona; no pasa por GitHub.

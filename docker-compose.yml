@@ -1,6 +1,7 @@
-# Levanta Leadway en local igual que en producción: SQLite persistente en un volumen.
+# Levanta Leadway en local; el scheduler diario requiere el perfil opt-in daily-analysis.
 #   docker compose up --build    → http://localhost:4820
-#   docker compose down -v       → borra la base y vuelve al punto de partida
+#   docker compose --profile daily-analysis up --build → web, Redis y scheduler
+#   docker compose down -v       → borra la base y la cola persistidas
 services:
   web:
     build: .
@@ -10,8 +11,41 @@ services:
       DATABASE_URL: file:/data/reagenda.db
       LEADWAY_SEED_DEMO: "1"
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DAILY_ANALYSIS_SERVICE_TOKEN: ${DAILY_ANALYSIS_SERVICE_TOKEN:-}
     volumes:
       - leadway-data:/data
 
+  redis:
+    image: redis:7.4-alpine
+    profiles: [daily-analysis]
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - leadway-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  scheduler:
+    build:
+      context: .
+      target: scheduler
+    profiles: [daily-analysis]
+    depends_on:
+      redis:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DAILY_ANALYSIS_URL: http://web:4820/api/internal/daily-analysis
+      DAILY_ANALYSIS_SERVICE_TOKEN: ${DAILY_ANALYSIS_SERVICE_TOKEN:-}
+      DAILY_ANALYSIS_TIMEOUT_MS: ${DAILY_ANALYSIS_TIMEOUT_MS:-300000}
+    restart: unless-stopped
+
 volumes:
   leadway-data:
+  leadway-redis:

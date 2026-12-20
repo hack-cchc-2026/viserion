@@ -75,7 +75,7 @@ test("revisar: consulta a Rosa, interpreta su respuesta, calcula la cuenta y pro
   assert.deepEqual(chat.entries.map(resumen), ["08:00 message:agent", "08:00 message:agent", "08:15 message:ACT-PROV", "08:16 shortage", "08:16 proposal"]);
   const [aviso, consulta, rosa, cuenta, propuesta] = chat.entries;
   // Aviso de S1 (InternalNotice) con los bloques, y luego la consulta de S3 sin repetir el aviso.
-  assert.match(aviso.kind === "message" ? aviso.text : "", /OC-1043.*sin despacho confirmado.*A1 \(TB1\)/);
+  assert.match(aviso.kind === "message" ? aviso.text : "", /OC-1043 no tienen despacho confirmado.*A1, A2, B1 y B2/);
   assert.equal(consulta.kind === "message" && consulta.text, "Le pregunto a Rosa por la OC-1043: 120 planchas de P-TAB para el jueves 17 y viernes 18.");
   assert.equal(await db.internalNotice.count(), 1);
   assert.equal(rosa.kind === "message" && rosa.text, respuestaInterpretada.original);
@@ -113,7 +113,7 @@ test("en pausa no consulta ni llama al modelo, responde 409 y deja el bloqueo vi
   assert.equal(await db.deliveryCommitmentRecord.count(), 0);
   const chat = (await construirConversacion({ db, workId: carla.workId, viewerActorId: carla.actorId }))!;
   assert.equal(chat.agentPaused, true);
-  assert.deepEqual(chat.entries.map((e) => (e.kind === "message" ? e.text : e.kind)), ["Consulta por OC-1043-L1 no enviada: agente en pausa."]);
+  assert.deepEqual(chat.entries.map((e) => (e.kind === "message" ? e.text : e.kind)), ["No se consultó al proveedor por la OC-1043: el agente está en pausa."]);
 });
 
 test("falla del modelo: 503, no guarda compromiso ni sube la revisión; al reintentar completa sin repetir la consulta", async (t) => {

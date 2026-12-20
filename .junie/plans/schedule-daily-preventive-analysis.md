@@ -73,7 +73,7 @@ graph LR
 
 # Delivery Steps
 
-### ✓ Step 1: Actualizar el plan del caso cero y formalizar la propuesta OpenSpec
+### ! Step 1: Actualizar el plan del caso cero y formalizar la propuesta OpenSpec
 La documentación distingue el disparador diario real de la revisión manual y el alcance queda especificado como una propuesta OpenSpec revisable.
 - Tras resolver los conflictos actuales y revisar el índice/diff, cambiar la fila 1 de `docs/PLAN-MVP-CASO-CERO.md` para indicar el tick diario a las 07:00 y el POST que inicia el flujo.
 - Crear `openspec/changes/schedule-daily-preventive-analysis/` con propuesta, spec delta, diseño y tareas; definir el POST por lote, todos los registros `Work`, controles de pausa, duplicados, resultados parciales y dependencia de los cambios upstream.
