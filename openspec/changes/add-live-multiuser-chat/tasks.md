@@ -129,12 +129,14 @@ Notas para quien implemente:
 
 ## 4. Actualización del chat interno
 
-- [ ] 4.1 **P0 · Responsable sugerido: Mike · Prerrequisitos: 2.3 o 3.3.** Consulta periódica.
+- [x] 4.1 **P0 · Responsable sugerido: Mike · Prerrequisitos: 2.3 o 3.3.** Consulta periódica.
   - En [use-conversation.ts](../../../packages/app-web/src/hooks/use-conversation.ts), aplicar `refetchInterval` de 3 s cuando haya una consulta a proveedor sin respuesta o una propuesta en espera de conformidad (design.md, decisión 7).
 
   **Aceptación:** prueba unitaria de la función que decide si consultar. Comprobación manual con dos navegadores (Carla y Luis): la aprobación de Carla aparece en la vista de Luis sin recargar.
 
-  **Avance (2026-12-20), sin marcar:** `shouldPollConversation` (`hooks/conversation-polling.ts`) consulta cada 3 s si `awaitingSupplierReply` (campo nuevo, calculado en el servidor), si hay una propuesta en `espera_conformidad` o una tarjeta pendiente. `conversation-polling.test.ts` lo prueba. **Falta** la comprobación manual con dos navegadores.
+  **Avance (2026-12-20):** `shouldPollConversation` (`hooks/conversation-polling.ts`) consulta cada 3 s si `awaitingSupplierReply` (campo nuevo, calculado en el servidor), si hay una propuesta en `espera_conformidad` o una tarjeta pendiente. `conversation-polling.test.ts` lo prueba. **Falta** la comprobación manual con dos navegadores.
+
+  **Evidencia (2026-12-20, producción):** Oscar lo comprobó con sesiones separadas. Carla aprobó y la tarjeta apareció en la vista de Luis sin recargar. Luis confirmó y la confirmación apareció en la vista de los demás, también sin recargar.
 
 ## 5. Respuesta progresiva (opcional)
 
