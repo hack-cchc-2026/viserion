@@ -10,34 +10,42 @@ type ChatMessageProps = {
   roleLabel?: string;
   time?: string;
   continued?: boolean;
+  entering?: boolean;
   children?: ReactNode;
   attachments?: ReactNode;
 };
 
-const bubbleByKind: Record<MessageKind, string> = {
-  agent: "border border-border bg-fondo",
-  person: "border border-border bg-fondo",
-  self: "bg-primary text-primary-foreground",
-};
+const enterAnimation = "animate-in fade-in slide-in-from-bottom-2 duration-300 motion-reduce:animate-none";
 
-const bubbleBase = "max-w-full rounded-2xl px-4 py-2.5 text-base leading-relaxed lg:max-w-xl lg:text-sm";
-
-export function ChatMessage({ kind, author, roleLabel, time, continued = false, children, attachments }: ChatMessageProps) {
+export function ChatMessage({
+  kind,
+  author,
+  roleLabel,
+  time,
+  continued = false,
+  entering = false,
+  children,
+  attachments,
+}: ChatMessageProps) {
   if (kind === "self") {
     return (
-      <article className={cn("flex flex-col items-end gap-1.5", continued && "-mt-2")}>
-        {children && <div className={cn(bubbleBase, "max-w-5/6", bubbleByKind.self)}>{children}</div>}
+      <article className={cn("flex flex-col items-end gap-1.5", continued && "-mt-3", entering && enterAnimation)}>
+        {children && (
+          <div className="max-w-4/5 rounded-3xl bg-muted px-5 py-2.5 text-base leading-7 text-balance break-words lg:max-w-xl">{children}</div>
+        )}
         {attachments && <div className="flex w-full flex-col gap-3">{attachments}</div>}
       </article>
     );
   }
 
+  const isAgent = kind === "agent";
+
   return (
-    <article className={cn("flex gap-3", continued && "-mt-2")}>
-      <div className="w-9 shrink-0">{!continued && <AuthorAvatar kind={kind} author={author} />}</div>
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+    <article className={cn("flex gap-3", continued && "-mt-3", entering && enterAnimation)}>
+      <div className="w-8 shrink-0">{!continued && <AuthorAvatar kind={kind} author={author} />}</div>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
         {!continued && (author || time) && (
-          <p className="flex min-h-9 flex-wrap items-center gap-x-2">
+          <p className="flex min-h-8 flex-wrap items-center gap-x-2">
             <span className="text-sm font-semibold">
               {author}
               {roleLabel && <span className="font-normal text-muted-foreground"> · {roleLabel}</span>}
@@ -45,8 +53,17 @@ export function ChatMessage({ kind, author, roleLabel, time, continued = false, 
             {time && <time className="lw-tabular text-xs text-muted-foreground">{time}</time>}
           </p>
         )}
-        {children && <div className={cn(bubbleBase, bubbleByKind[kind])}>{children}</div>}
-        {attachments && <div className="flex w-full flex-col gap-3">{attachments}</div>}
+        {children && (
+          <div
+            className={cn(
+              "max-w-full text-base leading-7 break-words text-pretty",
+              !isAgent && "rounded-3xl rounded-tl-md border border-border px-4 py-2.5 lg:max-w-xl",
+            )}
+          >
+            {children}
+          </div>
+        )}
+        {attachments && <div className="mt-2 flex w-full flex-col gap-3">{attachments}</div>}
       </div>
     </article>
   );
@@ -55,13 +72,13 @@ export function ChatMessage({ kind, author, roleLabel, time, continued = false, 
 function AuthorAvatar({ kind, author }: { kind: MessageKind; author?: string }) {
   if (kind === "agent") {
     return (
-      <span aria-hidden className="grid size-9 place-items-center rounded-full bg-acento/15 text-acento">
-        <Bot className="size-5" />
+      <span aria-hidden className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
+        <Bot className="size-4.5" />
       </span>
     );
   }
   return (
-    <span aria-hidden className="grid size-9 place-items-center rounded-full bg-muted text-sm font-semibold text-texto/75">
+    <span aria-hidden className="grid size-8 place-items-center rounded-full bg-muted text-sm font-semibold text-texto/75">
       {author?.charAt(0).toUpperCase()}
     </span>
   );

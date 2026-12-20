@@ -145,6 +145,7 @@ export async function registrarRespuestaAgente(turno: TurnoAgente, texto: string
         observedAt: agentOccurredAt,
         receivedAt: agentOccurredAt,
         reportedBy: "agente",
+        toActorId: turno.actor.actorId,
         verificationStatus: "verificado",
         validUntil: null,
       }),

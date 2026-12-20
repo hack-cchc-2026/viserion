@@ -39,6 +39,7 @@ export function useAgentStream() {
   const active = chat.status === "submitted" || chat.status === "streaming" || (refreshing && !chat.error);
   return {
     active,
+    streaming: chat.status === "submitted" || chat.status === "streaming",
     view: active ? agentStreamView(chat.messages) : null,
     error: streamErrorMessage(chat.error),
     send: (text: string) => {

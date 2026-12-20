@@ -112,7 +112,7 @@ test("agente en pausa: Luis recibe 409 y no se registra nada", async (t) => {
 });
 
 // Tarjeta de conformidad en el chat interno (tarea 3.3).
-test("tarjeta de conformidad: Luis puede actuar mientras está pendiente; Carla y Diego la ven sin acciones; tras confirmar nadie actúa", async (t) => {
+test("tarjeta de conformidad: Luis puede actuar mientras está pendiente; Carla la ve sin acciones y Diego no la ve; tras confirmar nadie actúa", async (t) => {
   const { db, proposalId } = await propuestaRevisada(t);
   await aprobar(db, proposalId);
   const tarjeta = async (viewerActorId: string) => {
@@ -127,7 +127,8 @@ test("tarjeta de conformidad: Luis puede actuar mientras está pendiente; Carla 
   assert.deepEqual([deLuis.status, deLuis.canAct, deLuis.ownerActorId, deLuis.proposalId], ["pendiente", true, "ACT-SUB-TB", proposalId]);
   assert.ok(deLuis.blocks.length > 0 && deLuis.blocks.every((b) => /^\d{2}:\d{2}$/.test(b.startTime)));
   assert.equal((await tarjeta(carla.actorId)).canAct, false);
-  assert.equal((await tarjeta(diego.actorId)).canAct, false);
+  const chatDiego = (await construirConversacion({ db, workId: WORK_ID, viewerActorId: diego.actorId }))!;
+  assert.ok(!chatDiego.entries.some((e) => e.kind === "conformity_request"));
   const chatLuis = (await construirConversacion({ db, workId: WORK_ID, viewerActorId: luis.actorId }))!;
   assert.ok(!chatLuis.entries.some((e) => e.kind === "message" && e.entryId.startsWith("ENT-AV-CONF")), "la solicitud no se repite como aviso");
 

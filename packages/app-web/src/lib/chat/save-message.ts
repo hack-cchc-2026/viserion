@@ -6,6 +6,20 @@ import type { MessageEntry } from "../contracts/conversation.schemas";
 
 type Actor = { actorId: string; role: CanonicalRole; workId: string };
 
+const chatEvidence = (input: { workId: string; revision: number; source: string; eventId: string; at: string; actorId: string }) =>
+  JSON.stringify({
+    workId: input.workId,
+    revision: input.revision,
+    source: input.source,
+    sourceRecordId: input.eventId,
+    observedAt: input.at,
+    receivedAt: input.at,
+    reportedBy: input.actorId,
+    actorId: input.actorId,
+    verificationStatus: "verificado",
+    validUntil: null,
+  });
+
 type SaveMessageResult =
   | { ok: true; entry: MessageEntry }
   | { ok: false; status: 404 | 423; error: string };
@@ -47,14 +61,14 @@ export const saveMessage = async ({
         workItemId,
         proposalId: null,
         revision: work.revision,
-        category: "chat",
+        category: "control",
         actorId: actor.actorId,
         role: actor.role,
         action: "mensaje_chat",
         summary: entry.text,
         reason: null,
         occurredAt,
-        evidenceJson: JSON.stringify({ source: "chat_interno", actorId: actor.actorId, revision: work.revision }),
+        evidenceJson: chatEvidence({ workId: actor.workId, revision: work.revision, source: "chat_interno", eventId: entry.entryId, at: occurredAt, actorId: actor.actorId }),
         resultingPlanVersion: work.planVersion,
       },
     });
@@ -76,6 +90,7 @@ export const saveMessage = async ({
 
     if (clarification) {
       const responseId = `ENT-CHAT-${randomUUID()}`;
+      const responseAt = new Date().toISOString();
       await tx.auditEventRecord.create({
         data: {
           eventId: responseId,
@@ -83,14 +98,14 @@ export const saveMessage = async ({
           workItemId: "P-PIN",
           proposalId: null,
           revision: work.revision,
-          category: "chat",
+          category: "control",
           actorId: "AGENTE",
           role: "agent",
           action: "solicitar_aclaracion_interna",
           summary: clarification,
           reason: null,
-          occurredAt: new Date().toISOString(),
-          evidenceJson: JSON.stringify({ source: "s6_validacion_aviso", actorId: actor.actorId, revision: work.revision }),
+          occurredAt: responseAt,
+          evidenceJson: chatEvidence({ workId: actor.workId, revision: work.revision, source: "s6_validacion_aviso", eventId: responseId, at: responseAt, actorId: actor.actorId }),
           resultingPlanVersion: work.planVersion,
         },
       });
@@ -115,6 +130,7 @@ export const saveMessage = async ({
           body,
         },
       });
+      const noticeAt = new Date().toISOString();
       await tx.auditEventRecord.create({
         data: {
           eventId: `EVT-${noticeId}`,
@@ -128,8 +144,8 @@ export const saveMessage = async ({
           action: "avisar_recepcion_subcontratista",
           summary: body,
           reason: null,
-          occurredAt: new Date().toISOString(),
-          evidenceJson: JSON.stringify({ source: "s6_mensaje_original", eventId: entry.entryId }),
+          occurredAt: noticeAt,
+          evidenceJson: chatEvidence({ workId: actor.workId, revision: work.revision, source: "s6_mensaje_original", eventId: entry.entryId, at: noticeAt, actorId: actor.actorId }),
           resultingPlanVersion: work.planVersion,
         },
       });
