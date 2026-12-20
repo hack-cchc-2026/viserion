@@ -53,6 +53,7 @@ La columna de componentes indica por dónde empezar la revisión. OC significa o
 | `interp` y `claude` | El intérprete usa el servicio externo para redactar y extraer datos estructurados. | Validar la salida con Zod. Conservar el original. El motor valida identidad, cantidades y línea antes de usar la respuesta. |
 | `canal` y `chat` | Entregan mensajes internos en conversaciones por rol. | Verificar destinatario y revisión. La demo no envía mensajes fuera de la aplicación. |
 | `bandeja` | Presenta partidas, avance, alertas y decisiones por rol. | Distinguir stock real, proyección, dato pendiente y evidencia en conflicto. |
+| `app-web` (capas) | La interfaz consume las rutas de `app/api` mediante `lib/api` y hooks de React Query. | Validar cada respuesta con los esquemas Zod de `lib/contracts`. Los datos del servidor viven solo en React Query y la interfaz no los modifica antes de que el servidor confirme. Zustand guarda solo estado de pantalla y se reinicia al cambiar de sesión. Los datos de prueba se activan con `NEXT_PUBLIC_API_MOCKS` y quedan aislados en `lib/api/mock`. |
 | `csv` y `db` | Los CSV sintéticos alimentan SQLite mediante Prisma. | Preservar obra, origen, revisión e historial. Repetir cargas no duplica guías. Un fallo al aplicar conserva el plan anterior. |
 
 ### Actores
