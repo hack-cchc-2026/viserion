@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="design/marca/leadway-banner-dark-v1.svg">
+  <img src="design/marca/leadway-banner-light-v1.svg" alt="Leadway · Agentes para la obra · Hack CChC 2026" width="100%">
+</picture>
+
 # Viserion · Leadway
 
 Leadway es un agente inteligente que monitorea proactivamente las partidas de una obra, verificando que los materiales, recursos, documentos y condiciones necesarias estén disponibles en tiempo y forma, gestionando desviaciones y coordinando acciones preventivas con los responsables.
