@@ -4,6 +4,7 @@ import {
   compromisoVigente,
   compromisosDeLinea,
   entregasDelCompromiso,
+  sumarMinutos,
 } from "@reagenda/agent";
 import { prisma, type PrismaClient } from "@reagenda/db";
 import type {
@@ -15,6 +16,7 @@ import type {
 } from "@reagenda/db/contracts";
 import { getCurrentWorksite } from "@reagenda/db/s0";
 import { persistProposalReview } from "@reagenda/db/s4";
+import { findAffectedCrew } from "@reagenda/engine";
 import { calcularCobertura } from "@reagenda/engine/cobertura";
 import { reviewProposal } from "@reagenda/engine/proposal-review";
 import type { Inbox, InboxNotification } from "@/lib/contracts/inbox.schemas";
@@ -196,7 +198,14 @@ export async function decideWorksiteProposal({
   }
 
   const eventId = `EVT-DEC-${randomUUID().slice(0, 8).toUpperCase()}`;
-  const occurredAt = new Date().toISOString();
+  // Hora simulada de la obra, como el resto del registro, y siempre después de la propuesta que
+  // se decide: así el chat y el historial reconstruido quedan en orden (antes usaba la hora real).
+  // Corrección de Oscar en la prueba del ciclo completo; pendiente de revisión de Nico.
+  const lastInstant =
+    Date.parse(proposal.evidence.observedAt) > Date.parse(snapshot.simulatedNow)
+      ? proposal.evidence.observedAt
+      : snapshot.simulatedNow;
+  const occurredAt = sumarMinutos(lastInstant, 1);
 
   const reviewed = reviewProposal(
     snapshot,
@@ -270,9 +279,6 @@ export async function buildWorksiteInbox({
   const workItemId = primaryWorkItem?.workItemId ?? "P-TAB";
   const admin = snapshot.actors.find((actor) => actor.role === "admin");
   const supplier = snapshot.actors.find((actor) => actor.role === "supplier");
-  const subcontractor = snapshot.actors.find(
-    (actor) => actor.role === "subcontractor",
-  );
 
   const notifications: InboxNotification[] = [];
 
@@ -320,6 +326,17 @@ export async function buildWorksiteInbox({
     proposalRows.length > 0
       ? deserializeProposal(proposalRows[proposalRows.length - 1]!)
       : null;
+  // Quien confirma es el dueño de la cuadrilla afectada (Luis para TB), igual que en el motor.
+  // Antes se tomaba el primer subcontratista del directorio, que ahora es Diego (pintura).
+  // Corrección de Oscar en la prueba del ciclo completo; pendiente de revisión de Nico.
+  const affectedCrew = latestProposal
+    ? findAffectedCrew(baseline, latestProposal)
+    : undefined;
+  const subcontractor = snapshot.actors.find(
+    (actor) =>
+      actor.role === "subcontractor" &&
+      actor.actorId === affectedCrew?.ownerActorId,
+  );
 
   if (evaluation && commitment) {
     const shortBlocks = evaluation.shortages.filter(

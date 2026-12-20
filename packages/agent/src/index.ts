@@ -33,4 +33,5 @@ export { compromisoVigente, decidirLlegada, esMismoMensaje, type Llegada } from 
 export { ErrorEntregas, entregasDelCompromiso, type Entrega } from "./entregas.ts";
 export { crearClienteModelo } from "./extraer.ts";
 export { construirConversacion, AUTOR_AGENTE, type Conversacion, type EntradaConversacion } from "./orquestador/conversacion.ts";
+export { sumarMinutos } from "./orquestador/reloj.ts";
 export { revisarObra, type ActorRevision, type ResultadoRevision } from "./orquestador/revisar.ts";
