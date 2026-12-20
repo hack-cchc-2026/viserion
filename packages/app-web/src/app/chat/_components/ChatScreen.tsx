@@ -1,14 +1,17 @@
 "use client";
 
 import { ClipboardList, RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { ChatPanel } from "./ChatPanel";
 import { InboxPanel } from "./InboxPanel";
+import { accountMenuItemClass } from "@/components/access/AccountMenu";
 import { HeaderLink } from "@/components/access/HeaderLink";
 import { SessionHeader } from "@/components/access/SessionHeader";
 import { ADMIN_PATH } from "@/lib/auth/paths";
 import { Notice } from "@/components/status/Notice";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRequestReview } from "@/hooks/use-chat-mutations";
 import { useConversation } from "@/hooks/use-conversation";
@@ -80,6 +83,8 @@ function ChatLayout({ conversation }: { conversation: Conversation }) {
   const showPanel = useChatUiStore((store) => store.showPanel);
   const pendingCount = useInbox().data?.notifications.filter((item) => item.pending).length ?? 0;
   const review = useRequestReview();
+  const canReview = viewer.role === "admin" || viewer.role === "site_manager";
+  const isAdmin = viewer.role === "admin";
 
   return (
     <ScreenFrame>
@@ -88,13 +93,27 @@ function ChatLayout({ conversation }: { conversation: Conversation }) {
           personName={viewer.personaName}
           roleLabel={viewer.roleLabel}
           workName={conversation.workName}
-          compactBrand={viewer.role === "admin"}
+          compactBrand={isAdmin}
+          mobileMenu={
+            canReview || isAdmin ? (
+              <>
+                {canReview && <ReviewMenuItem review={review} paused={conversation.agentPaused} />}
+                {isAdmin && (
+                  <DropdownMenuItem asChild className={accountMenuItemClass}>
+                    <Link href={ADMIN_PATH}>
+                      <ClipboardList aria-hidden />
+                      Historial y controles
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+              </>
+            ) : null
+          }
           actions={
             <>
-              {(viewer.role === "admin" || viewer.role === "site_manager") && (
-                <ReviewButton review={review} paused={conversation.agentPaused} />
-              )}
-              {viewer.role === "admin" && (
+              {canReview && <ReviewButton review={review} paused={conversation.agentPaused} />}
+              {isAdmin && (
                 <HeaderLink href={ADMIN_PATH} label="Abrir historial y controles" icon={ClipboardList} />
               )}
               <SignOutButton />
@@ -102,6 +121,7 @@ function ChatLayout({ conversation }: { conversation: Conversation }) {
           }
         />
       </div>
+      <div className="relative flex min-h-0 flex-1 flex-col">
       <ReviewFeedback review={review} />
       <Tabs
         value={activePanel}
@@ -134,6 +154,7 @@ function ChatLayout({ conversation }: { conversation: Conversation }) {
           <ChatPanel conversation={conversation} reviewing={review.isPending} />
         </TabsContent>
       </Tabs>
+      </div>
     </ScreenFrame>
   );
 }
@@ -158,6 +179,19 @@ function ReviewButton({ review, paused }: { review: ReviewMutation; paused: bool
   );
 }
 
+function ReviewMenuItem({ review, paused }: { review: ReviewMutation; paused: boolean }) {
+  return (
+    <DropdownMenuItem
+      className={accountMenuItemClass}
+      disabled={paused || review.isPending}
+      onSelect={() => review.mutate()}
+    >
+      <RefreshCw aria-hidden className={review.isPending ? "animate-spin" : undefined} />
+      {paused ? "Revisar ahora (agente en pausa)" : "Revisar ahora"}
+    </DropdownMenuItem>
+  );
+}
+
 function reviewMessage(newEntries: number) {
   if (newEntries === 0) return "Revisé las partidas: no hay novedades.";
   return `Revisé las partidas: ${newEntries === 1 ? "hay 1 novedad" : `hay ${newEntries} novedades`} en el chat.`;
@@ -175,8 +209,8 @@ function ReviewFeedback({ review }: { review: ReviewMutation }) {
   if (status !== "success" && status !== "error") return null;
 
   return (
-    <div className="px-4 pb-3">
-      <div className="mx-auto max-w-3xl">
+    <div className="pointer-events-none absolute inset-x-0 top-16 z-20 px-4 lg:top-3">
+      <div className="pointer-events-auto mx-auto max-w-md rounded-lg bg-fondo shadow-lg">
         {error ? (
           <Notice tone="error">{error.message}</Notice>
         ) : (

@@ -10,15 +10,25 @@ type SignOutButtonProps = {
   variant?: "icon" | "full";
 };
 
-export function SignOutButton({ variant = "icon" }: SignOutButtonProps) {
+export function useSignOut() {
   const [pending, startTransition] = useTransition();
 
-  function signOutAndReload(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function run() {
     startTransition(async () => {
       await endSession();
       window.location.replace(SIGNED_OUT_PATH);
     });
+  }
+
+  return { pending, run };
+}
+
+export function SignOutButton({ variant = "icon" }: SignOutButtonProps) {
+  const { pending, run } = useSignOut();
+
+  function signOutAndReload(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    run();
   }
 
   return (

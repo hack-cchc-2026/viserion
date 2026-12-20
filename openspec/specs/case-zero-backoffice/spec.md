@@ -8,12 +8,17 @@ Da a administración y terreno una entrada sencilla a las tareas del caso cero s
 
 ### Requirement: Selección de obra
 
-El selector SHALL mostrar únicamente la obra autorizada por la sesión y requerir una selección explícita antes de abrir el panel. El servidor SHALL validar la obra solicitada antes de mostrar sus datos.
+Con una sola obra autorizada y disponible, la aplicación SHALL abrir directamente su panel después de iniciar sesión, sin pasar por el selector. Con dos o más, el selector SHALL mostrar únicamente las obras autorizadas por la sesión y requerir una selección explícita antes de abrir el panel. El servidor SHALL validar la obra solicitada antes de mostrar sus datos.
 
 #### Scenario: Obra autorizada
 
-- **WHEN** Ana o Carla inicia sesión y la obra del caso cero está disponible
-- **THEN** el selector muestra esa obra como única opción y, al elegirla, abre el panel de su rol.
+- **WHEN** Ana o Carla inicia sesión y la obra del caso cero es su única obra disponible
+- **THEN** la aplicación abre el panel de esa obra sin mostrar el selector, y el panel no ofrece volver a la lista de obras.
+
+#### Scenario: Varias obras autorizadas
+
+- **WHEN** una sesión tiene dos o más obras autorizadas y disponibles
+- **THEN** el selector las muestra y abre el panel solo después de que la persona elige una.
 
 #### Scenario: Obra ajena o no disponible
 
@@ -22,12 +27,17 @@ El selector SHALL mostrar únicamente la obra autorizada por la sesión y requer
 
 ### Requirement: Entrada y navegación
 
-El panel SHALL mostrar la identidad y obra activas y solo las vistas autorizadas por la sesión.
+El panel SHALL mostrar la identidad y obra activas y solo las vistas autorizadas por la sesión. Si un cargo tiene acceso a más de una vista, el panel SHALL ofrecer un acceso a cada una y cada vista SHALL enlazar a las demás.
 
 #### Scenario: Navegación de cada rol
 
-- **WHEN** Ana y Carla eligen la obra autorizada con sus respectivas sesiones
-- **THEN** Ana encuentra historial y controles y Carla encuentra su bandeja y propuestas.
+- **WHEN** Ana y Carla abren la obra autorizada con sus respectivas sesiones
+- **THEN** Ana encuentra historial y controles y también el chat, y Carla encuentra su bandeja y propuestas.
+
+#### Scenario: Administración entre historial y chat
+
+- **WHEN** Ana está en el historial y controles, o en el chat
+- **THEN** el encabezado le ofrece ir a la otra vista sin pasar por el panel de la obra.
 
 #### Scenario: Vista ajena
 
