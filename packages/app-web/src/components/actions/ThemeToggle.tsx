@@ -2,6 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/button";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 function subscribe(notify: () => void) {
@@ -29,14 +30,8 @@ export function ThemeToggle() {
   const Icon = dark ? Sun : Moon;
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={label}
-      title={label}
-      className="ml-auto grid size-9 place-items-center rounded-full border border-texto/15 text-texto hover:bg-superficie focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
-    >
-      <Icon className="size-4" aria-hidden />
-    </button>
+    <Button type="button" variant="outline" size="icon" onClick={toggle} aria-label={label} title={label} className="ml-auto size-11 rounded-full">
+      <Icon aria-hidden />
+    </Button>
   );
 }

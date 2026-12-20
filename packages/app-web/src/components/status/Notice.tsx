@@ -12,14 +12,15 @@ const toneStyles: Record<NoticeTone, { icon: LucideIcon; iconClass: string; role
 
 type NoticeProps = {
   tone: NoticeTone;
+  id?: string;
   children: ReactNode;
 };
 
-export function Notice({ tone, children }: NoticeProps) {
+export function Notice({ tone, id, children }: NoticeProps) {
   const { icon: Icon, iconClass, role } = toneStyles[tone];
 
   return (
-    <Alert role={role} className="px-3 py-3">
+    <Alert id={id} role={role} className="px-3 py-3">
       <Icon aria-hidden className={iconClass} />
       <AlertDescription className="text-sm text-foreground">{children}</AlertDescription>
     </Alert>
