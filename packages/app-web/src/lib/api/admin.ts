@@ -1,5 +1,7 @@
 import { request } from "./http";
 import { API_ROUTES } from "./routes";
+import { adminDailyAnalysisResponseSchema } from "@/lib/contracts/admin-daily-analysis.schemas";
+import { dailyPreventiveAnalysisRequestSchema } from "@/lib/contracts/v1.1.schemas";
 import {
   agentControlRequestSchema,
   agentControlResponseSchema,
@@ -13,6 +15,11 @@ import {
 export function getAuditLog() {
   return request(API_ROUTES.auditLog, auditLogViewSchema);
 }
+
+export const runDailyAnalysis = () => request(API_ROUTES.adminDailyAnalysis, adminDailyAnalysisResponseSchema, {
+  method: "POST",
+  body: dailyPreventiveAnalysisRequestSchema.parse({}),
+});
 
 export function controlAgent(input: AgentControlRequest) {
   return request(API_ROUTES.agentControl, agentControlResponseSchema, {

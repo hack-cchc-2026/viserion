@@ -23,4 +23,4 @@ Ninguna.
 ## Impact
 
 - Panel `/admin`, autenticación, contratos y cliente API de `packages/app-web`. Ambos disparadores usan el lote de `packages/agent`.
-- La [corrida archivada](../archive/2026-12-20-schedule-daily-preventive-analysis/tasks.md) aporta evidencia local de resultados parciales, pausa y deduplicación. Esta propuesta agrega un escenario de demostración funcional pendiente de verificar con datos sintéticos.
+- La [corrida archivada](../2026-12-20-schedule-daily-preventive-analysis/tasks.md) aporta evidencia local de resultados parciales, pausa y deduplicación. Esta propuesta agrega un escenario de demostración funcional pendiente de verificar con datos sintéticos.

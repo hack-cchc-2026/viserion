@@ -7,5 +7,6 @@ export const API_ROUTES = {
   proposalDecision: (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}/decision`,
   auditLog: "/api/audit-log",
   agentControl: "/api/agent/control",
+  adminDailyAnalysis: "/api/admin/daily-analysis",
   worksiteReset: "/api/worksite/reset",
 } as const;

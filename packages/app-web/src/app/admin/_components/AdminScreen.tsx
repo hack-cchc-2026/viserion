@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { AdminBar } from "./AdminBar";
 import { AdminFeedback } from "./AdminFeedback";
+import { DailyAnalysisCard } from "./DailyAnalysisCard";
 import { ResetWorksiteCard } from "./ResetWorksiteCard";
 import { lastPauseChange, toHistoryEntries } from "./audit-view";
 import { AgentStatus } from "@/components/admin/AgentStatus";
@@ -20,7 +21,7 @@ import { CHAT_PATH } from "@/lib/auth/paths";
 import { useSessionViewer } from "@/lib/auth/session-context";
 import type { AuditLogView } from "@/lib/contracts/admin.schemas";
 
-export function AdminScreen() {
+export function AdminScreen({ canRunGlobalAnalysis }: { canRunGlobalAnalysis: boolean }) {
   const auditLog = useAuditLog();
 
   if (auditLog.isPending) {
@@ -46,7 +47,7 @@ export function AdminScreen() {
     );
   }
 
-  return <AdminLayout log={auditLog.data} />;
+  return <AdminLayout log={auditLog.data} canRunGlobalAnalysis={canRunGlobalAnalysis} />;
 }
 
 function ScreenFrame({ children }: { children: ReactNode }) {
@@ -76,7 +77,7 @@ function ScreenFrame({ children }: { children: ReactNode }) {
   );
 }
 
-function AdminLayout({ log }: { log: AuditLogView }) {
+function AdminLayout({ log, canRunGlobalAnalysis }: { log: AuditLogView; canRunGlobalAnalysis: boolean }) {
   const control = useAgentControl();
   const review = useAdminReview();
   const reset = useWorksiteReset();
@@ -105,13 +106,14 @@ function AdminLayout({ log }: { log: AuditLogView }) {
               <HistoryTimeline entries={toHistoryEntries(log)} />
             </div>
           </section>
-          <aside aria-label="Estado del agente y ensayo" className="flex flex-col gap-4 lg:pt-14">
+          <aside aria-label="Estado y acciones del agente" className="flex flex-col gap-4 lg:pt-14">
             <AgentStatus
               paused={log.agentPaused}
               pausedBy={pauseChange?.by}
               pausedAt={pauseChange?.at}
               canControl={false}
             />
+            {canRunGlobalAnalysis && <DailyAnalysisCard />}
             <ResetWorksiteCard reset={reset} disabled={busy} onAction={clearFeedback} />
           </aside>
         </div>

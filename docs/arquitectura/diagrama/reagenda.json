@@ -33,7 +33,8 @@
       "id": "bandeja",
       "type": "frontend",
       "label": "Tablero y bandejas",
-      "sublabel": "Partidas, avance, alertas por rol"
+      "sublabel": "Partidas, avance, alertas por rol",
+      "detail": "Administración muestra Analizar todas las obras con permiso global explícito. El panel informa totales de obras completadas, pausadas y fallidas de la solicitud."
     },
     {
       "id": "chat",
@@ -55,7 +56,7 @@
       "label": "API interna por lote",
       "sublabel": "POST autenticado; resultados por obra",
       "icon": "gateway",
-      "detail": "POST /api/internal/daily-analysis valida credencial de servicio y cuerpo estricto, enumera todos los registros Work y solicita su análisis secuencial. No acepta actorId ni role del request."
+      "detail": "POST /api/internal/daily-analysis valida credencial de servicio y cuerpo estricto. POST /api/admin/daily-analysis usa sesión de administración, permiso global y origen configurado. Ambas rutas comparten el lote que enumera los registros Work y procesa cada obra en secuencia. La ruta interna devuelve un resultado por obra y Administración recibe los tres totales."
     },
     {
       "id": "motor",

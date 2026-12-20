@@ -62,6 +62,8 @@ En la portada, elige "Iniciar sesión". Ana, Carla, Paula, Marta, Luis y Diego p
 
 `GET /api/health` confirma la conexión. `docker compose down` conserva el volumen. Al volver a iniciar, la carga respeta la obra existente y las credenciales modificadas. **`docker compose down -v` elimina la base del proyecto.**
 
+Para habilitar «Analizar todas las obras» en Administración, configura `DAILY_ANALYSIS_ADMIN_ACTOR_IDS` con los identificadores de las cuentas autorizadas separados por comas (`ACT-ADMIN` en el caso cero) y `DAILY_ANALYSIS_ADMIN_ORIGIN` con el origen exacto de la aplicación, por ejemplo `http://localhost:4820`. El permiso global requiere ambas variables y un cargo de administración.
+
 ### Desarrollo sin Docker
 
 Estos comandos usan un archivo SQLite independiente del volumen de Compose.

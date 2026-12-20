@@ -243,7 +243,7 @@ flowchart TD
 | **Objetivo** | Saber, por cada partida próxima, si cada asignación tendrá material al empezar su bloque. |
 | **Actor principal** | Agente |
 | **Actores secundarios** | Administrador y jefe de terreno (leen el tablero) |
-| **Evento que lo activa** | La revisión manual «Revisar ahora» y los datos nuevos del flujo. La corrida global diaria a las 07:00 `America/Santiago`, activada por un `POST` autenticado por lote, se rige por [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md). |
+| **Evento que lo activa** | «Revisar ahora» en la obra de la sesión, datos nuevos del flujo, el tick global a las 07:00 `America/Santiago` o «Analizar todas las obras» desde una cuenta de administración con permiso global. Los dos disparadores globales se rigen por [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md). |
 | **Información requerida** | Versión de obra vigente de F1 y avance de F5 |
 | **Acciones autónomas** | Calcular cobertura por bloque, clasificar la partida, abrir una restricción con su tipo |
 | **Decisión humana** | Ninguna. Solo lectura |
@@ -460,7 +460,7 @@ Guía para arquitectura y desarrollo: cada acción cae en una sola columna.
 
 **Qué hace la IA, qué hacen sus herramientas y qué hace el código.** El modelo de lenguaje redacta mensajes, interpreta texto libre y, en la propuesta del caso cero [R] ([`coordinate-material-shortage`](../openspec/changes/coordinate-material-shortage/design.md)), opera mediante un bucle acotado (`maxSteps`) sobre un catálogo cerrado de seis herramientas explícitas que envuelven las funciones deterministas del sistema. Las cuentas, las validaciones, los permisos de servidor y la pausa siguen ejecutándose en código con pruebas, de modo que un error o una inyección al modelo nunca puede alterar el stock ni mover el plan.
 
-El disparador de [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) usa una credencial de servicio que autoriza únicamente la revisión. El agente mantiene la pausa y las compuertas; solo las aprobaciones y conformidades humanas requeridas pueden habilitar un cambio de plan.
+El scheduler de [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) usa una credencial de servicio. El disparador bajo demanda exige sesión de administración, permiso global explícito y origen autorizado. Ambos activan la revisión con el principal técnico y respetan la pausa. Solo las aprobaciones y conformidades humanas requeridas pueden habilitar un cambio de plan.
 
 | Herramienta del agente [R] | Qué ejecuta en código | Autonomía y compuerta |
 |---|---|---|
@@ -812,7 +812,7 @@ Las [especificaciones vigentes](../openspec/specs/) registran el comportamiento 
 |---|---|---|---|
 | `worksite-inputs` | Existe en el cambio vigente | Etapa y partida; asignaciones de trabajo por bloque; requerimiento con consumo y quién suministra; estado de la OC; reinicio controlado de la obra sintética a versión 1 (`coordinate-material-shortage`) | F1 |
 | `work-readiness` | Existe | Cobertura por bloque; estado por partida; regla de OC faltante; regla de aviso de recepción | F2, F4 |
-| [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) | Vigente [V] | Tick global diario a las 07:00 `America/Santiago`; activación autenticada por un `POST` de lote y resultado por cada `Work` | F2, T1 |
+| [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) | Vigente [V] | Tick global diario a las 07:00 `America/Santiago` con resultado por obra. Activación bajo demanda desde Administración con permiso explícito y resumen por estado. | F2, T1 |
 | `supply-confirmation` | Existe | Enrutamiento por tipo de restricción; aviso a abastecimiento; aviso de recepción del subcontratista y comunicación a bodega; hora en los tramos | F3 |
 | `decision-center` | Existe | Pausa del agente; registro agrupado por partida; dueño según D1 | F4, T1 |
 | `progress-tracking` | Nueva, P0 | Parte diario, avance físico, desviación y recordatorio | F5 |
@@ -826,7 +826,7 @@ Las [especificaciones vigentes](../openspec/specs/) registran el comportamiento 
 |---|---|---|---|
 | `coordinate-material-shortage` | P0 · existe | S0, S3, S4, S5 | Ajustar: partida y asignaciones por bloque en plan, evaluación y registro; dueño según D1; responsables por slice según D4; chat propio y SQLite según D5 y D6 |
 | [`monitor-partida-readiness`](../openspec/changes/archive/2026-12-20-monitor-partida-readiness/proposal.md) | P0 · archivado; vigente en `work-readiness`, `supply-confirmation` y `demo-role-access` | S1, S2, S6; consume S7 | Cobertura por bloque, tablero de cuatro partidas, avisos deduplicados por revisión y entrega anunciada. Usa la pausa de S5. El parte productor y sus recordatorios pertenecen a `record-daily-progress`; aquí se implementó la persistencia/API mínima que permite consumir el avance en S1. La revisión visual en navegador y la revisión humana de cierre se omitieron por instrucción del usuario. |
-| [`run-daily-analysis-on-demand`](../openspec/changes/run-daily-analysis-on-demand/proposal.md) | Propuesto [R] | Administración e integración | Una cuenta de administración con permiso global explícito puede iniciar el lote preventivo desde «Analizar todas las obras». El panel muestra los totales de obras completadas, pausadas y fallidas. Se mantienen las aprobaciones humanas. |
+| [`run-daily-analysis-on-demand`](../openspec/changes/archive/2026-12-20-run-daily-analysis-on-demand/proposal.md) | P0 · archivado [V] | Administración e integración | La cuenta de administración con permiso global inicia el lote preventivo desde «Analizar todas las obras». El panel presenta totales de obras completadas, pausadas y fallidas y permite volver a intentar si el resultado queda sin confirmar. Las decisiones sobre el plan siguen sujetas a aprobación de terreno y conformidad de la empresa responsable. |
 | [`schedule-daily-preventive-analysis`](../openspec/changes/archive/2026-12-20-schedule-daily-preventive-analysis/proposal.md) | P0 · archivado [V] | S1, S3, S4; integración y operación | BullMQ programa el tick global a las 07:00 `America/Santiago`; un único `POST` autenticado por lote activa el análisis de todos los registros `Work`. La API responde por obra y conserva pausa, deduplicación y compuertas humanas. El ensayo completo de coordinación sigue pendiente. El resumen diario es un dato de intercambio. |
 | `record-daily-progress` | P0 · nuevo | S7 | Parte diario, avance, desviación, recordatorio |
 | [`add-demo-role-login`](../openspec/changes/archive/2026-12-19-add-demo-role-login/proposal.md) | P0 archivado [R] | Acceso transversal | Pantalla de inicio con correo electrónico y contraseña, sesiones y permisos en las API actuales de lectura, carga y reinicio de obra |
@@ -855,6 +855,8 @@ La capacidad vigente sincronizada desde `monitor-partida-readiness` usa `Interna
 | Control | `agentPaused`, `anticipationDays`, `receiptNoticeDays`, `dailyReportDeadline` | RN17, RN18, puntos P3 y P4 |
 
 **Contrato de activación diaria [V].** [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) define una petición estricta sin identidad de actor y una respuesta con estado por `workId`; los tipos compartidos están en [`v1.1.ts`](../packages/db/src/contracts/v1.1.ts) y la validación Zod en [`v1.1.schemas.ts`](../packages/app-web/src/lib/contracts/v1.1.schemas.ts). `Work` de [`schema.prisma`](../packages/db/prisma/schema.prisma) es la fuente para enumerar obras y consultar la pausa; el job y su resumen no tienen modelo persistente nuevo. `InternalNotice` y `AuditEventRecord` conservan los efectos de negocio existentes. El contrato está implementado y se verificó en la ruta interna en Compose.
+
+**Disparador global desde Administración [V].** `POST /api/admin/daily-analysis` exige una sesión vigente de administración, un `DemoAccount.actorId` habilitado en el servidor y el origen configurado de la aplicación. Reutiliza la petición `{}` y el resultado por obra del contrato diario. El esquema de [Administración](../packages/app-web/src/lib/contracts/admin-daily-analysis.schemas.ts) valida los tres totales derivados, que se devuelven solo para esa solicitud. «Revisar ahora» sigue disponible para la obra de la sesión. El ensayo con SQLite usó obras sintéticas y un modelo simulado.
 
 **Requisitos nuevos** (redacción en formato OpenSpec; sus escenarios son las historias de la sección 15).
 
@@ -1074,6 +1076,9 @@ Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). 
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-20 | Se archiva [`run-daily-analysis-on-demand`](../openspec/changes/archive/2026-12-20-run-daily-analysis-on-demand/tasks.md) con las cinco tareas completas y la evidencia de SQLite y Playwright. El disparador de Administración queda registrado en [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) (§14). |
+| 2026-12-20 | Se sincroniza `run-daily-analysis-on-demand` en [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md). La especificación vigente registra el disparador global de Administración, el permiso explícito y la respuesta del panel. El cambio sigue abierto (§6, §7 y §14). |
+| 2026-12-20 | Se implementa `run-daily-analysis-on-demand` con permiso de cuenta y origen, lote compartido y resumen global en Administración. Se verifican la API y los efectos en SQLite sintético. Playwright verifica el panel en celular y escritorio (§14). |
 | 2026-12-20 | Se archiva `monitor-partida-readiness` con sus tres capacidades ya sincronizadas en `openspec/specs/`. Por instrucción del usuario se omiten la revisión visual en navegador y la revisión humana de cierre. No cambia el comportamiento respecto de la sincronización previa (§14). |
 | 2026-12-20 | Se propone `run-daily-analysis-on-demand` para ejecutar el lote global desde Administración con un permiso explícito y mostrar su resumen (§14). |
 | 2026-12-20 | Se archiva `schedule-daily-preventive-analysis` con las 16 tareas completas y la especificación vigente sincronizada. El ensayo completo con aprobación de terreno y conformidad del subcontratista sigue pendiente en `coordinate-material-shortage` (§14). |

@@ -20,7 +20,7 @@ El sistema SHALL iniciar una corrida global cada día a las 07:00 de `America/Sa
 
 ### Requirement: Activación autenticada de servicio
 
-La API SHALL aceptar la activación del lote solo con credencial de servicio válida y SHALL derivar la identidad técnica de la configuración, nunca de un actor o rol suministrado en la petición.
+La ruta interna que usa el scheduler SHALL aceptar la activación del lote solo con credencial de servicio válida y SHALL derivar la identidad técnica de la configuración, nunca de un actor o rol suministrado en la petición.
 
 #### Scenario: Credencial válida
 - **WHEN** el scheduler envía la solicitud con la credencial de servicio configurada
@@ -36,15 +36,15 @@ La API SHALL aceptar la activación del lote solo con credencial de servicio vá
 
 ### Requirement: Resultado por cada obra registrada
 
-La API SHALL enumerar todos los registros `Work` y SHALL devolver un resultado identificable por `workId` para cada obra, sin filtrar por una zona horaria o estado activo inexistente.
+El lote SHALL enumerar todos los registros `Work`, sin filtrar por una zona horaria o estado activo inexistente. La ruta interna SHALL devolver un resultado identificable por `workId` para cada obra.
 
 #### Scenario: Lote con varias obras
-- **WHEN** la API recibe una activación válida y existen uno o más registros `Work`
+- **WHEN** la ruta interna recibe una activación válida y existen uno o más registros `Work`
 - **THEN** solicita el análisis preventivo de cada registro y devuelve un resultado correspondiente a cada `workId`.
 
 #### Scenario: Falla aislada
 - **WHEN** falla el análisis de una obra del lote
-- **THEN** la API informa esa falla para su `workId` y continúa con las demás obras.
+- **THEN** la ruta interna informa esa falla para su `workId` y el lote continúa con las demás obras.
 
 #### Scenario: Rama P-TAB no aplicable
 - **WHEN** una obra no contiene el requerimiento al que se limita la revisión de despacho P-TAB
@@ -69,3 +69,32 @@ El procesamiento SHALL conservar la deduplicación existente de consultas y avis
 #### Scenario: Corrida repetida
 - **WHEN** se procesa nuevamente la misma revisión de una obra
 - **THEN** no se duplica una consulta ni un aviso preventivo ya persistido para esa revisión.
+
+### Requirement: Activación del lote bajo demanda
+
+La aplicación SHALL permitir a una cuenta de administración con permiso explícito para operar sobre todas las obras iniciar el análisis preventivo global desde el panel. El lote SHALL conservar las reglas de pausa, resultados parciales, deduplicación y aprobación humana de la corrida diaria.
+
+#### Scenario: Ejecutar desde administración
+
+- **WHEN** una persona autorizada pulsa «Analizar todas las obras» en Administración
+- **THEN** la aplicación inicia el lote de inmediato, sin esperar al siguiente tick ni cambiar su hora, e informa cuántas obras se completaron, se pausaron o fallaron.
+
+#### Scenario: Solicitud repetida mientras se muestra la ejecución
+
+- **WHEN** el panel espera el resultado del lote
+- **THEN** informa que el análisis está en curso e impide un segundo envío desde ese control.
+
+#### Scenario: Cuenta sin permiso global
+
+- **WHEN** una cuenta sin permiso global abre el panel o llama a la ruta protegida de activación
+- **THEN** el botón permanece oculto y el servidor deniega cualquier solicitud sin iniciar el lote ni devolver datos de otras obras.
+
+#### Scenario: Sesión vencida o solicitud de otro origen
+
+- **WHEN** el servidor recibe una activación sin sesión válida o desde un origen no autorizado
+- **THEN** rechaza la solicitud antes de iniciar el lote.
+
+#### Scenario: No se puede completar la solicitud del lote
+
+- **WHEN** el panel no recibe un resultado válido del lote
+- **THEN** informa que no pudo confirmar el resultado, habilita un nuevo intento y evita afirmar que el análisis terminó.

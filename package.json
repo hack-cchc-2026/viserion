@@ -20,5 +20,9 @@
     "db:push": "pnpm --filter @reagenda/db push",
     "db:seed": "pnpm --filter @reagenda/db seed",
     "db:studio": "pnpm --filter @reagenda/db studio"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12"
   }
 }
