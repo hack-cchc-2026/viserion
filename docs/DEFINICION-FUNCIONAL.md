@@ -243,7 +243,7 @@ flowchart TD
 | **Objetivo** | Saber, por cada partida próxima, si cada asignación tendrá material al empezar su bloque. |
 | **Actor principal** | Agente |
 | **Actores secundarios** | Administrador y jefe de terreno (leen el tablero) |
-| **Evento que lo activa** | «Revisar ahora» en la obra de la sesión, datos nuevos del flujo, el tick global a las 07:00 `America/Santiago` o «Analizar todas las obras» desde una cuenta de administración con permiso global. Los dos disparadores globales se rigen por [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md). |
+| **Evento que lo activa** | La revisión manual de la obra de la sesión desde «Revisar Partidas» en el encabezado del tablero o desde «Revisar ahora» en chat y Administración. También activan la vigilancia los datos nuevos, el tick global a las 07:00 `America/Santiago` y «Analizar todas las obras» desde una cuenta de administración con permiso global. Los dos disparadores globales se rigen por [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md). |
 | **Información requerida** | Versión de obra vigente de F1 y avance de F5 |
 | **Acciones autónomas** | Calcular cobertura por bloque, clasificar la partida, abrir una restricción con su tipo |
 | **Decisión humana** | Ninguna. Solo lectura |

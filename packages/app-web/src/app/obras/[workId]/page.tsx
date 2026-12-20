@@ -6,16 +6,16 @@ import { prisma } from "@reagenda/db";
 import { getCurrentWorksite } from "@reagenda/db/s0";
 import { getDailyProgressSummaries } from "@reagenda/db/s7";
 import { AccessDenied } from "@/components/access/AccessDenied";
-import { SessionHeader } from "@/components/access/SessionHeader";
 import { Button } from "@/components/ui/button";
-import { SignOutButton } from "@/components/access/SignOutButton";
 import type { CanonicalRole } from "@reagenda/db/contracts";
 import { requireSession } from "@/lib/auth/guards";
 import { ADMIN_PATH, CHAT_PATH, WORKSITES_PATH } from "@/lib/auth/paths";
+import { SessionProvider } from "@/lib/auth/session-context";
 import { listAuthorizedWorksites } from "@/lib/auth/worksites";
 import { Suspense } from "react";
 import { toWorkItemCard } from "./_components/work-item-view";
 import { WorkItemsBoard } from "./_components/WorkItemsBoard";
+import { WorksiteHeader } from "./_components/WorksiteHeader";
 
 type RoleView = { label: string; href: string; icon: LucideIcon };
 
@@ -86,7 +86,9 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-fondo text-texto">
-      <SessionHeader personName={account.personaName} roleLabel={account.roleLabel} workName={work.workName} actions={<SignOutButton />} />
+      <SessionProvider viewer={{ actorId: account.actorId, role: account.role, workId, personaName: account.personaName, roleLabel: account.roleLabel }}>
+        <WorksiteHeader workName={work.workName} paused={snapshot.control.agentPaused} />
+      </SessionProvider>
       <main className="relative min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl px-6 py-8">
           <div className="flex flex-col gap-5 border-b border-texto/10 pb-6 sm:flex-row sm:items-start sm:justify-between">

@@ -18,6 +18,7 @@ import { useConversation } from "@/hooks/use-conversation";
 import { useInbox } from "@/hooks/use-inbox";
 import { SignOutButton } from "@/components/access/SignOutButton";
 import { API_MOCKS_ENABLED } from "@/lib/api/http";
+import { canReviewWorksite } from "@/lib/auth/can-review-worksite";
 import { useSessionViewer } from "@/lib/auth/session-context";
 import type { Conversation } from "@/lib/contracts/conversation.schemas";
 import { ChatUiStoreProvider, useChatUiStore } from "@/stores/chat-ui-store-provider";
@@ -83,7 +84,7 @@ function ChatLayout({ conversation }: { conversation: Conversation }) {
   const showPanel = useChatUiStore((store) => store.showPanel);
   const pendingCount = useInbox().data?.notifications.filter((item) => item.pending).length ?? 0;
   const review = useRequestReview();
-  const canReview = viewer.role === "admin" || viewer.role === "site_manager";
+  const canReview = canReviewWorksite(viewer.role);
   const isAdmin = viewer.role === "admin";
 
   return (

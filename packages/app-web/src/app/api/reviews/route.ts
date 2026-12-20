@@ -3,6 +3,7 @@ import { prisma } from "@reagenda/db";
 import { reviewDailyProgressDeadline } from "@reagenda/db/s7";
 import { connection, type NextRequest } from "next/server";
 import { resolveChatActor } from "@/lib/auth/api-guards";
+import { canReviewWorksite } from "@/lib/auth/can-review-worksite";
 import { reviewResponseSchema } from "@/lib/contracts/conversation.schemas";
 
 const countEntries = async (workId: string, viewerActorId: string) => {
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
   const resolved = await resolveChatActor(request);
   if (!resolved.ok) return Response.json({ ok: false, error: resolved.error }, { status: resolved.status });
 
-  if (resolved.actor.role !== "admin" && resolved.actor.role !== "site_manager") {
+  if (!canReviewWorksite(resolved.actor.role)) {
     return Response.json({ ok: false, error: "Solo administración o terreno puede iniciar una revisión." }, { status: 403 });
   }
 
