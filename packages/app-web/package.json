@@ -6,7 +6,7 @@
     "dev": "next dev -p 4820",
     "build": "next build",
     "start": "next start -p 4820",
-    "test": "node --import ../agent/scripts/resolver-ts.mjs --test src/lib/chat/save-message.test.ts src/lib/contracts/progress.schemas.test.ts src/lib/auth/demo-login-flag.test.ts",
+    "test": "node --import ../agent/scripts/resolver-ts.mjs --test src/lib/chat/save-message.test.ts src/lib/contracts/progress.schemas.test.ts src/lib/auth/demo-login-flag.test.ts src/lib/contracts/conversation.schemas.test.ts src/hooks/conversation-polling.test.ts",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit"
   },

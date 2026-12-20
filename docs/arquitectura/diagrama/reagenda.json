@@ -68,8 +68,9 @@
       "id": "canal",
       "type": "backend",
       "label": "Canal",
-      "sublabel": "Mensajería interna por rol",
-      "icon": "messagebus"
+      "sublabel": "Mensajería interna por rol y WhatsApp del proveedor",
+      "icon": "messagebus",
+      "detail": "Avisos internos (InternalNotice) y chat propio por rol. Hacia el proveedor: canales/kapso.ts envía por WhatsApp y POST /api/webhooks/kapso recibe su respuesta con firma HMAC, deduplicación y un procedimiento fijo (propuesta add-live-multiuser-chat, enmienda de D5)."
     },
     {
       "id": "db",
@@ -91,6 +92,13 @@
       "icon": "ai",
       "label": "Claude API",
       "sublabel": "Servicio externo"
+    },
+    {
+      "id": "kapso",
+      "type": "external",
+      "icon": "messagebus",
+      "label": "Kapso · WhatsApp",
+      "sublabel": "Servicio externo; consulta y respuesta del proveedor"
     },
     {
       "id": "admin",
@@ -118,7 +126,7 @@
       "type": "external",
       "icon": "person",
       "label": "Proveedor",
-      "sublabel": "Responde en vivo"
+      "sublabel": "Responde en vivo por WhatsApp; sin usuario en la app"
     },
     {
       "id": "sub",
@@ -166,7 +174,12 @@
       "label": "2 enviar"
     },
     {
-      "from": "chat",
+      "from": "canal",
+      "to": "kapso",
+      "label": "2 consulta OC por WhatsApp"
+    },
+    {
+      "from": "kapso",
       "to": "prov",
       "label": "2 consulta OC"
     },
@@ -182,9 +195,15 @@
     },
     {
       "from": "prov",
-      "to": "chat",
+      "to": "kapso",
       "label": "3 70 de 120",
       "variant": "emphasis"
+    },
+    {
+      "from": "kapso",
+      "to": "canal",
+      "label": "3 webhook firmado",
+      "variant": "security"
     },
     {
       "from": "sub",

@@ -27,7 +27,7 @@ Notas para quien implemente:
   - normalización del número.
 
   **Evidencia (2026-12-20):** `packages/agent/src/canales/kapso.ts` y `kapso.test.ts` (6 pruebas sin red; 125 en `agent`), typecheck, lint y build en verde. Envío real con `pnpm --filter @reagenda/agent probar:kapso` al Sandbox de WhatsApp de Oscar: Kapso aceptó el mensaje y devolvió un id `wamid…`.
-- [ ] 1.2 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 1.1.** Enviar la consulta y apagar el guion por defecto.
+- [x] 1.2 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 1.1.** Enviar la consulta y apagar el guion por defecto.
   - En [revisar.ts](../../../packages/agent/src/orquestador/revisar.ts), agregar `respuestasGuionadas?: boolean` (por defecto `false`); en `/api/reviews`, activarlo solo con `LEADWAY_RESPUESTAS_GUIONADAS=true`.
   - Pasar `true` en las pruebas que dependen del guion y en `scripts/ensayo-api.ts`.
   - Con el guion apagado, enviar la consulta por `enviarWhatsApp` después de registrarla, tanto en el flujo fijo como en `contactar_proveedores`, y registrar `envio_whatsapp` (design.md, decisiones 3 y 4b).
@@ -42,6 +42,8 @@ Notas para quien implemente:
   - «Sin guion» y «Con guion».
 
   La suite completa sigue en verde.
+
+  **Evidencia (2026-12-20):** `canales/proveedor.ts` (`entregarConsulta`, `envio_whatsapp` idempotente por clave) y `canales/proveedor.test.ts` (6 pruebas: los seis escenarios, más el flujo con herramientas, donde sin respuesta solo quedan `notificar_usuarios` y `contactar_proveedores`). `/api/reviews` y el chat libre usan `canalProveedorDesdeEntorno()`. `scripts/ensayo-api.ts` no llama a `revisarObra`, así que no necesitó el cambio. Se corrigió además la clave de «ya consultada» en el flujo con herramientas, que nunca coincidía.
 - [ ] 1.3 **P0 · Responsable: persona del equipo (no el agente) · Prerrequisitos: autorización del equipo para usar Kapso y abrir un túnel o desplegar.** Configuración externa.
   - Crear la cuenta de Kapso (plan gratuito) y activar el número de prueba desde el teléfono de quien hace de Rosa.
   - Completar las variables `KAPSO_*` en `.env`.
@@ -54,7 +56,7 @@ Notas para quien implemente:
 
 ## 2. Respuesta del proveedor por WhatsApp
 
-- [ ] 2.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 1.2.** Procesar la respuesta.
+- [x] 2.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 1.2.** Procesar la respuesta.
   - Crear `procesarRespuestaProveedor` en `packages/agent/src/orquestador/` según design.md (decisión 4), con el envío inyectable, y exportarlo.
 
   **Aceptación:** pruebas con el modelo falso y el envío falso de los escenarios:
@@ -64,7 +66,9 @@ Notas para quien implemente:
   - «Instrucción incrustada»: instrucción ignorada y registrada, propuesta y plan sin cambios;
   - «Sin consulta abierta»: aviso enviado, sin llamar al modelo;
   - «Falla del modelo»: sin compromiso ni cambio de revisión, aviso de reenvío.
-- [ ] 2.2 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 2.1.** Ruta del *webhook*.
+
+  **Evidencia (2026-12-20):** `orquestador/respuesta-proveedor.ts` (`procesarRespuestaProveedor`, `obraDelProveedor`) y `respuesta-proveedor.test.ts` con los seis escenarios, más «mensaje repetido» (procesado una vez, sin llamar al modelo). Con el agente en pausa, el mensaje se guarda y no se lee ni se responde (RN18).
+- [x] 2.2 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 2.1.** Ruta del *webhook*.
   - Crear `POST /api/webhooks/kapso` (`packages/app-web/src/app/api/webhooks/kapso/route.ts`) con lectura del cuerpo crudo, firma, filtro de evento, deduplicación, identificación del proveedor y llamada a `procesarRespuestaProveedor`, respondiendo dentro de 10 s (design.md, decisión 4).
 
   **Aceptación:** pruebas de la ruta, o de su función núcleo con una petición simulada, de los escenarios:
@@ -72,15 +76,19 @@ Notas para quien implemente:
   - «Aviso repetido»: procesado una vez;
   - «Número desconocido»: `mensaje_no_asignado`, sin modelo;
   - un evento distinto de `whatsapp.message.received` responde 200 sin efectos.
-- [ ] 2.3 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 2.1.** Reflejo en el chat interno.
+
+  **Evidencia (2026-12-20):** núcleo `canales/webhook-kapso.ts` (`atenderWebhookKapso`) con `webhook-kapso.test.ts` (4 pruebas de los cuatro casos) y ruta `app/api/webhooks/kapso/route.ts`, que procesa con `after()` de Next después de responder. Contra el servidor local, sin firma o con firma falsa responde `401 firma_invalida`. Se deduplica por `message.id`; `X-Idempotency-Key` no hace falta porque el id del mensaje es único.
+- [x] 2.3 **P0 · Responsable sugerido: Oscar · Prerrequisitos: 2.1.** Reflejo en el chat interno.
   - En [conversacion.ts](../../../packages/agent/src/orquestador/conversacion.ts), mostrar el envío por WhatsApp, el mensaje de Rosa (autor `ACT-PROV`) y las respuestas del agente a Rosa.
   - No mostrar `mensaje_no_asignado`, que queda solo en la auditoría.
 
   **Aceptación:** pruebas de los escenarios «Reinicio de la aplicación» (mismo orden) y «Reinicio de la obra» (chat vacío y mensaje anterior no aplicado). Las pruebas actuales de `orquestador.test.ts` siguen en verde.
 
+  **Evidencia (2026-12-20):** `conversacion.ts` muestra `envio_whatsapp` y el `mensaje_usuario` de Rosa (sin repetirlo desde el compromiso) y desempata por `createdAt`. Dos pruebas en `respuesta-proveedor.test.ts`: orden consulta → envío → Rosa → cuenta → propuesta → respuesta a Rosa, igual al reconstruir; y el reinicio de la obra deja el chat vacío y no aplica el mensaje anterior. La suite de `agent` (144) sigue en verde. `mensaje_no_asignado` no figura entre las acciones visibles.
+
 ## 3. Conformidad de Luis y plan v2
 
-- [ ] 3.1 **P0 · Responsable sugerido: Nico · Prerrequisitos: ninguno (Luis ya inicia sesión). Puede hacerse antes que los grupos 1 y 2.** Derivar la decisión según la acción.
+- [x] 3.1 **P0 · Responsable sugerido: Nico · Prerrequisitos: ninguno (Luis ya inicia sesión). Puede hacerse antes que los grupos 1 y 2.** Derivar la decisión según la acción.
   - En [proposal-decision.ts](../../../packages/agent/src/orquestador/proposal-decision.ts), enviar `confirmar_cuadrilla` y `declinar_cuadrilla` a `respondToConformity` con la aprobación vigente, y persistir con `persistConfirmedConformity`.
   - Si no existe persistencia de la declinación, agregarla en `packages/db/src/s4/` con su prueba.
   - La ruta de decisiones ya recibe la sesión `subcontractor` (`resolveChatActor`): el permiso se decide en `decideProposal`.
@@ -92,7 +100,9 @@ Notas para quien implemente:
   - «Confirmación sin aprobación previa»: 409 o 422 sin cambios;
   - «Acción repetida»: sin segunda versión;
   - «Agente en pausa»: 409.
-- [ ] 3.2 **P0 · Responsable sugerido: Nico · Prerrequisitos: 3.1.** Destinatario correcto y solicitud automática.
+
+  **Evidencia (2026-12-20, hecha por Oscar; revisión pendiente de Nico):** `decideProposal` deriva `confirmar_cuadrilla` y `declinar_cuadrilla` a `respondToConformity` y persiste con `persistConfirmedConformity` o con la nueva `persistDeclinedConformity` (`packages/db/src/s4/persist-conformity.ts`). `proposalDecisionRequestSchema` admite ambas acciones (motivo opcional al confirmar). Los datos de prueba y `decideWorksiteProposal`, que no tiene consumidores, responden 422 a estas acciones. `orquestador/conformidad.test.ts` cubre los seis escenarios en SQLite temporal y prueba la declinación persistida. Suites: `agent` 151, `db` 21, `engine` 32 y `web` 6, todas en verde.
+- [x] 3.2 **P0 · Responsable sugerido: Nico · Prerrequisitos: 3.1.** Destinatario correcto y solicitud automática.
   - En `notificar_usuarios` ([catalogo.ts](../../../packages/agent/src/tools/catalogo.ts)), usar `findAffectedCrew(...).ownerActorId` como destinatario de `solicitud_conformidad`.
   - Al aprobar desde la ruta, emitir la solicitud si no existe, de forma idempotente.
   - No modificar `confirmar_propuesta` ni `subcontractorConfirmation` (spec vigente `agent-tools`).
@@ -101,6 +111,8 @@ Notas para quien implemente:
   - una prueba verifica que, tras aprobar, existe un único `InternalNotice` `solicitud_conformidad` para `ACT-SUB-TB` y ninguno para otro subcontratista;
   - las pruebas de `tools/` siguen en verde;
   - el escenario «Doble conformidad verificada» de [agent-tools](../../specs/agent-tools/spec.md) sigue cubierto por sus pruebas.
+
+  **Evidencia (2026-12-20, hecha por Oscar; revisión pendiente de Nico):** `orquestador/conformidad.ts` (`solicitarConformidad`, idempotente por `noticeId`) la usan `notificar_usuarios` y `decideProposal` al aprobar. La prueba «aprobar emite una sola solicitud…» deja un único aviso, para `ACT-SUB-TB`. Las pruebas de `tools/`, incluida la doble conformidad de `confirmar_propuesta`, siguen en verde.
 - [ ] 3.3 **P0 · Responsable sugerido: Mike · Prerrequisitos: 3.2.** Tarjeta de conformidad en `/chat`.
   - En [conversation.schemas.ts](../../../packages/app-web/src/lib/contracts/conversation.schemas.ts), agregar la entrada `conformity_request` (campos de design.md, decisión 6) y producirla en `construirConversacion` para el chat interno, con `canAct` verdadero solo para el dueño de la cuadrilla.
   - Dibujar la tarjeta en `/chat`: «Confirmar cuadrilla» con motivo opcional y «No puedo» con motivo obligatorio, que llaman a `POST /api/proposals/[proposalId]/decision`.
@@ -111,12 +123,16 @@ Notas para quien implemente:
   - prueba de `construirConversacion` con `canAct` para Luis y sin acciones para Carla y Diego, antes y después de confirmar;
   - `verificar-interfaz` de `/chat` en celular y escritorio con `failing: 0`.
 
+  **Avance (2026-12-20), sin marcar:** contrato `conformity_request` y prueba de análisis (`conversation.schemas.test.ts`); `construirConversacion` la produce con `canAct` solo para Luis, comprobado antes y después de confirmar y al declinar (`conformidad.test.ts`); `ConformityCard` en `/chat` con «Confirmar cuadrilla» (comentario opcional) y «No puedo» (motivo obligatorio), que conserva el texto si el servidor rechaza. Ensayo por API contra la app local: Carla aprueba, Luis ve la tarjeta con acciones, Diego y Carla sin acciones, Diego recibe 403, Luis confirma, el plan pasa a v2 y la repetición da 409. **Falta** `verificar-interfaz` (medición y capturas): en esta sesión no hay navegador.
+
 ## 4. Actualización del chat interno
 
 - [ ] 4.1 **P0 · Responsable sugerido: Mike · Prerrequisitos: 2.3 o 3.3.** Consulta periódica.
   - En [use-conversation.ts](../../../packages/app-web/src/hooks/use-conversation.ts), aplicar `refetchInterval` de 3 s cuando haya una consulta a proveedor sin respuesta o una propuesta en espera de conformidad (design.md, decisión 7).
 
   **Aceptación:** prueba unitaria de la función que decide si consultar. Comprobación manual con dos navegadores (Carla y Luis): la aprobación de Carla aparece en la vista de Luis sin recargar.
+
+  **Avance (2026-12-20), sin marcar:** `shouldPollConversation` (`hooks/conversation-polling.ts`) consulta cada 3 s si `awaitingSupplierReply` (campo nuevo, calculado en el servidor), si hay una propuesta en `espera_conformidad` o una tarjeta pendiente. `conversation-polling.test.ts` lo prueba. **Falta** la comprobación manual con dos navegadores.
 
 ## 5. Respuesta progresiva (opcional)
 
@@ -132,13 +148,15 @@ Notas para quien implemente:
 
 ## 6. Documentación y ensayo con personas reales
 
-- [ ] 6.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: grupos implementados (3 como mínimo).** Actualizar la documentación.
+- [x] 6.1 **P0 · Responsable sugerido: Oscar · Prerrequisitos: grupos implementados (3 como mínimo).** Actualizar la documentación.
   - [DEFINICION-FUNCIONAL.md](../../../docs/DEFINICION-FUNCIONAL.md): alcance y fila de registro, usando la skill `sincronizar-definicion-funcional`. Declarar el canal WhatsApp vía Kapso y los datos que salen a terceros.
   - [coding-and-architecture-rules.md](../../../docs/coding-and-architecture-rules.md): módulo `canales/kapso.ts`, ruta del *webhook*, `toActorId` y variables `KAPSO_*`.
   - [PLAN-MVP-CASO-CERO.md](../../../docs/PLAN-MVP-CASO-CERO.md), líneas 46, 72 y 173: el «entorno controlado» se reemplaza por WhatsApp para Rosa y la tarjeta de Luis.
   - Diagrama de arquitectura (`docs/arquitectura/diagrama/reagenda.json` y `node docs/arquitectura/diagrama/sincronizar.mjs`): agregar Kapso como sistema externo.
 
   **Aceptación:** `openspec validate --all --strict` en verde y diff revisado.
+
+  **Evidencia (2026-12-20):** definición funcional (§9 canal del proveedor y datos que salen a terceros, más una fila de registro), diccionario (`canal`, actor `prov` y S4), plan del MVP (bloque 4 y tareas 3.3b y 5.1) y `reagenda.json` con Kapso como sistema externo. `reagenda.md` se regeneró. El HTML interactivo no se regeneró porque requiere archify, que no está instalado y necesita autorización; `--check` ya lo reportaba antes de este cambio. `openspec validate --all --strict`: 10/10.
 - [ ] 6.2 **P0 · Responsable sugerido: todo el equipo · Prerrequisitos: 1.3 y 6.1.** Ensayo real, con el modelo real, Kapso y la obra reiniciada. Ana, Carla y Luis usan navegadores distintos y Rosa usa su teléfono.
   1. Carla revisa y Rosa recibe la consulta por WhatsApp.
   2. Rosa responde con un texto inédito escrito en el momento.

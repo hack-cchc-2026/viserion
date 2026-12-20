@@ -46,11 +46,40 @@ export const planUpdatedEntrySchema = z.object({
   decisions: z.array(decisionRecordSchema).min(1),
 });
 
+// add-live-multiuser-chat 3.3 (design.md decisión 6): solicitud de conformidad al subcontratista dueño
+// de la cuadrilla. `canAct` lo calcula el servidor con la sesión y el estado de la propuesta.
+export const CONFORMITY_STATUS_VALUES = ["pendiente", "confirmada", "declinada", "vencida"] as const;
+
+export const conformityRequestEntrySchema = z.object({
+  ...entryBase,
+  kind: z.literal("conformity_request"),
+  text: z.string().min(1),
+  proposalId: z.string().min(1),
+  workItemId: z.string().min(1),
+  frontId: z.string().min(1).nullable(),
+  frontName: z.string().min(1),
+  ownerActorId: z.string().min(1),
+  blocks: z
+    .array(
+      z.object({
+        assignmentId: z.string().min(1),
+        aliasId: z.string().min(1).nullable(),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        startTime: z.string().regex(/^\d{2}:\d{2}$/),
+        endTime: z.string().regex(/^\d{2}:\d{2}$/),
+      }),
+    )
+    .min(1),
+  status: z.enum(CONFORMITY_STATUS_VALUES),
+  canAct: z.boolean(),
+});
+
 export const conversationEntrySchema = z.discriminatedUnion("kind", [
   messageEntrySchema,
   shortageEntrySchema,
   proposalEntrySchema,
   planUpdatedEntrySchema,
+  conformityRequestEntrySchema,
 ]);
 
 export const conversationSchema = z.object({
@@ -59,6 +88,9 @@ export const conversationSchema = z.object({
   workName: z.string().min(1),
   viewerActorId: z.string().min(1),
   agentPaused: z.boolean(),
+  // add-live-multiuser-chat 4.1: hay una consulta al proveedor de la revisión vigente sin respuesta aceptada.
+  // Opcional para no romper los datos de prueba; ausente equivale a false.
+  awaitingSupplierReply: z.boolean().optional(),
   planVersion: z.number().int().positive(),
   actors: z.array(actorDirectoryEntrySchema),
   fronts: z.array(workFrontSchema),
@@ -83,6 +115,7 @@ export type MessageEntry = z.infer<typeof messageEntrySchema>;
 export type ShortageEntry = z.infer<typeof shortageEntrySchema>;
 export type ProposalEntry = z.infer<typeof proposalEntrySchema>;
 export type PlanUpdatedEntry = z.infer<typeof planUpdatedEntrySchema>;
+export type ConformityRequestEntry = z.infer<typeof conformityRequestEntrySchema>;
 export type Conversation = z.infer<typeof conversationSchema>;
 export type SendMessageRequest = z.infer<typeof sendMessageRequestSchema>;
 export type SendMessageResponse = z.infer<typeof sendMessageResponseSchema>;

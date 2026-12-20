@@ -80,3 +80,19 @@ export {
   type MensajeEntrante,
   type ResultadoEnvio,
 } from "./canales/kapso.ts";
+export {
+  canalProveedorDesdeEntorno,
+  entregarConsulta,
+  enviarPorWhatsApp,
+  respuestasGuionadasDesdeEntorno,
+  type CanalProveedor,
+  type EnviarAProveedor,
+} from "./canales/proveedor.ts";
+export { evaluarYProponer } from "./orquestador/revisar.ts";
+export {
+  obraDelProveedor,
+  procesarRespuestaProveedor,
+  type EstadoRespuestaProveedor,
+  type ResultadoRespuestaProveedor,
+} from "./orquestador/respuesta-proveedor.ts";
+export { atenderWebhookKapso, EVENTO_MENSAJE_RECIBIDO, type MensajeDeProveedor, type RespuestaWebhook } from "./canales/webhook-kapso.ts";

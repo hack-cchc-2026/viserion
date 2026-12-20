@@ -162,6 +162,10 @@ export async function decideWorksiteProposal({
   actor: { actorId: string; role: CanonicalRole; workId: string };
   input: ProposalDecisionRequest;
 }): Promise<S4ServiceResult<ProposalDecisionResponse>> {
+  // add-live-multiuser-chat 3.1: la conformidad del subcontratista la atiende decideProposal (@reagenda/agent).
+  if (input.action === "confirmar_cuadrilla" || input.action === "declinar_cuadrilla") {
+    return { ok: false, status: 422, error: "Esta acción se registra desde la ruta de decisiones del chat." };
+  }
   const snapshot = await getCurrentWorksite(actor.workId, db);
   if (!snapshot) {
     return {

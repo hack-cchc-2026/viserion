@@ -3,6 +3,7 @@
 import type { PrismaClient } from "@reagenda/db";
 import type { CanonicalRole, WorksiteSnapshot } from "@reagenda/db/contracts";
 import type { ModeloLenguaje } from "../extraer.ts";
+import type { CanalProveedor } from "../canales/proveedor.ts";
 
 export const NOMBRES_HERRAMIENTAS = [
   "contactar_proveedores",
@@ -70,6 +71,8 @@ export type ContextoEjecucionAgente = {
   mode: ModoEjecucionAgente;
   modelId: string;
   subcontractorConfirmation?: ConformidadSubcontratistaVerificada;
+  /** add-live-multiuser-chat: canal externo del proveedor. Sin él, la consulta se registra sin entregarse. */
+  canal?: CanalProveedor;
   traza: RegistroInvocacionTool[];
   estadisticas: EstadisticasEjecucionAgente;
   secuencia: number;

@@ -1,4 +1,4 @@
-import { construirConversacion, crearModelo, revisarObra } from "@reagenda/agent";
+import { canalProveedorDesdeEntorno, construirConversacion, crearModelo, revisarObra } from "@reagenda/agent";
 import { prisma } from "@reagenda/db";
 import { reviewPtabDispatch, reviewSupplyRestrictions } from "@reagenda/db/s1";
 import { reviewDailyProgressDeadline } from "@reagenda/db/s7";
@@ -45,6 +45,8 @@ export async function POST(request: NextRequest) {
     modelo,
     actor: { actorId, role, workId },
     usarHerramientas: true,
+    // add-live-multiuser-chat 1.2: sin LEADWAY_RESPUESTAS_GUIONADAS=true se consulta a Rosa por WhatsApp.
+    ...canalProveedorDesdeEntorno(),
   });
   if (!result.ok) return Response.json({ ok: false, error: result.error }, { status: result.status });
 

@@ -315,6 +315,7 @@ test("3.2: revisarObra con runner agéntico ejecuta las herramientas, reconstruy
     modelo: modeloFalso({ salida: salidaRosa }).modelo,
     actor: carla,
     usarHerramientas: true,
+    respuestasGuionadas: true,
     runner: runnerRevision,
   });
   assert.equal(r1.ok, true);
@@ -360,6 +361,7 @@ test("3.2: revisarObra con runner agéntico ejecuta las herramientas, reconstruy
     modelo: modeloFalso({ salida: salidaRosa }).modelo,
     actor: carla,
     usarHerramientas: true,
+    respuestasGuionadas: true,
     runner: runnerRevision,
   });
   assert.equal(r2.ok, true);
@@ -404,6 +406,7 @@ test("3.3: bloqueo durante revisión avisa en lenguaje natural sin códigos y la
     modelo: modeloFalso({ salida: salidaRosa }).modelo,
     actor: carla,
     usarHerramientas: true,
+    respuestasGuionadas: true,
     runner: runnerConBloqueo,
   });
   assert.equal(res.ok, true);
