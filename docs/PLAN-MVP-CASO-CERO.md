@@ -105,7 +105,7 @@ Especificaciones vigentes en `openspec/specs/` para este plan: `demo-role-access
 | [decision-service.ts](../packages/app-web/src/lib/s4/decision-service.ts) sin uso desde que el backoffice llama al orquestador | Acordar si se retira | Nico y Mike |
 | Observaciones de foco del backoffice: el foco vuelve al inicio tras pausar, reanudar o corregir, y los paneles de pestañas no muestran anillo | Corrección menor antes de 5.1 | Mike |
 | Producción atrasada respecto de `main` | Tarea 5.2 | Mike |
-| Corrida diaria global a las 07:00 `America/Santiago`; la revisión manual «Revisar ahora» sigue independiente | [schedule-daily-preventive-analysis](../openspec/changes/schedule-daily-preventive-analysis/proposal.md) y [sus tareas](../openspec/changes/schedule-daily-preventive-analysis/tasks.md); propuesta aún sin runtime | Por asignar |
+| Corrida diaria global a las 07:00 `America/Santiago`; la revisión manual «Revisar ahora» sigue independiente | [schedule-daily-preventive-analysis](../openspec/changes/schedule-daily-preventive-analysis/proposal.md) y [sus tareas](../openspec/changes/schedule-daily-preventive-analysis/tasks.md); runtime verificado en Compose con datos sintéticos y modelo simulado. Pendiente el ensayo humano del caso cero | Por asignar |
 
 ---
 

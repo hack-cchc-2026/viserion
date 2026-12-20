@@ -87,14 +87,14 @@ Un proceso scheduler ejecutable publica un lote diario en BullMQ y puede levanta
 - Actualizar `Dockerfile` para incluir el manifiesto scheduler antes de instalar dependencias; agregar Redis y scheduler a `docker-compose.yml`.
 - Documentar en `infra/coolify/README.md` las variables/secrets y el servicio Redis requerido en producción; no crear credenciales ni desplegar.
 
-### * Step 3: Implementar el endpoint interno por lote y conectar el orquestador
+### ✓ Step 3: Implementar el endpoint interno por lote y conectar el orquestador
 El POST autenticado inicia el análisis preventivo de cada obra sin depender de una sesión humana ni detener todo el lote por una obra individual.
 - Añadir una ruta como `packages/app-web/src/app/api/internal/daily-analysis/route.ts` y una guarda de servicio en `packages/app-web/src/lib/auth`; rechazar credenciales inválidas y no aceptar identidad de actor desde el request.
 - Definir y validar los contratos en `packages/app-web/src/lib/contracts/v1.1.schemas.ts`, relacionados con los tipos de `packages/db/src/contracts/v1.1.ts` y los modelos existentes de `schema.prisma`; declarar explícitamente que no se agrega persistencia para el job.
 - Encapsular la orquestación diaria en `packages/agent` reutilizando el flujo de `revisarObra`, avisos y consultas existentes, procesando `Work` en secuencia con resultados por obra.
 - Tratar `agentPaused`, la no aplicabilidad de `reviewPtabDispatch` fuera de P-TAB y los errores por obra sin saltarse las compuertas humanas ni detener las obras restantes.
 
-###   Step 4: Conectar scheduler y validar reintentos y flujo completo
+### ✓ Step 4: Conectar scheduler y validar reintentos y flujo completo
 Un tick BullMQ de prueba recorre Redis, el POST interno y el flujo de análisis con resultados verificables por obra.
 - Conectar el worker al endpoint mediante configuración de URL/credencial, con timeout y política explícita para errores HTTP recuperables y fallos parciales.
 - Probar un lote con P-TAB, otra obra, una obra pausada y un fallo aislado; comprobar avisos/consultas no duplicados y plan sin cambios autónomos.

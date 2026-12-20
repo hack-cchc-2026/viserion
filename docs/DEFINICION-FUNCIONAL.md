@@ -575,7 +575,7 @@ El disparador diario de [`schedule-daily-preventive-analysis`](../openspec/chang
 | Paso | Qué se muestra | Qué evidencia | ¿Real o simulado? |
 |---|---|---|---|
 | 1 | Ana carga la obra. El agente valida y guarda la versión 1. | Entrada de información | **Real:** validación y guardado. Simulado: el ERP es un CSV con su formato |
-| 2 | «Revisar ahora». El tablero muestra cada partida con su avance y su estado. | Procesamiento y detección preventiva | **Real:** cálculo y revisión manual. **Pendiente:** tick diario de `schedule-daily-preventive-analysis`; no existe aún el servicio scheduler |
+| 2 | «Revisar ahora». El tablero muestra cada partida con su avance y su estado. | Procesamiento y detección preventiva | **Real:** cálculo y revisión manual. **Ensayo local:** el scheduler de `schedule-daily-preventive-analysis` activa la revisión por lote. Falta la revisión humana del cambio |
 | 3 | En el chat de Paula: «P-CER empieza el día X y no tiene OC por N». | Acción autónoma | **Real:** regla y redacción. Simulado: Paula |
 | 4 | En el chat de Diego: «¿Cuándo llega la pintura de P-PIN? Bodega necesita saberlo». Diego responde con sus palabras. El agente lo interpreta y avisa a Marta: qué llega, cuánto, qué día y a qué hora. | Restricción seguida hasta cerrarla | **Real:** interpretación y aviso |
 | 5 | El agente pregunta a Rosa por las 120 planchas de P-TAB. | Acción autónoma | **Real** |
@@ -606,7 +606,7 @@ El disparador diario de [`schedule-daily-preventive-analysis`](../openspec/chang
 | Bloques de cuadrilla con actividad alternativa acordada | 2 |
 | Partidas con avance al día | Las que tienen parte diario cargado |
 
-**Qué decir sobre las simulaciones.** Las personas y el ERP están simulados. «Revisar ahora» inicia la revisión manual; el tick diario global sigue propuesto en `schedule-daily-preventive-analysis` y no está implementado. El chat es propio y no envía mensajes fuera de la aplicación. La interpretación, el cálculo, los permisos, el avance y el registro funcionan. La demostración es en vivo y en producción, sin video de respaldo (dato entregado por Mike el 19 de diciembre de 2026). Qué se hace si el modelo de lenguaje falla en vivo está por definir.
+**Qué decir sobre las simulaciones.** Las personas y el ERP están simulados. «Revisar ahora» inicia la revisión manual; el tick diario global de `schedule-daily-preventive-analysis` se implementó y se ensayó en Compose con modelo simulado. El chat es propio y no envía mensajes fuera de la aplicación. La interpretación, el cálculo, los permisos, el avance y el registro funcionan. La demostración es en vivo y en producción, sin video de respaldo (dato entregado por Mike el 19 de diciembre de 2026). Qué se hace si el modelo de lenguaje falla en vivo está por definir.
 
 **Reparto en la presentación:** Vichi presenta, Mike opera, Nico controla el tiempo y reinicia los datos. La presentación dura 5 minutos, sin contar las preguntas del jurado (dato oficial registrado el 19 de diciembre de 2026; las bases v4 no lo fijan, ver la [ficha de bases](investigacion/01-bases-y-estrategia.md)).
 
@@ -696,7 +696,7 @@ El material de los eléctricos y de terminaciones no forma parte del caso cero.
 
 | Paso | Qué se muestra | Tipo de documento | Qué evidencia | ¿Real o simulado? |
 |---|---|---|---|---|
-| 1 | La propuesta de corrida global diaria a las 07:00 (`America/Santiago`) iniciaría el análisis preventivo; en el caso cero se observa el aviso al jefe de terreno sobre las 120 planchas del jueves y el viernes sin despacho confirmado. | EETT, cubicación, programa semanal, OC y guía de despacho | Detección preventiva | **Propuesto, pendiente:** BullMQ enviaría un único `POST` autenticado por lote; la API enumeraría todos los `Work` y devolvería un resultado por obra. «Revisar ahora» sigue siendo manual e independiente |
+| 1 | La propuesta de corrida global diaria a las 07:00 (`America/Santiago`) iniciaría el análisis preventivo; en el caso cero se observa el aviso al jefe de terreno sobre las 120 planchas del jueves y el viernes sin despacho confirmado. | EETT, cubicación, programa semanal, OC y guía de despacho | Detección preventiva | **Verificado en local:** BullMQ envía un `POST` autenticado por lote. La API enumera todos los `Work` y devuelve un resultado por obra. «Revisar ahora» sigue siendo manual e independiente |
 | 2 | El agente pregunta al proveedor por las 120 planchas, con el número de la OC. | OC | Acción autónoma | **Real** |
 | 3 | Un integrante del equipo responde como proveedor, escribiendo en vivo: 70 el miércoles 16 y 50 el lunes 21. El jefe de bodega recibe un aviso: el despacho viene incompleto. | Mensaje del proveedor | Entrada no precargada | **Real:** texto escrito en vivo, no guardado en la aplicación. Simulado: el proveedor |
 | 4 | El agente muestra los dos tramos y el texto original. El motor recalcula: TB1 y TB2 cubiertas; TB3 tiene 5 de 30; TB4 tiene 0 de 25. Faltan 50. Propone al jefe de terreno que el viernes la cuadrilla de tabiques arme la estructura metálica de los tabiques del piso 4: no usa planchas y los perfiles están en bodega. | Cubicación, programa semanal, guía de despacho y nómina de cuadrillas | Razonamiento y propuesta | **Real:** modelo de lenguaje y motor |
@@ -798,7 +798,7 @@ Ningún flujo original se elimina. Once quedan dentro de cinco flujos base y uno
 
 ## 14. Propuesta de capacidades y cambios para OpenSpec
 
-**No se escribió nada en `openspec/specs/`.** Las reglas del repositorio reservan esa carpeta para comportamiento ya verificado. Los cambios P0 están propuestos en [OpenSpec](../openspec/changes/); `schedule-daily-preventive-analysis` es una propuesta pendiente, no comportamiento vigente. Las tareas siguen pendientes de implementación y prueba.
+**No se escribió nada en `openspec/specs/`.** Las reglas del repositorio reservan esa carpeta para comportamiento ya verificado. Los cambios P0 están propuestos en [OpenSpec](../openspec/changes/); `schedule-daily-preventive-analysis` es una propuesta pendiente, no comportamiento vigente. La implementación diaria tiene evidencia local en las tareas del cambio y queda pendiente de revisión humana.
 
 **Capacidades**
 
@@ -845,7 +845,7 @@ La capacidad vigente sincronizada desde `monitor-partida-readiness` usa `Interna
 | Evaluación | `workItemId`, `readiness`, `progress`, `deviation`, `shortages[]` con `assignmentId` y cantidad, `concurrentDemands[]` para déficit conjunto sin reparto, `restrictions[]` con tipo y responsable | Tablero y enrutamiento; S4 espera decisión de terreno ante reparto pendiente |
 | Control | `agentPaused`, `anticipationDays`, `receiptNoticeDays`, `dailyReportDeadline` | RN17, RN18, puntos P3 y P4 |
 
-**Contrato propuesto de activación diaria [R].** `schedule-daily-preventive-analysis` prevé una petición estricta sin identidad de actor y una respuesta con estado por `workId`; los tipos compartidos se añadirán en [`v1.1.ts`](../packages/db/src/contracts/v1.1.ts) y la validación Zod en [`v1.1.schemas.ts`](../packages/app-web/src/lib/contracts/v1.1.schemas.ts). `Work` de [`schema.prisma`](../packages/db/prisma/schema.prisma) es la fuente para enumerar obras y consultar la pausa; el job y su resumen no tienen modelo persistente nuevo. `InternalNotice` y `AuditEventRecord` conservan los efectos de negocio existentes. Este contrato sigue propuesto, no implementado.
+**Contrato propuesto de activación diaria [R].** `schedule-daily-preventive-analysis` prevé una petición estricta sin identidad de actor y una respuesta con estado por `workId`; los tipos compartidos están en [`v1.1.ts`](../packages/db/src/contracts/v1.1.ts) y la validación Zod en [`v1.1.schemas.ts`](../packages/app-web/src/lib/contracts/v1.1.schemas.ts). `Work` de [`schema.prisma`](../packages/db/prisma/schema.prisma) es la fuente para enumerar obras y consultar la pausa; el job y su resumen no tienen modelo persistente nuevo. `InternalNotice` y `AuditEventRecord` conservan los efectos de negocio existentes. El contrato está implementado y se verificó en la ruta interna en Compose.
 
 **Requisitos nuevos** (redacción en formato OpenSpec; sus escenarios son las historias de la sección 15).
 
@@ -1066,6 +1066,7 @@ Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). 
 | Fecha | Cambio |
 |---|---|
 | 2026-12-20 | Se archiva `monitor-partida-readiness` con sus tres capacidades ya sincronizadas en `openspec/specs/`. Por instrucción del usuario se omiten la revisión visual en navegador y la revisión humana de cierre. No cambia el comportamiento respecto de la sincronización previa (§14). |
+| 2026-12-20 | `schedule-daily-preventive-analysis` se implementa y verifica en Compose con cuatro obras, modelo simulado, pausa, falla aislada y repetición sin duplicados. Los planes permanecen en v1. Queda pendiente la revisión humana y el ensayo completo con aprobaciones (§9, §10.1, §14). |
 | 2026-12-20 | Se propone `schedule-daily-preventive-analysis`: tick global BullMQ diario a las 07:00 `America/Santiago`, un `POST` autenticado por lote y resultados por cada `Work` persistido. «Revisar ahora» sigue independiente; pausa, deduplicación y aprobaciones humanas se conservan. El contrato se relacionará con `schema.prisma`, `v1.1.schemas.ts` y `v1.1.ts`, sin modelo nuevo para el job. Es una propuesta pendiente, no comportamiento vigente (§6, §7, §9, §10.1, §14, §17). |
 | 2026-12-20 | Se sincroniza `monitor-partida-readiness` en `work-readiness` y `supply-confirmation`, y se amplía `demo-role-access` conservando sus requisitos anteriores. El cambio sigue abierto. Por instrucción del usuario se omite en esta sincronización la revisión visual en navegador (§14). |
 | 2026-12-20 | `monitor-partida-readiness` propone ampliar `demo-role-access` para que Paula, Marta, Luis y Diego usen el chat; habilita cuentas por actor, incluyendo dos subcontratistas con el mismo rol. Rosa sigue simulada sin sesión (§4 y §14). |

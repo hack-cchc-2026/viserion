@@ -58,9 +58,9 @@ La base SQLite vive en el volumen `/data` y no cambia al volver atrás. Si una v
 
 Al arrancar, el contenedor aplica el esquema SQLite y carga P-TAB con sus seis cuentas sintéticas antes de iniciar Next. Si P-TAB ya existe, conserva los datos de la obra y completa las cuentas que falten.
 
-## Scheduler diario y Redis (pendiente de implementación y configuración)
+## Scheduler diario y Redis (verificado en local)
 
-El disparador diario es una propuesta OpenSpec y no está desplegado en producción. No habilitar ni presentar una corrida diaria hasta verificar el endpoint autenticado y el flujo preventivo completo, obtener revisión humana y autorizar explícitamente el despliegue.
+El disparador diario es una propuesta OpenSpec con implementación verificada en Compose usando datos sintéticos y un modelo simulado. La operación en producción requiere revisión humana y autorización de despliegue.
 
 Cuando se autorice, operar `@reagenda/scheduler` como un servicio separado con el target `scheduler` del `Dockerfile`, junto con una instancia Redis privada y persistente. BullMQ requiere Redis 5 o posterior y recomienda 6.2 o posterior (localmente se usa `redis:7.4-alpine`), AOF habilitado y un volumen duradero; no publicar su puerto a Internet. El servicio web y el scheduler deben comunicarse por la red privada de Coolify.
 
