@@ -35,7 +35,7 @@ export async function partidaEnFoco(
 
 /** Un minuto después del último evento de la obra (o del reloj simulado), con el desfase de la obra. */
 export async function siguienteInstante(
-  db: PrismaClient,
+  db: Pick<PrismaClient, "auditEventRecord">,
   obra: Pick<WorksiteSnapshot, "workId" | "simulatedNow">,
 ): Promise<string> {
   const eventos = await db.auditEventRecord.findMany({ where: { workId: obra.workId }, select: { occurredAt: true } });

@@ -378,3 +378,38 @@ test("chat: partida en foco P-TAB (no workItems[0]), reloj de la obra y cargo re
   const deCarla = chat.entries.filter((e) => e.kind === "message" && e.authorId === carla.actorId);
   assert.deepEqual(deCarla.map((e) => e.kind === "message" && e.text), [textoCarla]);
 });
+
+test("la consulta pedida desde el chat queda después del mensaje de quien la pidió", async (t) => {
+  const db = await obraTemporal(t);
+  const obra = (await getCurrentWorksite(WORK_ID, db))!;
+  const preguntaEn = await siguienteInstante(db, obra);
+  await db.auditEventRecord.create({
+    data: {
+      eventId: "EVT-MSG-ORDEN",
+      workId: WORK_ID,
+      workItemId: "P-TAB",
+      proposalId: null,
+      revision: obra.revision,
+      category: "control",
+      actorId: admin.actorId,
+      role: admin.role,
+      action: "mensaje_usuario",
+      summary: "pregúntale al proveedor cuándo llegan los materiales",
+      reason: null,
+      occurredAt: preguntaEn,
+      evidenceJson: JSON.stringify({ source: "chat_web" }),
+      resultingPlanVersion: obra.planVersion,
+    },
+  });
+
+  const { tools } = crearHerramientasAgente(contexto(db, { actor: admin }));
+  const consulta = await ejecutar<{ status: string; consultedAt: string }>(tools.contactar_proveedores, { lineId: "OC-1043-L1" });
+  assert.equal(consulta.status, "enviada");
+  assert.ok(Date.parse(consulta.consultedAt) > Date.parse(preguntaEn));
+
+  const chat = (await construirConversacion({ db, workId: WORK_ID, viewerActorId: admin.actorId }))!;
+  const mensajes = chat.entries.flatMap((e) => (e.kind === "message" ? [e.text] : []));
+  const pregunta = mensajes.findIndex((texto) => texto.startsWith("pregúntale al proveedor"));
+  const aviso = mensajes.findIndex((texto) => texto.startsWith("Le pregunto a"));
+  assert.ok(pregunta >= 0 && aviso > pregunta, mensajes.join(" | "));
+});

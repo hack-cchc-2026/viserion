@@ -217,7 +217,9 @@ const proposalNotification = (context: InboxContext, proposal: AlternativePropos
   const { snapshot, viewerActorId, decisions } = context;
   const aliases = aliasesOf(snapshot, proposal);
   const front = frontNameOf(snapshot, proposal.recommendedFrontId);
-  const ownerName = personaNameOf(snapshot, findAffectedCrew(snapshot, proposal)?.ownerActorId) ?? "el subcontratista";
+  const ownerActorId = findAffectedCrew(snapshot, proposal)?.ownerActorId;
+  const ownerName = personaNameOf(snapshot, ownerActorId) ?? "el subcontratista";
+  const viewerIsOwner = ownerActorId === viewerActorId;
   const approval = decisions.filter((decision) => decision.proposalId === proposal.proposalId && decision.action === "aprobar").at(-1);
   const approver =
     approval?.actorId === viewerActorId ? "Aprobaste" : `${personaNameOf(snapshot, approval?.actorId) ?? "Terreno"} aprobó`;
@@ -247,11 +249,18 @@ const proposalNotification = (context: InboxContext, proposal: AlternativePropos
       pending: true,
       note: proposal.evidence.source === "decision_terreno" ? "Reemplaza a la propuesta anterior, que terreno corrigió." : null,
     },
-    espera_conformidad: {
-      status: "awaiting",
-      title: `Esperando a ${ownerName}`,
-      summary: `${approver} mover ${aliases} al ${front}. El plan no cambia hasta que ${ownerName} confirme.`,
-    },
+    espera_conformidad: viewerIsOwner
+      ? {
+          status: "awaiting",
+          title: "Falta tu conformidad",
+          summary: `${approver} mover ${aliases} al ${front}. El plan no cambia hasta que confirmes en el chat.`,
+          pending: true,
+        }
+      : {
+          status: "awaiting",
+          title: `Esperando a ${ownerName}`,
+          summary: `${approver} mover ${aliases} al ${front}. El plan no cambia hasta que ${ownerName} confirme.`,
+        },
     aplicada: {
       status: "applied",
       title: `Plan actualizado a la versión ${snapshot.planVersion}`,
@@ -335,13 +344,20 @@ export const buildInbox = async ({
     supplierQueries: new Map(queryRows.map((row) => [row.workItemId, { summary: row.summary, occurredAt: row.occurredAt }])),
   };
 
+  const isSubcontractor = snapshot.actors.find((actor) => actor.actorId === viewerActorId)?.role === "subcontractor";
+  const concernsViewer = (proposal: AlternativeProposal) =>
+    !isSubcontractor ||
+    ((proposal.status === "espera_conformidad" || proposal.status === "aplicada") &&
+      findAffectedCrew(snapshot, proposal)?.ownerActorId === viewerActorId);
   const currentProposals = snapshot.workItems.flatMap((workItem) => {
     const proposal = currentProposalOf(context, workItem.workItemId);
-    return proposal ? [proposalNotification(context, proposal)] : [];
+    return proposal && concernsViewer(proposal) ? [proposalNotification(context, proposal)] : [];
   });
-  const alerts = evaluations.flatMap((evaluation) =>
-    evaluation.restrictions.map((restriction) => RESTRICTION_NOTIFICATION[restriction.type](context, evaluation, restriction)),
-  );
+  const alerts = isSubcontractor
+    ? []
+    : evaluations.flatMap((evaluation) =>
+        evaluation.restrictions.map((restriction) => RESTRICTION_NOTIFICATION[restriction.type](context, evaluation, restriction)),
+      );
 
   return {
     contractVersion: "1.1",

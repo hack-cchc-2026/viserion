@@ -7,22 +7,21 @@ import { Button } from "@/components/ui/button";
 type MessageComposerProps = {
   placeholder: string;
   disabled?: boolean;
-  suggestions?: readonly string[];
   onSend: (text: string) => Promise<unknown> | void;
 };
 
-export function MessageComposer({ placeholder, disabled, suggestions = [], onSend }: MessageComposerProps) {
+export function MessageComposer({ placeholder, disabled, onSend }: MessageComposerProps) {
   const [text, setText] = useState("");
   const empty = text.trim().length === 0;
 
-  async function send(value: string = text) {
-    const message = value.trim();
+  async function send() {
+    const message = text.trim();
     if (!message || disabled) return;
+    setText("");
     try {
       await onSend(message);
-      setText("");
     } catch {
-      return;
+      setText((current) => current || message);
     }
   }
 
@@ -37,36 +36,12 @@ export function MessageComposer({ placeholder, disabled, suggestions = [], onSen
     void send();
   }
 
-  function pickSuggestion(suggestion: string) {
-    void send(suggestion);
-  }
-
-  const showSuggestions = empty && !disabled && suggestions.length > 0;
-
   return (
     <form
       onSubmit={submit}
       className="relative bg-fondo px-4 pt-1 pb-3 before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-linear-to-t before:from-fondo before:to-transparent"
     >
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
-        {showSuggestions && (
-          <ul
-            aria-label="Preguntas sugeridas"
-            className="-mx-4 flex animate-in gap-2 overflow-x-auto px-4 pb-1 duration-300 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 fade-in slide-in-from-bottom-1 [scrollbar-width:none] motion-reduce:animate-none"
-          >
-            {suggestions.map((suggestion) => (
-              <li key={suggestion} className="shrink-0">
-                <button
-                  type="button"
-                  onClick={() => pickSuggestion(suggestion)}
-                  className="min-h-11 rounded-full border border-border bg-fondo px-4 text-sm whitespace-nowrap text-texto/75 transition-colors active:scale-95 hover:bg-muted hover:text-texto focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                >
-                  {suggestion}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
         <div className="flex items-end gap-2 rounded-3xl border border-border bg-fondo p-2 pl-4 shadow-md transition-colors focus-within:border-ring/60 has-disabled:opacity-60 dark:bg-superficie">
           <textarea
             value={text}

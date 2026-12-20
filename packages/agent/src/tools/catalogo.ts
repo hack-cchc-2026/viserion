@@ -216,6 +216,9 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         };
       }
 
+      const instante = await siguienteInstante(ctx.db, obra);
+      decision.evento.occurredAt = instante;
+      decision.evento.evidence = { ...decision.evento.evidence, observedAt: instante, receivedAt: instante };
       const registro = await registrarDecision(ctx.db, decision);
       if (registro === "registrada") ctx.estadisticas.consultas += 1;
       // add-live-multiuser-chat 1.2: con el guion apagado, la consulta registrada se entrega por WhatsApp.

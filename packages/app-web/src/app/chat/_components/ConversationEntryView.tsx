@@ -1,6 +1,5 @@
 import { authorOf, conformityView, proposalView, shortageRows } from "./conversation-view";
 import { ChatMessage } from "@/components/conversation/ChatMessage";
-import { RevealText } from "@/components/conversation/RevealText";
 import { Notice } from "@/components/status/Notice";
 import { ConformityCard } from "@/components/work-items/ConformityCard";
 import { ProposalCard } from "@/components/work-items/ProposalCard";
@@ -42,7 +41,7 @@ export function ConversationEntryView({ conversation, entry, canAct, busy, conti
         continued={continued}
         entering={entering}
       >
-        <RevealText text={entry.text} active={Boolean(entering)} />
+        {entry.text}
       </ChatMessage>
     );
   }
@@ -68,7 +67,7 @@ export function ConversationEntryView({ conversation, entry, canAct, busy, conti
           />
         }
       >
-        <RevealText text={entry.text} active={Boolean(entering)} />
+        {entry.text}
       </ChatMessage>
     );
   }
@@ -174,7 +173,7 @@ function ProposalEntryView({
         />
       }
     >
-      <RevealText text={entry.text} active={Boolean(entering)} />
+      {entry.text}
     </ChatMessage>
   );
 }

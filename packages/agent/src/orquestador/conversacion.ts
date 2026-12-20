@@ -118,13 +118,21 @@ export async function construirConversacion({
       (e) => [e.eventId, e.occurredAt],
     ),
   );
+  const reloj = await db.auditEventRecord.findMany({ where: { workId }, select: { occurredAt: true, createdAt: true } });
+  const instanteDeAviso = (aviso: { noticeId: string; createdAt: Date }) => {
+    const propio = instantes.get(`EVT-${aviso.noticeId}`) ?? obra.simulatedNow;
+    const ultimoPrevio = reloj
+      .filter((e) => e.createdAt.getTime() < aviso.createdAt.getTime())
+      .reduce<string | null>((max, e) => (max === null || Date.parse(e.occurredAt) > Date.parse(max) ? e.occurredAt : max), null);
+    return ultimoPrevio !== null && Date.parse(ultimoPrevio) > Date.parse(propio) ? sumarMinutos(ultimoPrevio, 1) : propio;
+  };
   for (const a of avisos) {
     // La solicitud de conformidad se muestra como tarjeta para todos (más abajo), no como aviso.
     if (a.kind === "solicitud_conformidad") continue;
     entradas.push({
       entryId: `ENT-${a.noticeId}`,
       kind: "message",
-      occurredAt: instantes.get(`EVT-${a.noticeId}`) ?? obra.simulatedNow,
+      occurredAt: instanteDeAviso(a),
       authorId: AUTOR_AGENTE,
       text: a.body,
     });
