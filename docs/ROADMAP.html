@@ -20,11 +20,13 @@
   header.page { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 36px; }
   h1 { font: 800 28px/1.1 var(--display); margin: 0; }
   .page p { margin: 6px 0 0; color: var(--muted); }
-  .goal { background: var(--card); border: 1px solid var(--soft); border-radius: 14px; padding: 14px 18px; min-width: 260px; }
+  .page a { color: var(--ink); text-underline-offset: 2px; }
+  .goal { background: var(--card); border: 1px solid var(--soft); border-radius: 14px; padding: 14px 18px; width: min(100%, 360px); }
   .goal b { font: 800 30px/1 var(--display); color: var(--teal); }
   .goal small { display: block; color: var(--muted); margin-top: 4px; }
   .goal .track { height: 8px; background: var(--soft); border-radius: 99px; margin-top: 10px; overflow: hidden; }
-  .goal .track i { display: block; height: 100%; background: var(--teal); border-radius: 99px; transition: width .3s; }
+  .goal .track i { display: block; height: 100%; background: var(--teal); border-radius: 99px; }
+  .goal .estimate { margin-top: 12px; color: var(--ink); }
 
   .road { position: relative; display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 16px; overflow-x: auto; padding-bottom: 8px; }
   .road::before { content: ""; position: absolute; top: 19px; left: 20px; right: 20px; height: 4px; background: var(--line); border-radius: 99px; }
@@ -72,12 +74,16 @@
   <header class="page">
     <div>
       <h1>Roadmap de Leadway</h1>
-      <p>De la base a la demo en vivo del pitch</p>
+      <p>El agente pasó 8 de 8 escenarios con el modelo real.</p>
     </div>
     <div class="goal">
-      <b id="pct">–</b>
-      <small>listo para la demo</small>
-      <div class="track"><i id="bar"></i></div>
+      <!-- roadmap:plan:start -->
+      <b>73 %</b>
+      <small><a href="PLAN-MVP-CASO-CERO.md#avance-por-hito">Avance del P0 del caso cero</a></small>
+      <div class="track" aria-hidden="true"><i style="width: 73%"></i></div>
+      <p class="estimate"><strong>Cierre estimado</strong> · 20 de diciembre de 2026, entre las 03:00 y las 04:00 (Santiago).</p>
+      <small>Cuatro devs con agentes de codificación avanzan en paralelo. El rango requiere acceso a Kapso y producción para cerrar la demo en vivo.</small>
+      <!-- roadmap:plan:end -->
     </div>
   </header>
 
@@ -88,7 +94,6 @@
     <span class="s-doing"><i class="box"></i> A medias</span>
     <span><i class="box"></i> Por hacer</span>
     <span>Toca un punto para ver qué significa</span>
-    <span style="margin-left:auto">Actualizado: 20 dic 2026, tarde</span>
   </div>
 </main>
 <dialog id="modal" aria-labelledby="m-title">
@@ -122,8 +127,8 @@ const PHASES = [
       "Para que la cuadrilla no quede parada, el agente busca otro trabajo que sí tenga material y se lo propone al jefe de terreno."],
     ["El administrador ve cada paso que dio el agente", "done",
       "En el historial del administrador aparece cada acción del agente, marcada como \"Herramienta\". Se revisó el 20 de diciembre en celular y en computador, en modo claro y oscuro."],
-    ["Escribir en vivo la respuesta del proveedor", "todo",
-      "En la demo queremos escribir, frente al jurado, lo que contesta el proveedor. Así se ve que el agente entiende cualquier respuesta y no solo una preparada.\n\nHoy la respuesta está escrita de antemano y siempre es la misma.\n\nFalta: que el proveedor entre a la app y responda en vivo. Ya está propuesto por el equipo, pero hay que acordar que el proveedor pueda entrar."],
+    ["Recibir la respuesta de Rosa por WhatsApp", "todo",
+      "Hoy el flujo de la app usa la respuesta del guion. La propuesta es enviarle la consulta a Rosa por WhatsApp mediante Kapso y procesar lo que conteste desde su teléfono. Rosa sigue sin acceso a la app.\n\nFalta implementar la integración y ensayarla con el equipo."],
   ]},
   { title: "Las personas deciden", why: "Nada cambia sin aprobación humana", items: [
     ["El jefe de terreno corrige y aprueba", "done",
@@ -137,9 +142,9 @@ const PHASES = [
     ["El subcontratista aprueba en la demo", "todo",
       "Para que el plan cambie, falta el \"sí\" del subcontratista. Ya puede entrar a la app y ver el chat, pero no tiene un botón para aprobar.\n\nSin esto, el plan nuevo nunca aparece en pantalla.\n\nFalta: la tarjeta para que apruebe desde el chat. Ya está propuesta por el equipo."],
   ]},
-  { title: "Demo lista", why: "Lo que falta para el pitch", items: [
+  { title: "Preparar la demo", why: "Falta ensayar el recorrido completo en pantalla", items: [
     ["Probar la historia completa de principio a fin", "doing",
-      "Ya probamos la demo por partes y en un computador.\n\nFalta: hacerla entera de una sola vez. Para eso, antes el subcontratista tiene que poder aprobar."],
+      "El agente pasó 8 de 8 escenarios en el ensayo controlado y con el modelo real. El ensayo usó mensajes de prueba del proveedor y una conformidad simulada del subcontratista.\n\nFalta recorrer la demo completa en pantalla, con la respuesta del proveedor y la aprobación del subcontratista durante el recorrido."],
     ["Subir a internet la versión nueva", "todo",
       "La demo será en vivo y en internet. Hoy en internet está la versión del 19 de diciembre, que no tiene el agente ni las pantallas nuevas.\n\nFalta: publicar la versión actual y revisar que la obra de ejemplo aparezca."],
     ["Ensayar la demo dos veces en internet", "todo",
@@ -185,11 +190,6 @@ function render() {
       </div>
     </article>`;
   }).join("");
-
-  const demo = PHASES.slice(0, 4).flatMap(p => p.items);
-  const pct = Math.round(demo.filter(it => it[1] === "done").length / demo.length * 100);
-  document.getElementById("pct").textContent = pct + " %";
-  document.getElementById("bar").style.width = pct + "%";
 }
 
 render();

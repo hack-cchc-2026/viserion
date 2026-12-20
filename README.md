@@ -37,6 +37,10 @@ openspec validate --all --strict
 
 Claude Code y Codex tienen integraciones de proyecto. [Documentación oficial](https://openspec.dev/). Servicios e infraestructura solo cuando exista una necesidad concreta. D5 y D6 fijan chat propio, bandejas internas y SQLite con Prisma.
 
+### Roadmap
+
+El [roadmap visual](docs/ROADMAP.html) obtiene el avance del P0 y su cierre estimado del [plan del MVP](docs/PLAN-MVP-CASO-CERO.md#avance-por-hito). Activa los hooks una vez por clon con `git config --local core.hooksPath .githooks`. Cada commit sincroniza el HTML con el plan del índice. El push a `main` y el CI comprueban la versión que se publica. Para actualizar el HTML local al editar el plan, ejecuta `node scripts/sync-roadmap.mjs`.
+
 ## Monorepo
 
 Workspace de pnpm 12 con Node 24. Sin Turborepo: los paquetes se consumen como código TypeScript desde Next y no hay builds intermedios que cachear.
