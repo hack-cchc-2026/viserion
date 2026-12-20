@@ -17,17 +17,18 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 type RejectProposalDialogProps = {
+  disabled?: boolean;
   onReject?: (reason: string) => void;
 };
 
-export function RejectProposalDialog({ onReject }: RejectProposalDialogProps) {
+export function RejectProposalDialog({ disabled, onReject }: RejectProposalDialogProps) {
   const [reason, setReason] = useState("");
   const trimmed = reason.trim();
 
   return (
     <AlertDialog onOpenChange={(open) => !open && setReason("")}>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" className="h-11">
+        <Button variant="destructive" className="h-11" disabled={disabled}>
           Rechazar
         </Button>
       </AlertDialogTrigger>
