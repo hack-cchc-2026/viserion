@@ -13,4 +13,5 @@ Prioridad P0 propuesta. Responsables sugeridos pendientes de acuerdo.
 
 ## 3. Ensayo
 
-- [ ] 3.1 Vichi y Oscar, tras las tareas 2.1 y 2.2, ensayar ambos recorridos y registrar resultados. Verificar teclado, foco visible, pantalla pequeña, temas claro y oscuro y bloqueo por rol.
+- [x] 3.1 Vichi y Oscar, tras las tareas 2.1 y 2.2, ensayar ambos recorridos y registrar resultados. Verificar teclado, foco visible, pantalla pequeña, temas claro y oscuro y bloqueo por rol.
+  - **Evidencia (2026-12-19).** Ensayo ejecutado por Mike sobre SQLite con la obra sintética y el código integrado; Vichi y Oscar no participaron. Ambos recorridos se hicieron solo con teclado: Carla entra, abre la obra, corrige el piso 4 con motivo, cancela un rechazo con Escape y aprueba el piso 6; Ana entra, pausa, reanuda y cancela el reinicio con Escape. Todos los botones y enlaces muestran el anillo de foco y los diálogos reciben y devuelven el foco. La medición de `verificar-interfaz` dio `failing: 0` en 80 casos (320 a 1440 px, temas claro y oscuro) para selector, obra, chat y administración. Carla en `/admin` y una obra ajena muestran acceso denegado. Pruebas: agent 112/112, db 16/16, engine 31/31. Observaciones menores sin corregir: tras pausar, reanudar o corregir el foco vuelve al inicio de la página, y los paneles de pestañas reciben foco sin anillo.

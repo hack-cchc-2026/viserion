@@ -37,7 +37,7 @@
 
 - S1, S4 y S5 pueden estar en desarrollo. Aceptar integración cuando las acciones del panel lleguen a sus servicios reales y reflejen sus resultados.
 - La propuesta puede vencer mientras se muestra. El servidor revalida revisión y estado al actuar y la interfaz muestra su respuesta.
-- El campo de mensajes del chat no tiene ruta: los mensajes libres no tienen modelo persistente y la pantalla informa que la función no está disponible.
+- Los mensajes libres del chat quedan fuera de este cambio: los atiende `POST /api/conversation/messages` de [add-bounded-agent-tools](../../add-bounded-agent-tools/design.md), que necesita el modelo configurado.
 - Una decisión intentada durante la pausa responde 409 y no deja un evento de bloqueo en el historial.
 - La bandeja muestra las restricciones de S1 tal como las entrega, sin reinterpretarlas.
 - Los datos de prueba de `lib/api/mock` se conservan para trabajar sin base de datos; se activan todos juntos con `NEXT_PUBLIC_API_MOCKS`.
