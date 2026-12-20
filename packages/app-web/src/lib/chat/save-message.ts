@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma, type PrismaClient } from "@reagenda/db";
 import type { CanonicalRole } from "@reagenda/db/contracts";
-import { parsePaintNotice } from "@reagenda/agent";
+import { parsePaintNotice, siguienteInstante } from "@reagenda/agent";
 import type { MessageEntry } from "../contracts/conversation.schemas";
 
 type Actor = { actorId: string; role: CanonicalRole; workId: string };
@@ -34,15 +34,6 @@ export const saveMessage = async ({
   text: string;
   db?: PrismaClient;
 }): Promise<SaveMessageResult> => {
-  const occurredAt = new Date().toISOString();
-  const entry: MessageEntry = {
-    entryId: `ENT-CHAT-${randomUUID()}`,
-    kind: "message",
-    occurredAt,
-    authorId: actor.actorId,
-    text,
-  };
-
   return db.$transaction(async (tx) => {
     const work = await tx.work.findUnique({
       where: { workId: actor.workId },
@@ -50,6 +41,16 @@ export const saveMessage = async ({
     });
     if (!work) return { ok: false, status: 404, error: "La obra de la sesión ya no está disponible." };
     if (work.agentPaused) return { ok: false, status: 423, error: "El agente está en pausa; el chat está bloqueado." };
+
+    const clock = { workId: actor.workId, simulatedNow: work.simulatedNow };
+    const occurredAt = await siguienteInstante(tx, clock);
+    const entry: MessageEntry = {
+      entryId: `ENT-CHAT-${randomUUID()}`,
+      kind: "message",
+      occurredAt,
+      authorId: actor.actorId,
+      text,
+    };
 
     const workItemId = entry.text.match(/\bP-[A-Z]+\b/)?.[0] ??
       (actor.actorId === "ACT-SUB-PIN" || actor.actorId === "ACT-BODEGA" ? "P-PIN" :
@@ -90,7 +91,7 @@ export const saveMessage = async ({
 
     if (clarification) {
       const responseId = `ENT-CHAT-${randomUUID()}`;
-      const responseAt = new Date().toISOString();
+      const responseAt = await siguienteInstante(tx, clock);
       await tx.auditEventRecord.create({
         data: {
           eventId: responseId,
@@ -130,7 +131,7 @@ export const saveMessage = async ({
           body,
         },
       });
-      const noticeAt = new Date().toISOString();
+      const noticeAt = await siguienteInstante(tx, clock);
       await tx.auditEventRecord.create({
         data: {
           eventId: `EVT-${noticeId}`,

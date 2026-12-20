@@ -139,7 +139,9 @@ test("el mensaje de Luis queda en la auditoría dentro del contrato y solo él l
     await loadActors(client);
     const luis = { actorId: "ACT-SUB-TB", role: "subcontractor" as const, workId: CASO_CERO_WORK_ID };
     const saved = await saveMessage({ actor: luis, text: "Hola, ¿cómo va lo de las planchas?", db: client });
-    assert.equal(saved.ok, true);
+    assert.ok(saved.ok);
+    const work = await client.work.findUniqueOrThrow({ where: { workId: CASO_CERO_WORK_ID }, select: { simulatedNow: true } });
+    assert.equal(saved.entry.occurredAt.slice(0, 10), work.simulatedNow.slice(0, 10));
 
     const log = await buildAuditLog({ db: client, workId: CASO_CERO_WORK_ID, workItemId: "P-TAB" });
     assert.ok(log.ok);

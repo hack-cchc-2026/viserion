@@ -16,12 +16,6 @@ import { AGENT_AUTHOR_ID, type Conversation, type ConversationEntry } from "@/li
 import { fullDay, localDateOf } from "@/lib/format/dates";
 import { useSessionViewer } from "@/lib/auth/session-context";
 
-const AGENT_SUGGESTIONS = [
-  "¿Qué partidas tienen faltante?",
-  "¿Cómo va el despacho de P-TAB?",
-  "¿Qué cuadrilla puede quedar sin trabajo?",
-] as const;
-
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 
 function authorKey(entry: ConversationEntry) {
@@ -135,7 +129,6 @@ export function ChatPanel({
               : "Escribe a Leadway"
         }
         disabled={paused || busy}
-        suggestions={talksToAgent ? AGENT_SUGGESTIONS : undefined}
         onSend={(text) => {
           decision.reset();
           setKnownEntryIds(new Set(conversation.entries.map((entry) => entry.entryId)));

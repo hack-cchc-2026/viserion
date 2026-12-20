@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { PrismaClient } from "@reagenda/db";
 import { construirConversacion } from "./conversacion.ts";
+import { buildInbox } from "./inbox.ts";
 import { decideProposal } from "./proposal-decision.ts";
 import { revisarObra } from "./revisar.ts";
 import { ana, carla, recordedModel, temporaryWorksite, WORK_ID } from "./test-support.ts";
@@ -56,4 +57,20 @@ test("el subcontratista no ve la consulta al proveedor ni la propuesta: solo su 
   assert.deepEqual(await vista("ACT-SUB-PIN"), []);
   const deCarla = await vista(carla.actorId);
   assert.ok(deCarla.includes("proposal") && deCarla.includes("conformity_request") && deCarla.includes("message"));
+});
+
+test("la bandeja del subcontratista no muestra faltantes ni propuestas ajenas: solo la conformidad que le piden", async (t) => {
+  const db = await temporaryWorksite(t);
+  assert.equal((await revisarObra({ db, modelo: recordedModel(), actor: carla, respuestasGuionadas: true })).ok, true);
+  const bandeja = async (viewerActorId: string) => (await buildInbox({ db, workId: WORK_ID, viewerActorId }))!.notifications;
+
+  assert.ok((await bandeja(carla.actorId)).length > 0);
+  assert.deepEqual(await bandeja("ACT-SUB-TB"), []);
+
+  const { proposalId } = await db.alternativeProposalRecord.findFirstOrThrow();
+  assert.equal((await decideProposal({ db, actor: carla, proposalId, input: { action: "aprobar", reason: "El frente está liberado." } })).ok, true);
+  const deLuis = await bandeja("ACT-SUB-TB");
+  assert.deepEqual(deLuis.map((n) => [n.kind, n.title, n.pending]), [["proposal", "Falta tu conformidad", true]]);
+  assert.deepEqual(await bandeja("ACT-SUB-PIN"), []);
+  assert.ok((await bandeja(carla.actorId)).some((n) => n.title === "Esperando a Luis"));
 });

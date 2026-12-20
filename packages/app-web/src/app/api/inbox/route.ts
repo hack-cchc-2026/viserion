@@ -35,7 +35,7 @@ export const GET = async (request: NextRequest) => {
   const [inbox, notices] = await Promise.all([
     buildInbox({ db: prisma, workId, viewerActorId: actorId }),
     prisma.internalNotice.findMany({
-      where: { workId, recipientId: actorId },
+      where: { workId, recipientId: actorId, kind: { not: "solicitud_conformidad" } },
       orderBy: { createdAt: "desc" },
     }),
   ]);
