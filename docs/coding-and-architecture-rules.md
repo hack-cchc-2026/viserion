@@ -8,6 +8,8 @@ Para revisar un cambio, busca su regla o componente, sigue el intercambio entre 
 - [Arquitectura](arquitectura/diagrama/reagenda.json) · Fuente de los identificadores, conexiones y límites. Consulta la [vista generada](arquitectura/diagrama/reagenda.md) y el [procedimiento de actualización](arquitectura/diagrama/README.md).
 - [OpenSpec](../openspec/) · Los diseños y escenarios en `changes/` son propuestas. Solo `specs/` describe comportamiento vigente. Si las fuentes difieren, registra la discrepancia antes de cambiar una decisión.
 
+[`improve-leadway-agent-chat`](../openspec/changes/improve-leadway-agent-chat/design.md) propone listar OC propias (RN6), mejorar la interpretación y entrega del original al solicitante, y persistir intentos de WhatsApp (RN4, RN8–RN11, RN18). Propone también comparar planes con stock verificado, bloqueos persistentes, aprobación de la opción precisa y conformidad de las empresas afectadas (RN3–RN5, RN7–RN8, RN11–RN16, RN18–RN20). `revisar_partidas` consultaría `POST /api/reviews` en el ciclo diario y cuando la planificación requiera refrescar la revisión (RN9, RN15, RN18). Afecta a `chat`, `orq`, `interp`, `canal`, `motor`, `reloj` y `db`. El diseño y la [definición funcional](DEFINICION-FUNCIONAL.md#7-matriz-de-autonomía-del-agente) detallan los intercambios propuestos de S0/S2, S3, S1, S4 y S5.
+
 ## Gestión de paquetes
 
 Usar siempre la CLI de `pnpm` en este repositorio para instalar, agregar, actualizar y quitar dependencias, así como para ejecutar scripts y binarios de los paquetes del workspace. Esta regla se aplica al trabajo local y a las automatizaciones. La versión del gestor se declara en [`package.json`](../package.json) y las dependencias resueltas se registran en [`pnpm-lock.yaml`](../pnpm-lock.yaml).
