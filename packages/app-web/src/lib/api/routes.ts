@@ -1,6 +1,7 @@
 export const API_ROUTES = {
   conversation: "/api/conversation",
   conversationMessages: "/api/conversation/messages",
+  conversationStream: "/api/conversation/stream",
   inbox: "/api/inbox",
   reviews: "/api/reviews",
   proposalDecision: (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}/decision`,

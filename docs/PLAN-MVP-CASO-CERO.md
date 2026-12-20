@@ -76,14 +76,14 @@ Especificaciones vigentes en `openspec/specs/` para este plan: `demo-role-access
 | 2.1 | Hecho | `cobertura.test.ts` y la [prueba S0 → S1 → S4](../packages/db/src/s4/persist-conformity.test.mjs). |
 | 2.2 | Hecho | Aviso de OC-1043 en el chat desde «Revisar ahora», sin duplicar y bloqueado en pausa. Falta la aceptación de Nico. |
 | 2.3 | Hecho | `consulta.test.ts` y `persistencia.test.ts`: una consulta por línea y revisión. |
-| 2.4 | Parcial | `validar.test.ts` y el orquestador cubren tramos, ambigüedad, saldo, dato ausente e instrucción ajena. El flujo de la app usa el texto del [guion](../packages/agent/src/orquestador/guion.ts). El cliente de Kapso está implementado. Falta conectarlo al flujo, recibir una respuesta inédita de Rosa por WhatsApp y ensayarla con el equipo ([add-live-multiuser-chat](../openspec/changes/add-live-multiuser-chat/tasks.md), grupos 1–2 y tarea 6.2). |
+| 2.4 | Parcial | `validar.test.ts` y el orquestador cubren tramos, ambigüedad, saldo, dato ausente e instrucción ajena. La respuesta de Rosa entra por WhatsApp vía Kapso y se interpreta con el modelo real: en producción, el 20 de diciembre, una respuesta escrita desde el teléfono se procesó ([add-live-multiuser-chat](../openspec/changes/add-live-multiuser-chat/tasks.md) 1.1–2.3). El [guion](../packages/agent/src/orquestador/guion.ts) queda como plan B. Falta la prueba ciega y el ensayo con el equipo (tarea 6.2). |
 | 2.5 | Pendiente | P1. B2 sin requisito. |
 | 2.6 | Hecho | [Agente](../openspec/changes/archive/2026-12-20-add-bounded-agent-tools/tasks.md) archivado con 8 de 8 tareas. La 3.3 se revisó en `/admin` (`failing: 0`, 320 a 1440 px). El [ensayo 4.1](../openspec/changes/archive/2026-12-20-add-bounded-agent-tools/evidencia-ensayo-4.1.md) cubrió 8 escenarios, incluida la doble conformidad simulada. |
 | 3.1 | Hecho | `alternatives.test.ts`. Falta la aceptación de Seba. |
 | 3.2a | Hecho | `proposal-review.test.ts` y [persist-review.test.mjs](../packages/db/src/s4/persist-review.test.mjs). |
 | 3.2b | Hecho | [Backoffice 2.1](../openspec/changes/archive/2026-12-19-add-case-zero-backoffice/tasks.md), archivado. |
 | 3.3a | Hecho | `conformity.test.ts` y `persist-conformity.test.mjs`: v2 una sola vez, negativa y pausa. |
-| 3.3b | Parcial | Luis ya inicia sesión y ve el chat, pero no tiene cómo confirmar. La tarjeta de conformidad la propone [add-live-multiuser-chat](../openspec/changes/add-live-multiuser-chat/tasks.md) 3.1–3.3.
+| 3.3b | Parcial | Luis confirma o declina desde una tarjeta en `/chat` y su confirmación crea el plan v2, probado por API ([add-live-multiuser-chat](../openspec/changes/add-live-multiuser-chat/tasks.md) 3.1–3.2). Falta verificar la tarjeta en pantalla (3.3).
 | 3.4 | Pendiente | P1. B3 sin requisito. |
 | 4.1a | Hecho | Historial en `AuditEventRecord` que se reconstruye tras reiniciar. |
 | 4.1b | Hecho | [Backoffice 2.2](../openspec/changes/archive/2026-12-19-add-case-zero-backoffice/tasks.md), archivado. |
@@ -100,8 +100,8 @@ Especificaciones vigentes en `openspec/specs/` para este plan: `demo-role-access
 | Qué | Dónde queda | Responsable sugerido |
 |---|---|---|
 | Cambio archivado [add-bounded-agent-tools](../openspec/changes/archive/2026-12-20-add-bounded-agent-tools/tasks.md), que implementa la tarea 2.6 | Bloque 3 y bloque 10 | Nico |
-| Respuesta inédita de Rosa sin vía de entrada (brecha B5) | [add-live-multiuser-chat](../openspec/changes/add-live-multiuser-chat/proposal.md) propone recibirla por WhatsApp mediante Kapso. Rosa sigue sin iniciar sesión en la app. | Oscar |
-| Conformidad de Luis desde el chat | [add-live-multiuser-chat](../openspec/changes/add-live-multiuser-chat/tasks.md) 3.1–3.3, sin prerrequisitos | Nico y Mike |
+| Respuesta inédita de Rosa sin vía de entrada (brecha B5) | Resuelta en producción el 20 de diciembre: la respuesta llega por WhatsApp vía Kapso ([add-live-multiuser-chat](../openspec/changes/add-live-multiuser-chat/tasks.md) 1.3). Rosa no inicia sesión en la app. Falta el ensayo con el equipo (6.2). | Oscar |
+| Conformidad de Luis desde el chat | [add-live-multiuser-chat](../openspec/changes/add-live-multiuser-chat/tasks.md) 3.1–3.2 hechas; falta verificar la tarjeta en pantalla (3.3) | Nico y Mike (revisión) |
 | [decision-service.ts](../packages/app-web/src/lib/s4/decision-service.ts) sin uso desde que el backoffice llama al orquestador | Acordar si se retira | Nico y Mike |
 | Observaciones de foco del backoffice: el foco vuelve al inicio tras pausar, reanudar o corregir, y los paneles de pestañas no muestran anillo | Corrección menor antes de 5.1 | Mike |
 | Producción atrasada respecto de `main` | Tarea 5.2 | Mike |

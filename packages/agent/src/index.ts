@@ -66,7 +66,10 @@ export {
   SISTEMA_AGENTE,
   ejecutarAgenteConHerramientas,
   limpiarTextoPlano,
+  transmitirAgenteConHerramientas,
+  type CierreTransmision,
   type CorredorHerramientas,
+  type ResultadoTransmisionAgente,
   type OpcionesEjecutorAgente,
   type ResultadoEjecutorAgente,
 } from "./tools/ejecutor.ts";

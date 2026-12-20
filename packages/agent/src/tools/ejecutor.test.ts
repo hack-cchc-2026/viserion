@@ -281,6 +281,8 @@ test("el principal diario solo revisa, bloquea acciones humanas, deduplica y res
     assert.equal(ejecutado, false);
   }
 
+  // Revisión de Oscar para Seba: sin guion y sin respuesta de Rosa, add-live-multiuser-chat deja al agente
+  // solo «notificar_usuarios» y «contactar_proveedores». Esta prueba recorre las seis herramientas, así que usa el guion.
   const runner: CorredorHerramientas = async ({ ctx, herramientas }) => {
     llamadas += 1;
     assert.equal("role" in ctx.actor, false, "el principal de servicio no tiene cargo humano");
@@ -318,6 +320,7 @@ test("el principal diario solo revisa, bloquea acciones humanas, deduplica y res
     modelo: modeloFalso({ salida: salidaRosa }).modelo,
     actor,
     usarHerramientas: true,
+    respuestasGuionadas: true,
     runner,
   });
   assert.equal(primera.ok, true);
@@ -329,6 +332,7 @@ test("el principal diario solo revisa, bloquea acciones humanas, deduplica y res
     modelo: modeloFalso({ salida: salidaRosa }).modelo,
     actor,
     usarHerramientas: true,
+    respuestasGuionadas: true,
     runner,
   });
   assert.equal(repetida.ok, true);
@@ -342,6 +346,7 @@ test("el principal diario solo revisa, bloquea acciones humanas, deduplica y res
     modelo: modeloFalso({ salida: salidaRosa }).modelo,
     actor,
     usarHerramientas: true,
+    respuestasGuionadas: true,
     runner: async () => {
       llamadaEnPausa = true;
       return { textoFinal: "No debería ejecutar", iteraciones: 1 };

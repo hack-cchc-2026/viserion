@@ -2,15 +2,33 @@
 
 import { Fragment } from "react";
 import { ConversationEntryView } from "./ConversationEntryView";
+import { AgentStreamMessage } from "@/components/conversation/AgentStreamMessage";
 import { AgentWorkingMessage } from "@/components/conversation/AgentWorkingMessage";
 import { ChatLog } from "@/components/conversation/ChatLog";
 import { ChatMessage, DateDivider } from "@/components/conversation/ChatMessage";
 import { MessageComposer } from "@/components/conversation/MessageComposer";
 import { Notice } from "@/components/status/Notice";
+import { useAgentStream } from "@/hooks/use-agent-stream";
 import { useProposalDecision, useSendMessage } from "@/hooks/use-chat-mutations";
-import type { Conversation } from "@/lib/contracts/conversation.schemas";
+import { API_MOCKS_ENABLED } from "@/lib/api/http";
+import { AGENT_AUTHOR_ID, type Conversation, type ConversationEntry } from "@/lib/contracts/conversation.schemas";
 import { fullDay, localDateOf } from "@/lib/format/dates";
 import { useSessionViewer } from "@/lib/auth/session-context";
+
+const GROUP_WINDOW_MS = 5 * 60 * 1000;
+
+function authorKey(entry: ConversationEntry) {
+  if (entry.kind === "message") return entry.authorId;
+  if (entry.kind === "plan_updated") return null;
+  return AGENT_AUTHOR_ID;
+}
+
+function continuesPrevious(previous: ConversationEntry | undefined, entry: ConversationEntry) {
+  if (!previous) return false;
+  const author = authorKey(entry);
+  if (!author || author !== authorKey(previous)) return false;
+  return Date.parse(entry.occurredAt) - Date.parse(previous.occurredAt) < GROUP_WINDOW_MS;
+}
 
 export function ChatPanel({
   conversation,
@@ -21,9 +39,14 @@ export function ChatPanel({
 }) {
   const sendMessage = useSendMessage();
   const decision = useProposalDecision();
-  const canAct = useSessionViewer().role === "site_manager";
+  const stream = useAgentStream();
+  const { role } = useSessionViewer();
+  const canAct = role === "site_manager";
+  // add-live-multiuser-chat 5.1: administración y terreno ven la respuesta del agente mientras se escribe.
+  // Los demás cargos guardan mensajes internos, y los datos de prueba no simulan la transmisión.
+  const streams = !API_MOCKS_ENABLED && (role === "admin" || role === "site_manager");
   const paused = conversation.agentPaused;
-  const error = decision.error ?? sendMessage.error;
+  const errorText = decision.error?.message ?? sendMessage.error?.message ?? stream.error;
   const workingMode = sendMessage.isPending
     ? "message"
     : reviewing
@@ -31,7 +54,8 @@ export function ChatPanel({
       : decision.isPending
         ? "decision"
         : null;
-  const pendingUserText = sendMessage.isPending ? sendMessage.variables : null;
+  const busy = Boolean(workingMode) || stream.active;
+  const pendingUserText = sendMessage.isPending ? sendMessage.variables : stream.view?.userText ?? null;
 
   return (
     <>
@@ -59,8 +83,10 @@ export function ChatPanel({
                 entry={entry}
                 canAct={canAct}
                 busy={decision.isPending}
+                continued={!newDay && continuesPrevious(previous, entry)}
                 onDecide={(proposalId, input) => {
                   sendMessage.reset();
+                  stream.clearError();
                   decision.mutate({ proposalId, decision: input });
                 }}
               />
@@ -68,12 +94,13 @@ export function ChatPanel({
           );
         })}
         {pendingUserText && <ChatMessage kind="self">{pendingUserText}</ChatMessage>}
+        {stream.view && <AgentStreamMessage view={stream.view} />}
         {workingMode && <AgentWorkingMessage key={workingMode} mode={workingMode} />}
       </ChatLog>
-      {error && (
+      {errorText && (
         <div className="px-4 pb-2">
           <div className="mx-auto max-w-3xl">
-            <Notice tone="error">{error.message}</Notice>
+            <Notice tone="error">{errorText}</Notice>
           </div>
         </div>
       )}
@@ -81,13 +108,14 @@ export function ChatPanel({
         placeholder={
           paused
             ? "El agente está en pausa"
-            : workingMode
+            : busy
               ? "Leadway está trabajando..."
               : "Escribe a Leadway"
         }
-        disabled={paused || Boolean(workingMode)}
+        disabled={paused || busy}
         onSend={(text) => {
           decision.reset();
+          if (streams) return stream.send(text);
           return sendMessage.mutateAsync(text);
         }}
       />

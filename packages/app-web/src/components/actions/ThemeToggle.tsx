@@ -13,7 +13,7 @@ function subscribe(notify: () => void) {
 
 const isDark = () => document.documentElement.classList.contains("dark");
 
-export function ThemeToggle() {
+export function useThemeToggle() {
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
 
   function toggle() {
@@ -26,8 +26,15 @@ export function ThemeToggle() {
     }
   }
 
-  const label = dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
-  const Icon = dark ? Sun : Moon;
+  return {
+    toggle,
+    label: dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro",
+    Icon: dark ? Sun : Moon,
+  };
+}
+
+export function ThemeToggle() {
+  const { toggle, label, Icon } = useThemeToggle();
 
   return (
     <Button type="button" variant="outline" size="icon" onClick={toggle} aria-label={label} title={label} className="ml-auto size-11 rounded-full">

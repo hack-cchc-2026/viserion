@@ -6,7 +6,7 @@ import type { PrismaClient } from "@reagenda/db";
 import { getCurrentWorksite } from "@reagenda/db/s0";
 import { partidaPendiente } from "../tools/foco.ts";
 import { idMensajeEntrante } from "../orquestador/respuesta-proveedor.ts";
-import { leerMensajeEntrante, normalizarNumero, proveedorPorNumero, verificarFirmaKapso } from "./kapso.ts";
+import { eventoDeEntrega, leerMensajesEntrantes, normalizarNumero, proveedorPorNumero, verificarFirmaKapso } from "./kapso.ts";
 
 export const EVENTO_MENSAJE_RECIBIDO = "whatsapp.message.received";
 export const idMensajeNoAsignado = (messageId: string) => `EVT-WA-NA-${messageId}`;
@@ -39,32 +39,47 @@ export async function atenderWebhookKapso({
   if (!verificarFirmaKapso(cuerpoCrudo, firma, secreto)) {
     return { status: 401, cuerpo: { ok: false, resultado: "firma_invalida" } };
   }
-  if (evento !== EVENTO_MENSAJE_RECIBIDO) return { status: 200, cuerpo: { ok: true, resultado: "evento_ignorado" } };
-
   let payload: unknown;
   try {
     payload = JSON.parse(cuerpoCrudo);
   } catch {
     return { status: 400, cuerpo: { ok: false, resultado: "cuerpo_invalido" } };
   }
-  const mensaje = leerMensajeEntrante(payload);
-  if (!mensaje) return { status: 200, cuerpo: { ok: true, resultado: "mensaje_ignorado" } };
-
-  const ya = await db.auditEventRecord.findFirst({
-    where: { eventId: { in: [idMensajeEntrante(mensaje.messageId), idMensajeNoAsignado(mensaje.messageId)] } },
-    select: { eventId: true },
-  });
-  if (ya) return { status: 200, cuerpo: { ok: true, resultado: "duplicado" } };
-
-  const actorId = proveedorPorNumero(mensaje.from, env);
-  if (!actorId) {
-    await registrarNoAsignado(db, mensaje.messageId, mensaje.from);
-    return { status: 200, cuerpo: { ok: true, resultado: "mensaje_no_asignado" } };
+  if (eventoDeEntrega(evento, payload) !== EVENTO_MENSAJE_RECIBIDO) {
+    return { status: 200, cuerpo: { ok: true, resultado: "evento_ignorado" } };
   }
+  const mensajes = leerMensajesEntrantes(payload);
+  if (mensajes.length === 0) return { status: 200, cuerpo: { ok: true, resultado: "mensaje_ignorado" } };
+
+  const pendientes: MensajeDeProveedor[] = [];
+  const resultados: string[] = [];
+  for (const mensaje of mensajes) {
+    const ya = await db.auditEventRecord.findFirst({
+      where: { eventId: { in: [idMensajeEntrante(mensaje.messageId), idMensajeNoAsignado(mensaje.messageId)] } },
+      select: { eventId: true },
+    });
+    if (ya || pendientes.some((p) => p.messageId === mensaje.messageId)) {
+      resultados.push("duplicado");
+      continue;
+    }
+    const actorId = proveedorPorNumero(mensaje.from, env);
+    if (!actorId) {
+      await registrarNoAsignado(db, mensaje.messageId, mensaje.from);
+      resultados.push("mensaje_no_asignado");
+      continue;
+    }
+    pendientes.push({ actorId, texto: mensaje.texto, messageId: mensaje.messageId });
+    resultados.push("recibido");
+  }
+  const resultado = resultados.includes("recibido") ? "recibido" : resultados[0];
+  if (pendientes.length === 0) return { status: 200, cuerpo: { ok: true, resultado } };
   return {
     status: 200,
-    cuerpo: { ok: true, resultado: "recibido" },
-    tarea: () => procesar({ actorId, texto: mensaje.texto, messageId: mensaje.messageId }),
+    cuerpo: { ok: true, resultado },
+    // En orden: dos mensajes seguidos de Rosa no deben competir por la misma consulta.
+    tarea: async () => {
+      for (const mensaje of pendientes) await procesar(mensaje);
+    },
   };
 }
 
