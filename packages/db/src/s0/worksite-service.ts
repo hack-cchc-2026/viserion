@@ -595,8 +595,8 @@ async function writeWorksiteOperationalData(
       action: auditAction,
       summary:
         auditAction === "cargar_obra"
-          ? `Obra cargada como plan versión ${snapshot.planVersion} (revisión ${snapshot.revision}, origen ${snapshot.evidence.source}).`
-          : `Obra restablecida al punto de partida (${snapshot.simulatedNow}, plan versión ${snapshot.planVersion}).`,
+          ? `Obra cargada con el plan versión ${snapshot.planVersion}.`
+          : `Obra reiniciada al punto de partida, con el plan versión ${snapshot.planVersion}.`,
       reason: auditReason,
       occurredAt: snapshot.simulatedNow,
       evidenceJson: JSON.stringify(snapshot.evidence),

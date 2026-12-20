@@ -4,6 +4,7 @@ import type {
   WorksiteSnapshot,
 } from "../contracts/v1.1";
 import type { PrismaClient } from "../generated/prisma/client";
+import { frontLabel, moveLabel } from "./labels";
 
 class ReviewConflict extends Error {}
 
@@ -146,10 +147,10 @@ export async function persistProposalReview(
 
       const summary =
         decision.action === "corregir"
-          ? `Terreno corrigió el frente ${correctedFrontId}: se invalidó ${proposalId}.`
+          ? `Terreno indicó que el ${frontLabel(snapshot, correctedFrontId)} no se puede usar. La propuesta anterior queda sin efecto.`
           : decision.action === "aprobar"
-            ? `Terreno aprobó ${proposal.recommendedFrontId}. Plan sigue en versión ${planVersion} a la espera de conformidad.`
-            : `Terreno rechazó ${proposalId}. El plan sigue en versión ${planVersion}.`;
+            ? `Terreno aprobó ${moveLabel(snapshot, proposal.affectedAssignments, proposal.recommendedFrontId)}. El plan sigue en la versión ${planVersion} hasta que confirme el subcontratista.`
+            : `Terreno rechazó la propuesta. El plan sigue en la versión ${planVersion}.`;
 
       await tx.auditEventRecord.create({
         data: {
@@ -188,7 +189,7 @@ export async function persistProposalReview(
             actorId: "agente",
             role: "agent",
             action: "proponer_alternativa",
-            summary: `Nueva propuesta para ${replacement.affectedAssignments.join(" y ")}: ${replacement.recommendedFrontId ?? "terreno elige frente"}.`,
+            summary: `Nueva propuesta: ${moveLabel(snapshot, replacement.affectedAssignments, replacement.recommendedFrontId)}.`,
             reason: null,
             occurredAt: replacement.evidence.observedAt,
             evidenceJson: JSON.stringify(replacement.evidence),

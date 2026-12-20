@@ -143,7 +143,7 @@ export function prepararConsulta({ obra, lineId, clavesEnviadas, compromisoConfi
       accion: "bloqueada",
       clave,
       motivo: "agente_en_pausa",
-      evento: evento(obra, workItemId, clave, "consulta_bloqueada", `Consulta por ${lineId} no enviada: agente en pausa.`, "agente_en_pausa"),
+      evento: evento(obra, workItemId, clave, "consulta_bloqueada", `No se consultó al proveedor por la ${lineId.replace(/-L\d+$/, "")}: el agente está en pausa.`, "agente_en_pausa"),
     };
   }
 
