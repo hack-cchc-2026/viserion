@@ -25,8 +25,12 @@
 
 ## 3. Endpoint interno por lote
 
-- [ ] 3.1 **P0; responsable sugerido: API/seguridad.** Añadir guarda de servicio y `POST /api/internal/daily-analysis` con secreto de entorno, autenticación antes del acceso a Prisma y validación request/response; probar credencial ausente, inválida, válida y cuerpo con identidad no permitida.
-- [ ] 3.2 **P0; responsable sugerido: API/integración.** Enumerar todos los `Work` de Prisma sin filtro de actividad, procesarlos secuencialmente y responder por `workId` con estados `completed`, `paused` o `failed` y aplicabilidad P-TAB; probar varias obras, pausa, error aislado, requerimiento P-TAB ausente y continuidad del lote.
+- [x] 3.1 **P0; responsable sugerido: API/seguridad.** Añadir guarda de servicio y `POST /api/internal/daily-analysis` con secreto de entorno, autenticación antes del acceso a Prisma y validación request/response; probar credencial ausente, inválida, válida y cuerpo con identidad no permitida.
+  - Evidencia: `POST /api/internal/daily-analysis` delega primero en la guarda/validador; su callback, que crea el modelo y consulta Prisma, solo se ejecuta tras Bearer válido y cuerpo `{}` estricto. No se deriva actor desde el request.
+  - Verificación ejecutada: pruebas de `daily-analysis-handler.test.ts` y `daily-analysis-service.test.ts` (3/3), junto con esquemas de contrato; `pnpm --filter @reagenda/web typecheck`.
+- [x] 3.2 **P0; responsable sugerido: API/integración.** Enumerar todos los `Work` de Prisma sin filtro de actividad, procesarlos secuencialmente y responder por `workId` con estados `completed`, `paused` o `failed` y aplicabilidad P-TAB; probar varias obras, pausa, error aislado, requerimiento P-TAB ausente y continuidad del lote.
+  - Evidencia: `procesarAnalisisPreventivoDiario` consulta todos los `Work`, los ordena por `workId`, los procesa con `for...of` y captura errores por obra. La composición común omite P-TAB si falta `REQ-PTAB-PLANCHAS` y conserva S1 genérico.
+  - Verificación ejecutada: `ejecutor.test.ts` cubre varias obras, resultado de pausa, falla aislada, obra sin P-TAB y continuidad; `pnpm --filter @reagenda/agent test` (128/128), `pnpm --filter @reagenda/agent typecheck`, `pnpm --filter @reagenda/web test` (11/11) y `pnpm --filter @reagenda/web typecheck`.
 
 ## 4. Scheduler y Redis
 

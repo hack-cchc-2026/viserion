@@ -26,6 +26,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: Verificar roadmap
+        run: node scripts/sync-roadmap.mjs --check
       - run: pnpm install --frozen-lockfile
       - run: cp .env.example .env
       - run: pnpm typecheck

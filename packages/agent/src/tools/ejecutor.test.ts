@@ -16,7 +16,7 @@ import { modeloFalso } from "../modelo-falso.ts";
 import { buildAuditLog } from "../orquestador/audit-log.ts";
 import { construirConversacion } from "../orquestador/conversacion.ts";
 import { revisarObra } from "../orquestador/revisar.ts";
-import { actorServicioAnalisisDiario, revisarPreventivamente } from "../index.ts";
+import { actorServicioAnalisisDiario, procesarAnalisisPreventivoDiario, revisarPreventivamente } from "../index.ts";
 import { ejecutarAgenteConHerramientas, type CorredorHerramientas } from "./ejecutor.ts";
 
 const dbDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../db");
@@ -372,6 +372,42 @@ test("la composición preventiva omite solo P-TAB ausente y conserva la revisió
   assert.equal(result.ok, true);
   if (result.ok) assert.equal(result.ptabDispatch, "not_applicable");
   assert.equal(revisoSuministros, true);
+});
+
+test("el lote diario enumera todas las obras en orden, continúa tras fallos y devuelve un resultado por obra", async (t) => {
+  const db = await obraTemporal(t);
+  const base = await db.work.findUniqueOrThrow({ where: { workId: carla.workId } });
+  await db.work.create({ data: { ...base, workId: "OBRA-A" } });
+  await db.work.create({ data: { ...base, workId: "OBRA-B" } });
+  const visited: string[] = [];
+  const result = await procesarAnalisisPreventivoDiario({
+    db,
+    modelo: modeloFalso({ salida: salidaRosa }).modelo,
+    revisar: async (workId) => {
+      visited.push(workId);
+      if (workId === "OBRA-A") throw new Error("fallo aislado");
+      if (workId === "OBRA-B") {
+        return {
+          ok: true,
+          status: 200,
+          ptabDispatch: "paused",
+          revision: { ok: true, consultas: 0, compromisos: 0, propuestas: 0 },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        ptabDispatch: "not_applicable",
+        revision: { ok: true, consultas: 0, compromisos: 0, propuestas: 0 },
+      };
+    },
+  });
+  assert.deepEqual(visited, ["OBRA-A", "OBRA-B", carla.workId]);
+  assert.deepEqual(result.results, [
+    { workId: "OBRA-A", status: "failed", ptabDispatch: "failed" },
+    { workId: "OBRA-B", status: "paused", ptabDispatch: "paused" },
+    { workId: carla.workId, status: "completed", ptabDispatch: "not_applicable" },
+  ]);
 });
 
 test("3.1: fallo del modelo o tope de iteraciones devuelve 503 controlado sin mutar la obra", async (t) => {

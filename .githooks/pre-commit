@@ -1,0 +1,3 @@
+#!/bin/sh
+git cat-file -e :scripts/sync-roadmap.mjs 2>/dev/null || exit 0
+exec node scripts/sync-roadmap.mjs --staged

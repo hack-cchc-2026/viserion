@@ -8,7 +8,9 @@ test("la guarda de servicio distingue configuración ausente, credencial ausente
     status: 503,
     error: "El servicio de análisis diario no está configurado.",
   });
-  assert.equal(authorizeDailyAnalysisService(null, "token-local").status, 401);
-  assert.equal(authorizeDailyAnalysisService("Bearer equivocado", "token-local").status, 401);
+  const missing = authorizeDailyAnalysisService(null, "token-local");
+  assert.equal(missing.ok ? 200 : missing.status, 401);
+  const invalid = authorizeDailyAnalysisService("Bearer equivocado", "token-local");
+  assert.equal(invalid.ok ? 200 : invalid.status, 401);
   assert.deepEqual(authorizeDailyAnalysisService("Bearer token-local", "token-local"), { ok: true });
 });
