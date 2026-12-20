@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import {
   crearModelo,
   ejecutarAgenteConHerramientas,
+  limpiarTextoPlano,
   modeloConfigurado,
+  partidaEnFoco,
+  siguienteInstante,
 } from "@reagenda/agent";
 import { prisma } from "@reagenda/db";
 import { getCurrentWorksite } from "@reagenda/db/s0";
@@ -12,11 +15,11 @@ import {
   sendMessageRequestSchema,
   sendMessageResponseSchema,
 } from "@/lib/contracts/conversation.schemas";
+import { saveMessage } from "@/lib/chat/save-message";
 
-/**
- * Envío de mensaje al chat del agente (POST /api/conversation/messages).
- * Conecta el composer de `/chat` con el bucle agéntico acotado sobre el AI SDK de Vercel.
- */
+export const maxDuration = 30;
+
+/** Envío de mensaje interno o ejecución agéntica según el cargo autenticado. */
 export async function POST(request: NextRequest) {
   await connection();
   const resolved = await resolveChatActor(request);
@@ -45,6 +48,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const { actorId, role, workId } = resolved.actor;
+  const text = parsedInput.data.text;
+  if (role !== "admin" && role !== "site_manager") {
+    const saved = await saveMessage({ actor: resolved.actor, text });
+    if (!saved.ok) {
+      return Response.json(
+        { ok: false, error: saved.error },
+        { status: saved.status },
+      );
+    }
+    return Response.json(sendMessageResponseSchema.parse({ entry: saved.entry }));
+  }
+
   const modelo = crearModelo();
   if (!modelo) {
     return Response.json(
@@ -57,7 +73,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { actorId, role, workId } = resolved.actor;
   const obra = await getCurrentWorksite(workId, prisma);
   if (!obra) {
     return Response.json(
@@ -76,10 +91,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const text = parsedInput.data.text;
-  const userOccurredAt = new Date().toISOString();
+  const userOccurredAt = await siguienteInstante(prisma, obra);
   const userEventId = `EVT-MSG-${randomUUID().slice(0, 8).toUpperCase()}`;
-  const workItemId = obra.workItems[0]?.workItemId ?? "P-TAB";
+  const workItemId = await partidaEnFoco(prisma, obra);
 
   await prisma.auditEventRecord.create({
     data: {
@@ -115,9 +129,9 @@ export async function POST(request: NextRequest) {
     orderBy: { createdAt: "desc" },
     take: 2,
   });
-  const propuestaActiva = propuestas.find((p) => p.status === "propuesta");
+  const propuestaActiva = propuestas.find((proposal) => proposal.status === "propuesta");
   const frentesTexto = obra.fronts
-    .map((f) => `${f.frontId} (${f.name}, liberado=${f.released})`)
+    .map((front) => `${front.frontId} (${front.name}, liberado=${front.released})`)
     .join(", ");
 
   const promptUsuario = [
@@ -150,17 +164,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const toolsUsadas = resultado.traza.map(
-    (t) => `${t.tool} (${t.blocked ? `bloqueada: ${t.outcome}` : t.outcome})`,
-  );
-  const resumenAgente = [
-    resultado.respuestaTexto || "Procesé tu mensaje con las herramientas del agente.",
-    toolsUsadas.length > 0 ? `Herramientas ejecutadas: ${toolsUsadas.join(" → ")}.` : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const resumenAgente =
+    limpiarTextoPlano(resultado.respuestaTexto) ||
+    "Listo, revisé la obra con la información vigente.";
 
-  const agentOccurredAt = new Date(Date.parse(userOccurredAt) + 1000).toISOString();
+  const agentOccurredAt = await siguienteInstante(prisma, obra);
   const agentEventId = `EVT-AG-${randomUUID().slice(0, 8).toUpperCase()}`;
   const obraFinal = (await getCurrentWorksite(workId, prisma)) ?? obra;
 
@@ -193,15 +201,15 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  const payload = sendMessageResponseSchema.parse({
-    entry: {
-      entryId: `ENT-${userEventId}`,
-      occurredAt: userOccurredAt,
-      kind: "message",
-      authorId: actorId,
-      text,
-    },
-  });
-
-  return Response.json(payload);
+  return Response.json(
+    sendMessageResponseSchema.parse({
+      entry: {
+        entryId: `ENT-${userEventId}`,
+        occurredAt: userOccurredAt,
+        kind: "message",
+        authorId: actorId,
+        text,
+      },
+    }),
+  );
 }

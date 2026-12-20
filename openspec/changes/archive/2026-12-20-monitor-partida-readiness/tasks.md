@@ -1,0 +1,13 @@
+# Tasks
+
+## 1. Vigilancia P0
+
+- [x] 1.1 Seba (S1), con S0, entregar cálculo, aviso de P-TAB y tablero de las cuatro partidas. Completar las dos etapas siguientes antes de marcar la tarea.
+  - **Primeras cuatro horas [R].** Usar el ejemplo v1.1 de plan 1.2 desde H0:20 y luego la revisión sintética cargada en 1.3. Seba prueba por API el cálculo de P-TAB en plan 2.1 con Nico: 50 faltantes con 70/50, 40 con 80/40 y 25 si el segundo tramo llega al inicio de B2. El stock físico sigue en cero y S4 recibe los faltantes por asignación. En plan 2.2, Vichi comprueba el aviso de OC-1043 a terreno y que una segunda revisión no lo duplica. Con S5 disponible, comprobar que la pausa bloquea el envío.
+  - **Después de H4.** Completar avance, evidencia y estado de las cuatro partidas (HU-2). Verificar hora exacta (HU-7), reservas, demanda simultánea y datos inciertos. Adjuntar evidencia de ambas etapas.
+  - **Evidencia de integración local.** La [prueba S0 → S1 → S4](../../../../packages/db/src/s4/persist-conformity.test.mjs) ejecuta el cálculo de los bloques de P-TAB sobre una revisión v1 leída desde SQLite. Entrega a S4 los faltantes de 50 para TB3 y TB4 y de 25 solo para TB3 cuando la segunda entrega llega a las 13:00. Los tramos se preparan en la prueba.
+  - **Evidencia de tablero y avance.** `packages/db/src/s0/worksite-service.test.mjs` carga y evalúa las cuatro partidas sin convertir proyecciones en stock; `packages/db/src/s7/progress.test.mjs` registra 100 m previos y 30/40 m del día, repite el mismo parte y comprueba 65 %, −10 m, saldos 10/70, ausencia distinta de cero y plan/inventario intactos. `packages/app-web/src/lib/contracts/progress.schemas.test.ts` verifica request y response de la API S7.
+- [x] 1.2 Nico (S2), con S0 y chat, probar HU-3 con dos ejecuciones de la misma revisión de P-CER. Paula recibe un único aviso con su sesión; P-PIN no genera aviso por OC.
+- [x] 1.3 Oscar (S6), con S1, S3 y chat, probar HU-4 con aviso nuevo, incompleto y repetido. Diego responde con su sesión, Marta recibe solo el aviso válido y el stock queda intacto.
+- [x] 1.4 Verificar por pruebas unitarias revisión en pausa, responsable desconocido y variante inédita por bloque; guardar evidencia para la integración.
+  - **Evidencia automatizada.** `packages/db/src/s1/review-supplies.test.mjs` comprueba que la pausa no crea avisos; `packages/agent/src/consulta.test.ts` y `packages/agent/src/orquestador/orquestador.test.ts` comprueban que un responsable desconocido recibe una aclaración interna y no se contacta a un tercero; `packages/engine/src/cobertura.test.ts` añade una variación inédita de cantidades y horas y verifica la cobertura y faltante por bloque. Se omitió la revisión en navegador según el alcance solicitado.

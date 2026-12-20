@@ -22,4 +22,4 @@ Ninguna.
 
 ## Impact
 
-El insumo es un archivo con identidad y versión de la misma obra en S0. La salida es un borrador para el flujo de validación de [coordinación](../coordinate-material-shortage/design.md). [Vigilancia](../monitor-partida-readiness/design.md) sigue consumiendo la revisión estructurada confirmada. La prueba de RAG queda fuera del camino crítico y la elección de proveedor queda pendiente de medir el valor sobre el corpus sintético.
+El insumo es un archivo con identidad y versión de la misma obra en S0. La salida es un borrador para el flujo de validación de [coordinación](../coordinate-material-shortage/design.md). [Vigilancia](../archive/2026-12-20-monitor-partida-readiness/design.md) sigue consumiendo la revisión estructurada confirmada. La prueba de RAG queda fuera del camino crítico y la elección de proveedor queda pendiente de medir el valor sobre el corpus sintético.

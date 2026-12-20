@@ -25,6 +25,7 @@ import type { Compromiso } from "../compromiso.ts";
 import { compromisosDeLinea } from "../persistencia.ts";
 import { evaluarLinea } from "./evaluacion.ts";
 import { sumarMinutos } from "./reloj.ts";
+import { limpiarTextoPlano } from "../tools/ejecutor.ts";
 
 export const AUTOR_AGENTE = "agent";
 
@@ -110,11 +111,26 @@ export async function construirConversacion({
       OR: [
         { category: "consulta", action: { in: ACCIONES_VISIBLES } },
         { category: "control", action: { in: ["mensaje_usuario", "respuesta_agente"] } },
+        { category: "chat" },
       ],
     },
     orderBy: { occurredAt: "asc" },
   });
   for (const e of eventos) {
+    if (e.action === "respuesta_agente") {
+      // Omitimos registros legados de resumen redundante al final de «Revisar ahora».
+      if (e.eventId.startsWith("EVT-REV-TOOLS-")) continue;
+      const textoLimpio = limpiarTextoPlano(e.summary);
+      if (!textoLimpio) continue;
+      entradas.push({
+        entryId: `ENT-${e.eventId}`,
+        kind: "message",
+        occurredAt: e.occurredAt,
+        authorId: AUTOR_AGENTE,
+        text: textoLimpio,
+      });
+      continue;
+    }
     entradas.push({
       entryId: `ENT-${e.eventId}`,
       kind: "message",
@@ -172,7 +188,14 @@ export async function construirConversacion({
   }));
   const correcciones = new Map<string, DecisionRecord>();
   for (const d of decisiones) {
-    entradas.push({ entryId: `ENT-${d.eventId}`, kind: "message", occurredAt: d.occurredAt, authorId: d.actorId, text: d.reason });
+    // Si la decisión salió de un mensaje del chat (corrección por herramienta), ese mensaje ya muestra el
+    // motivo: no se repite. Se reconoce porque lo último que escribió alguien antes de la decisión fue
+    // un mensaje de la misma persona, sin respuesta del agente entre medio.
+    const previo = eventos.filter((e) => Date.parse(e.occurredAt) <= Date.parse(d.occurredAt)).at(-1);
+    const vinoDelChat = previo?.action === "mensaje_usuario" && previo.actorId === d.actorId;
+    if (!vinoDelChat) {
+      entradas.push({ entryId: `ENT-${d.eventId}`, kind: "message", occurredAt: d.occurredAt, authorId: d.actorId, text: d.reason });
+    }
     const fila = d.proposalId ? porId.get(d.proposalId) : undefined;
     if (d.action === "corregir") {
       correcciones.set(d.eventId, d);

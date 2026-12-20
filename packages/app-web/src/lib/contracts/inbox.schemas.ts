@@ -7,6 +7,7 @@ export const notificationKindSchema = z.enum([
   "daily_report_missing",
   "order_missing",
   "warehouse_notice_missing",
+  "warehouse_notice_received",
   "agent_paused",
 ]);
 

@@ -23,7 +23,7 @@ Para probar las skills del proyecto, sigue la [guía de evaluación](docs/evalua
 | Cambio P0 | Responsable por funcionalidad |
 |---|---|
 | [Coordinación del faltante](openspec/changes/coordinate-material-shortage/tasks.md) | Nico S0, Oscar S3, Mike S4, Seba S5 |
-| [Vigilancia de partidas](openspec/changes/monitor-partida-readiness/tasks.md) | Seba S1, Nico S2, Oscar S6 |
+| [Vigilancia de partidas](openspec/changes/archive/2026-12-20-monitor-partida-readiness/tasks.md) | Seba S1, Nico S2, Oscar S6 |
 | [Avance diario](openspec/changes/record-daily-progress/tasks.md) | Nico S7 |
 
 Los cambios describen lo que se va a construir. Solo el comportamiento verificado pasa a [especificaciones vigentes](openspec/specs/).
@@ -50,9 +50,9 @@ Workspace de pnpm 12 con Node 24. Sin Turborepo: los paquetes se consumen como c
 
 ### Demo con Docker Compose
 
-Ejecuta `docker compose up --build --wait` y abre [Leadway](http://localhost:4820). Para cambiar el puerto local define `LEADWAY_PORT`. El servicio web aplica el esquema Prisma y carga P-TAB con sus seis cuentas antes de iniciar Next. SQLite usa `/data/reagenda.db` en el volumen `leadway-data`. La carga automática se activa con `LEADWAY_SEED_DEMO=1` en Compose.
+Ejecuta `docker compose up --build --wait` y abre [Leadway](http://localhost:4820). Para cambiar el puerto local define `LEADWAY_PORT`. El servicio web aplica el esquema Prisma y carga las cuatro partidas del caso cero y las cuentas por actor antes de iniciar Next. SQLite usa `/data/reagenda.db` en el volumen `leadway-data`. La carga automática se activa con `LEADWAY_SEED_DEMO=1` en Compose.
 
-En la portada, elige "Iniciar sesión". Solo Ana y Carla pueden entrar. Sus credenciales sintéticas están en [las cuentas de S0](packages/db/src/s0/demo-accounts.ts). Úsalas solo para la demo local. Las contraseñas se almacenan en texto plano.
+En la portada, elige "Iniciar sesión". Ana, Carla, Paula, Marta, Luis y Diego pueden entrar al chat de su obra; Rosa sigue simulada por el equipo. Las credenciales sintéticas están en [las cuentas de S0](packages/db/src/s0/demo-accounts.ts). Úsalas solo para la demo local. Las contraseñas se almacenan en texto plano.
 
 `GET /api/health` confirma la conexión. `docker compose down` conserva el volumen. Al volver a iniciar, la carga respeta la obra existente y las credenciales modificadas. **`docker compose down -v` elimina la base del proyecto.**
 

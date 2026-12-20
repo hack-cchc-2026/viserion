@@ -17,6 +17,33 @@ const categoryLabels: Record<AuditEvent["category"], string> = {
 };
 
 const pauseActions = new Set(["pausar_agente", "reanudar_agente"]);
+const TOOL_PREFIX = "tool:";
+const TOOL_LABELS: Record<string, string> = {
+  contactar_proveedores: "Contactar proveedores",
+  interpretar_respuesta_proveedor: "Interpretar respuesta",
+  evaluar_cuadrillas: "Evaluar cuadrillas",
+  redistribuir_carga: "Redistribuir carga",
+  confirmar_propuesta: "Confirmar propuesta",
+  notificar_usuarios: "Notificar usuarios",
+};
+
+function toolOf(event: AuditEvent): HistoryEntry["tool"] {
+  if (!event.action.startsWith(TOOL_PREFIX)) return undefined;
+  const code = event.action.slice(TOOL_PREFIX.length);
+  const label = TOOL_LABELS[code] ?? code.replaceAll("_", " ");
+  const blocked =
+    event.eventId.includes("-bloqueada") ||
+    event.eventId.includes("-linea_invalida") ||
+    /bloquead|en pausa|requiere aprobaci|sin permiso/i.test(`${event.summary} ${event.reason ?? ""}`);
+  return { code, label, blocked };
+}
+
+function detailOf(reason: string | null): string | undefined {
+  if (!reason) return undefined;
+  const trimmed = reason.trim();
+  if (!trimmed || trimmed.startsWith("{")) return undefined;
+  return `Motivo: ${trimmed}`;
+}
 
 export function actorName(log: AuditLogView, event: AuditEvent) {
   if (event.role === "agent") return AGENT_NAME;
@@ -34,9 +61,10 @@ export function toHistoryEntries(log: AuditLogView): HistoryEntry[] {
     time: timeOf(event.occurredAt),
     kind: categoryLabels[event.category],
     summary: event.summary,
-    detail: event.reason ? `Motivo: ${event.reason}` : undefined,
+    detail: detailOf(event.reason),
     planVersion: event.resultingPlanVersion,
     superseded: event.category === "propuesta" && corrected.has(event.proposalId),
+    tool: toolOf(event),
   }));
 }
 

@@ -49,9 +49,15 @@ async function crearSiNoExiste(crear: () => Promise<unknown>): Promise<boolean> 
 
 function eventoAgente(
   obra: WorksiteSnapshot,
-  { evidence, ...e }: Pick<AuditEvent, "eventId" | "workItemId" | "proposalId" | "revision" | "category" | "action" | "summary" | "occurredAt" | "evidence">,
+  {
+    evidence,
+    reason = null,
+    ...e
+  }: Pick<AuditEvent, "eventId" | "workItemId" | "proposalId" | "revision" | "category" | "action" | "summary" | "occurredAt" | "evidence"> & {
+    reason?: string | null;
+  },
 ) {
-  return { ...e, workId: obra.workId, actorId: "agente", role: "agent", reason: null, evidenceJson: JSON.stringify(evidence), resultingPlanVersion: obra.planVersion };
+  return { ...e, workId: obra.workId, actorId: "agente", role: "agent", reason, evidenceJson: JSON.stringify(evidence), resultingPlanVersion: obra.planVersion };
 }
 
 async function procesarRespuesta(
@@ -197,12 +203,11 @@ function construirPromptRevision(
 
   return [
     `Ejecuta la revisión preventiva de la obra ${obra.workId} (revisión ${obra.revision}, plan v${obra.planVersion}, reloj ${obra.simulatedNow}).`,
-    "Ejecuta las herramientas de una en una y en este orden exacto para cada línea pendiente:",
-    "1) Emite el aviso preventivo con notificar_usuarios (kind='despacho_sin_confirmar') si corresponde.",
-    "2) Consulta al proveedor con contactar_proveedores.",
-    "3) Si hay un mensaje del proveedor en <mensaje>, pásalo literalmente a interpretar_respuesta_proveedor ANTES de evaluar cobertura.",
-    "4) Calcula la cobertura por bloque con evaluar_cuadrillas.",
-    "5) Si existe déficit, propone un frente elegible con redistribuir_carga.",
+    "Agrupa las herramientas en etapas seguras para minimizar llamadas:",
+    "Etapa 1 (pueden ir juntas en el mismo turno): notificar_usuarios (kind='despacho_sin_confirmar') y contactar_proveedores.",
+    "Etapa 2 (en un turno separado tras la etapa 1): si hay un mensaje del proveedor en <mensaje>, pásalo literalmente a interpretar_respuesta_proveedor.",
+    "Etapa 3 (tras recibir el resultado de interpretar_respuesta_proveedor): invoca evaluar_cuadrillas y, si hay déficit, redistribuir_carga (pueden ir juntas en el mismo turno cuando el compromiso confirmado deja faltante).",
+    "Nunca invoques interpretar_respuesta_proveedor en paralelo con evaluar_cuadrillas ni redistribuir_carga.",
     "Nunca invoques confirmar_propuesta durante una revisión autónoma.",
     "",
     "Líneas pendientes:",
@@ -285,6 +290,7 @@ export async function revisarObra({
       modelo,
       actor,
       mode: "review",
+      detenerAlProponer: true,
       promptUsuario: construirPromptRevision(inicial, pendientes),
       runner,
     });
@@ -295,15 +301,14 @@ export async function revisarObra({
       propuestasExtra += await evaluarYProponer(db, inicial.workId, p.lineId);
     }
 
-    if (res.traza.length > 0) {
+    // En «Revisar ahora» el chat ya muestra aviso, consulta, respuesta, cuenta y propuesta.
+    // La traza detallada de herramientas queda en la auditoría de administración (/admin);
+    // solo se publica un aviso en el chat si alguna compuerta bloqueó una acción.
+    const bloqueadas = res.traza.filter((t) => t.blocked);
+    if (bloqueadas.length > 0) {
       const obraFinal = (await getCurrentWorksite(inicial.workId, db)) ?? inicial;
-      const resumenTools = res.traza.map((t) => `${t.tool} (${t.outcome})`).join(" → ");
-      const occurredAt = sumarMinutos(res.traza[res.traza.length - 1].occurredAt, 1);
-      const summary = [
-        res.respuestaTexto || "Revisión preventiva ejecutada mediante el agente con herramientas.",
-        `Herramientas ejecutadas: ${resumenTools}.`,
-      ].join(" ");
-      const eventId = `EVT-REV-TOOLS-${obraFinal.workId}-R${obraFinal.revision}`;
+      const occurredAt = sumarMinutos(bloqueadas[bloqueadas.length - 1].occurredAt, 1);
+      const eventId = `EVT-REV-BLOCK-${obraFinal.workId}-R${obraFinal.revision}`;
       await crearSiNoExiste(() =>
         db.auditEventRecord.create({
           data: eventoAgente(obraFinal, {
@@ -313,7 +318,9 @@ export async function revisarObra({
             revision: obraFinal.revision,
             category: "control",
             action: "respuesta_agente",
-            summary,
+            summary:
+              "Bloqueé una acción que requiere confirmación humana. El plan vigente no cambió y quedó registrado en auditoría.",
+            reason: null,
             occurredAt,
             evidence: {
               workId: obraFinal.workId,

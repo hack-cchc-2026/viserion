@@ -1,11 +1,21 @@
 import { construirConversacion, crearModelo, revisarObra } from "@reagenda/agent";
 import { prisma } from "@reagenda/db";
+import { reviewPtabDispatch, reviewSupplyRestrictions } from "@reagenda/db/s1";
 import { connection, type NextRequest } from "next/server";
 import { resolveChatActor } from "@/lib/auth/api-guards";
 import { reviewResponseSchema } from "@/lib/contracts/conversation.schemas";
 
-const countEntries = async (workId: string, viewerActorId: string) =>
-  (await construirConversacion({ db: prisma, workId, viewerActorId }))?.entries.length ?? 0;
+const countEntries = async (workId: string, viewerActorId: string) => {
+  const conversation = await construirConversacion({ db: prisma, workId, viewerActorId });
+  if (!conversation) return 0;
+  const [ownNotices, allNotices] = await Promise.all([
+    prisma.internalNotice.count({ where: { workId, recipientId: viewerActorId } }),
+    prisma.internalNotice.count({ where: { workId } }),
+  ]);
+  return conversation.entries.length - ownNotices + allNotices;
+};
+
+export const maxDuration = 30;
 
 /** «Revisar ahora»: S3 consulta e interpreta, S1 calcula y S4 propone (coordinate-material-shortage 2.1). */
 export async function POST(request: NextRequest) {
@@ -13,12 +23,20 @@ export async function POST(request: NextRequest) {
   const resolved = await resolveChatActor(request);
   if (!resolved.ok) return Response.json({ ok: false, error: resolved.error }, { status: resolved.status });
 
+  if (resolved.actor.role !== "admin" && resolved.actor.role !== "site_manager") {
+    return Response.json({ ok: false, error: "Solo administración o terreno puede iniciar una revisión." }, { status: 403 });
+  }
+
+  const { actorId, workId, role } = resolved.actor;
+  const before = await countEntries(workId, actorId);
+  const dispatchReview = await reviewPtabDispatch(workId);
+  if (!dispatchReview.ok) return Response.json({ ok: false, error: "No se pudo revisar el despacho de P-TAB." }, { status: dispatchReview.status });
+  const supplyReview = await reviewSupplyRestrictions(workId);
+  if (!supplyReview.ok) return Response.json({ ok: false, error: "No se pudieron revisar las restricciones de compra y recepción." }, { status: supplyReview.status });
   const modelo = crearModelo();
   if (!modelo) {
     return Response.json({ ok: false, error: "El intérprete no está configurado en el servidor." }, { status: 503 });
   }
-  const { actorId, workId, role } = resolved.actor;
-  const before = await countEntries(workId, actorId);
   const result = await revisarObra({
     db: prisma,
     modelo,

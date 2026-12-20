@@ -39,7 +39,7 @@ import {
 
 ## Ampliación provisional de la carga CSV
 
-Los CSV de `csv/` cargan además tres partidas sintéticas para probar la integración del tablero. Los seis JSON de arriba conservan el recorrido original de P-TAB. Estos valores adicionales son provisionales; no corresponden a datos de una obra real ni acreditan el parte diario de S7.
+Los CSV de `csv/` cargan además tres partidas sintéticas para probar la integración del tablero. P-MOL incluye una asignación histórica de 100 m el viernes 11 de diciembre de 2026 para ensayar el acumulado del parte diario junto a los 40 m previstos el lunes 14. Los seis JSON de arriba conservan el recorrido original de P-TAB. Estos valores adicionales son provisionales; no corresponden a datos de una obra real.
 
 | Partida | Valores cargados | Pendiente |
 |---|---|---|
@@ -47,4 +47,6 @@ Los CSV de `csv/` cargan además tres partidas sintéticas para probar la integr
 | P-PIN | 80 m² de muros en piso 3, 80 litros de pintura, un bloque el 16/12 a las 08:00, stock 0 y suministro de Diego sin OC propia | Aviso de recepción a bodega y aceptación de S0 |
 | P-MOL | 200 m totales, 40 m programados el 14/12 a las 08:00; guía de 200 m, 100 m retirados y 100 m libres | Persistir los 100 m ejecutados mediante S7; no se infieren del inventario |
 
-La carga de S0 ahora tiene siete actores de obra (Diego se suma al directorio), cuatro partidas y siete asignaciones programadas. Las cuentas de acceso siguen siendo las seis de la demo. `01-obra-cargada.json` sigue limitado a P-TAB como ejemplo del contrato inicial.
+La carga de S0 tiene siete actores de obra (Diego se suma al directorio), cuatro partidas y siete asignaciones programadas. El acceso de demo crea siete cuentas: seis actores habilitados para web, incluidos dos subcontratistas, y Rosa sin acceso web. `01-obra-cargada.json` sigue limitado a P-TAB como ejemplo del contrato inicial.
+
+El seed de S0 lee todos los archivos de `csv/`. En una base nueva carga las cuatro partidas. Si encuentra una carga inicial P-TAB sin actividad operativa posterior, completa las partidas del CSV conservando las cuentas y sesiones; si ya hay avisos, compromisos, propuestas, decisiones o acciones posteriores, no reinicia la obra y requiere `--force` explícito.

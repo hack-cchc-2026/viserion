@@ -31,6 +31,7 @@ export {
 export { compromisoVigente, decidirLlegada, esMismoMensaje, type Llegada } from "./vigencia.ts";
 export { ErrorEntregas, entregasDelCompromiso, type Entrega } from "./entregas.ts";
 export { crearModelo, type ModeloLenguaje } from "./extraer.ts";
+export { parsePaintNotice } from "./parse-paint-notice.ts";
 export { construirConversacion, AUTOR_AGENTE, type Conversacion, type EntradaConversacion } from "./orquestador/conversacion.ts";
 export { sumarMinutos } from "./orquestador/reloj.ts";
 export { revisarObra, type ActorRevision, type ResultadoRevision } from "./orquestador/revisar.ts";
@@ -42,6 +43,7 @@ export { CASE_ZERO_WORK_ITEM_ID } from "./orquestador/case-zero.ts";
 export { evaluateWorksite } from "./orquestador/supply.ts";
 export { plural } from "./orquestador/text.ts";
 export {
+  ETIQUETAS_HERRAMIENTAS,
   NOMBRES_HERRAMIENTAS,
   crearContextoAgente,
   registrarTrazaTool,
@@ -53,6 +55,7 @@ export {
   type NombreHerramienta,
   type RegistroInvocacionTool,
 } from "./tools/contexto.ts";
+export { partidaEnFoco, partidaPendiente, siguienteInstante } from "./tools/foco.ts";
 export { ESQUEMAS_HERRAMIENTAS } from "./tools/schemas.ts";
 export { crearHerramientasAgente } from "./tools/catalogo.ts";
 export {

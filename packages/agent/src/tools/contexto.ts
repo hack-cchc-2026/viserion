@@ -15,6 +15,15 @@ export const NOMBRES_HERRAMIENTAS = [
 
 export type NombreHerramienta = (typeof NOMBRES_HERRAMIENTAS)[number];
 
+export const ETIQUETAS_HERRAMIENTAS: Record<NombreHerramienta, string> = {
+  contactar_proveedores: "Contactar proveedores",
+  interpretar_respuesta_proveedor: "Interpretar respuesta",
+  evaluar_cuadrillas: "Evaluar cuadrillas",
+  redistribuir_carga: "Redistribuir carga",
+  confirmar_propuesta: "Confirmar propuesta",
+  notificar_usuarios: "Notificar usuarios",
+};
+
 /** Categorías admitidas por `auditLogResponseSchema` en `v1.1.schemas.ts`. */
 export type CategoriaAuditoria =
   | "carga"

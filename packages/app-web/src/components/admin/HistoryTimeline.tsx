@@ -1,7 +1,14 @@
+import { ShieldAlert, Wrench } from "lucide-react";
 import { Fragment } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+
+export type HistoryEntryTool = {
+  code: string;
+  label: string;
+  blocked?: boolean;
+};
 
 export type HistoryEntry = {
   id: string;
@@ -12,6 +19,7 @@ export type HistoryEntry = {
   detail?: string;
   planVersion: number;
   superseded?: boolean;
+  tool?: HistoryEntryTool;
 };
 
 export function HistoryTimeline({ entries }: { entries: HistoryEntry[] }) {
@@ -29,6 +37,17 @@ export function HistoryTimeline({ entries }: { entries: HistoryEntry[] }) {
                 Plan v{entry.planVersion}
               </Badge>
             </p>
+            {entry.tool && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={entry.tool.blocked ? "destructive" : "secondary"}>
+                  {entry.tool.blocked ? <ShieldAlert aria-hidden /> : <Wrench aria-hidden />}
+                  <span>
+                    {entry.tool.blocked ? "Herramienta bloqueada" : "Herramienta"} · {entry.tool.label}
+                  </span>
+                </Badge>
+                <span className="lw-tabular text-xs text-muted-foreground">{entry.tool.code}</span>
+              </div>
+            )}
             <p className={cn(entry.superseded && "line-through")}>{entry.summary}</p>
             {entry.detail && <p className="text-xs text-muted-foreground">{entry.detail}</p>}
           </li>

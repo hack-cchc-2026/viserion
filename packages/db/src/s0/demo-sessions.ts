@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
+import type { CanonicalRole } from "../contracts/v1.1";
 import { prisma } from "../index";
 
 const SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
+const WEB_ROLES = ["admin", "site_manager", "warehouse", "procurement", "subcontractor"] as const satisfies readonly CanonicalRole[];
+type WebRole = (typeof WEB_ROLES)[number];
 
-function canSignIn(role: string, loginEnabled: boolean): role is "admin" | "site_manager" {
-  return loginEnabled && (role === "admin" || role === "site_manager");
+function canSignIn(role: string, loginEnabled: boolean): role is WebRole {
+  return loginEnabled && WEB_ROLES.includes(role as WebRole);
 }
 
 export async function createDemoSession(

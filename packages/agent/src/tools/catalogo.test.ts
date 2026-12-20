@@ -13,6 +13,8 @@ import obraCargada from "../../../db/src/contracts/mocks/caso-cero-ptab/01-obra-
 import { modeloFalso } from "../modelo-falso.ts";
 import { crearHerramientasAgente } from "./catalogo.ts";
 import { crearContextoAgente, type ContextoEjecucionAgente } from "./contexto.ts";
+import { partidaEnFoco, partidaPendiente, siguienteInstante } from "./foco.ts";
+import { construirConversacion } from "../orquestador/conversacion.ts";
 
 const dbDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../db");
 const admin = { actorId: "ACT-ADMIN", role: "admin" as const };
@@ -321,4 +323,58 @@ test("RN18: en pausa se bloquean todas las herramientas con efecto y se registra
   assert.equal(await db.deliveryCommitmentRecord.count(), 0);
   assert.equal(await db.internalNotice.count(), 0);
   assert.ok(ctx.traza.every((item) => item.blocked));
+});
+
+test("chat: partida en foco P-TAB (no workItems[0]), reloj de la obra y cargo revisado antes que la evaluación", async (t) => {
+  const db = await obraTemporal(t);
+  const obra = (await getCurrentWorksite(WORK_ID, db))!;
+  // En la app real la primera partida es P-CER; el JSON del contrato solo trae P-TAB, así que se antepone.
+  const invertida = { ...obra, workItems: [{ ...obra.workItems[0], workItemId: "P-CER" }, ...obra.workItems] };
+  assert.notEqual(invertida.workItems[0]?.workItemId, "P-TAB");
+  assert.equal(partidaPendiente(invertida), "P-TAB");
+  assert.equal(await partidaEnFoco(db, invertida), "P-TAB");
+  assert.equal(await partidaEnFoco(db, obra), "P-TAB");
+
+  // Ana pide corregir sin evaluación previa: el motivo registrado es el cargo, no la falta de evaluación.
+  const corrAdmin = await ejecutar<{ status: string }>(
+    crearHerramientasAgente(contexto(db, { actor: admin, mode: "terrain_correction" })).tools.redistribuir_carga,
+    { workItemId: "P-TAB", blockedFrontId: "F-P6", correctionReason: "Prueba rol" },
+  );
+  assert.equal(corrAdmin.status, "bloqueada_rol");
+
+  const { tools } = crearHerramientasAgente(contexto(db));
+  await ejecutar(tools.interpretar_respuesta_proveedor, {
+    lineId: "OC-1043-L1",
+    rawMessage: "Puedo enviar 70 planchas el miércoles 16 y las 50 restantes el lunes 21.",
+    messageId: "MSG-ROSA-2",
+  });
+  await ejecutar(tools.redistribuir_carga, { workItemId: "P-TAB" });
+  assert.equal(await partidaEnFoco(db, (await getCurrentWorksite(WORK_ID, db))!), "P-TAB");
+
+  // El siguiente instante del chat sigue al último evento, con el desfase de la obra.
+  const antes = await siguienteInstante(db, obra);
+  assert.match(antes, /-03:00$/);
+  // Mensaje de Carla en el chat, como lo guarda la ruta POST /api/conversation/messages.
+  const textoCarla = "Eléctricos en el piso 4.";
+  await db.auditEventRecord.create({
+    data: {
+      eventId: "EVT-MSG-PRUEBA", workId: WORK_ID, workItemId: "P-TAB", proposalId: null, revision: obra.revision,
+      category: "control", actorId: carla.actorId, role: carla.role, action: "mensaje_usuario", summary: textoCarla,
+      reason: null, occurredAt: antes, evidenceJson: "{}", resultingPlanVersion: obra.planVersion,
+    },
+  });
+  assert.ok(Date.parse(antes) > Date.parse(obra.simulatedNow));
+  const corr = await ejecutar<{ status: string }>(
+    crearHerramientasAgente(contexto(db, { actor: carla, mode: "terrain_correction" })).tools.redistribuir_carga,
+    { workItemId: "P-TAB", blockedFrontId: "F-P4", correctionReason: "Eléctricos en el piso 4." },
+  );
+  assert.equal(corr.status, "recalculada_tras_correccion");
+  const correccion = await db.decisionEventRecord.findFirst({ where: { workId: WORK_ID, action: "corregir" } });
+  assert.ok(correccion && Date.parse(correccion.occurredAt) >= Date.parse(antes), "la corrección queda después del mensaje");
+  assert.ok(Date.parse(await siguienteInstante(db, obra)) > Date.parse(correccion.occurredAt));
+
+  // El motivo no se repite: el chat muestra el mensaje de Carla una sola vez y luego la propuesta del piso 6.
+  const chat = (await construirConversacion({ db, workId: WORK_ID, viewerActorId: carla.actorId }))!;
+  const deCarla = chat.entries.filter((e) => e.kind === "message" && e.authorId === carla.actorId);
+  assert.deepEqual(deCarla.map((e) => e.kind === "message" && e.text), [textoCarla]);
 });

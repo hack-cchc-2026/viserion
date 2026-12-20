@@ -1,4 +1,5 @@
 workId,activityId,frontId,workItemId,requirementId,specialty,assignmentId,aliasId,crewId,date,startTime,endTime,plannedQuantity,predecessors,released,skilled,available,restrictions,isCandidate
+OBRA-CASO-CERO,ACT-PMOL-P2-ANT,F-P2,P-MOL,REQ-PMOL-MOLDURA,terminaciones,MOL0,,TE,2026-12-11,08:00,17:00,100,,true,true,true,,false
 OBRA-CASO-CERO,ACT-PTAB-P5N-PLA,F-P5-N,P-TAB,REQ-PTAB-PLANCHAS,tabiques,TB1,A1,TB,2026-12-17,08:00,12:00,35,,true,true,true,,false
 OBRA-CASO-CERO,ACT-PTAB-P5N-PLA,F-P5-N,P-TAB,REQ-PTAB-PLANCHAS,tabiques,TB2,A2,TB,2026-12-17,13:00,17:00,30,,true,true,true,,false
 OBRA-CASO-CERO,ACT-PTAB-P5S-PLA,F-P5-S,P-TAB,REQ-PTAB-PLANCHAS,tabiques,TB3,B1,TB,2026-12-18,08:00,12:00,30,,true,true,true,,false
