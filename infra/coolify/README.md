@@ -60,7 +60,7 @@ Al arrancar, el contenedor aplica el esquema SQLite y carga P-TAB con sus seis c
 
 ## Scheduler diario y Redis (verificado en local)
 
-El disparador diario es una propuesta OpenSpec con implementación verificada en Compose usando datos sintéticos y un modelo simulado. La operación en producción requiere revisión humana y autorización de despliegue.
+El [disparador diario](../../openspec/specs/daily-preventive-analysis/spec.md) se verificó en Compose usando datos sintéticos y un modelo simulado. La operación en producción requiere revisión humana y autorización de despliegue.
 
 Cuando se autorice, operar `@reagenda/scheduler` como un servicio separado con el target `scheduler` del `Dockerfile`, junto con una instancia Redis privada y persistente. BullMQ requiere Redis 5 o posterior y recomienda 6.2 o posterior (localmente se usa `redis:7.4-alpine`), AOF habilitado y un volumen duradero; no publicar su puerto a Internet. El servicio web y el scheduler deben comunicarse por la red privada de Coolify.
 

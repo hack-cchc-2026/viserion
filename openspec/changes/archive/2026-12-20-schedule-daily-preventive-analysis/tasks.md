@@ -51,4 +51,4 @@
 
 ## Workflow follow-up
 
-- No sincronizar a `openspec/specs/` ni archivar este cambio hasta verificar la implementación, obtener revisión humana y autorización expresa.
+- Especificación [sincronizada](../../../specs/daily-preventive-analysis/spec.md) por solicitud expresa, con la evidencia de esta lista. Cambio archivado con la evidencia del ensayo local.
