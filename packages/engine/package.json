@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/alternatives.ts",
     "./proposal-review": "./src/proposal-review.ts",
-    "./conformity": "./src/conformity.ts"
+    "./conformity": "./src/conformity.ts",
+    "./cobertura": "./src/cobertura.ts",
+    "./evaluar-obra": "./src/evaluar-obra.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts",

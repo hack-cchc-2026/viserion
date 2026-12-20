@@ -1,3 +1,6 @@
 workId,requirementId,workItemId,materialId,materialName,unit,consumptionPerUnit,suppliedBy
 OBRA-CASO-CERO,REQ-PTAB-PLANCHAS,P-TAB,MAT-PLANCHA-YC,Planchas de yeso-cartón,plancha,1,constructora
 OBRA-CASO-CERO,REQ-PTAB-PERFILES,P-TAB,MAT-PERFIL-MET,Perfiles metálicos (montantes y canales),perfil,1,constructora
+OBRA-CASO-CERO,REQ-PCER-CERAMICA,P-CER,MAT-CERAMICA,Cerámica baño,m2,1,constructora
+OBRA-CASO-CERO,REQ-PPIN-PINTURA,P-PIN,MAT-PINTURA,Pintura muros,litro,1,subcontratista
+OBRA-CASO-CERO,REQ-PMOL-MOLDURA,P-MOL,MAT-MOLDURA,Moldura,m,1,constructora

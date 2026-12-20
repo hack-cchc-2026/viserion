@@ -1,2 +1,5 @@
 workId,stageId,workItemId,name,totalQuantity,unit
 OBRA-CASO-CERO,ET-TERM,P-TAB,Tabiques pisos 5 y 6,120,plancha
+OBRA-CASO-CERO,ET-TERM,P-CER,Cerámica baños,60,m2
+OBRA-CASO-CERO,ET-TERM,P-PIN,Pintura muros,80,m2
+OBRA-CASO-CERO,ET-TERM,P-MOL,Molduras piso 2,200,m

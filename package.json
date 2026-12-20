@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "pnpm db:generate && pnpm --filter @reagenda/web dev",
+    "dev+seed": "pnpm db:push && pnpm db:seed && pnpm dev",
     "build": "pnpm db:generate && pnpm -r build",
     "start": "pnpm --filter @reagenda/web start",
     "lint": "pnpm -r lint",

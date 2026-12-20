@@ -447,6 +447,18 @@ export const readinessEvaluationSchema = z.object({
       shortageQuantity: z.number().nonnegative(),
     }),
   ),
+  concurrentDemands: z.array(z.object({
+    requirementId: z.string().min(1),
+    materialId: z.string().min(1),
+    unit: z.string().min(1),
+    date: isoDateSchema,
+    startTime: localTimeSchema,
+    assignmentIds: z.array(z.string().min(1)).min(2),
+    requiredQuantity: z.number().positive(),
+    availableQuantity: z.number().nonnegative(),
+    shortageQuantity: z.number().positive(),
+    allocationStatus: z.literal("pendiente_terreno"),
+  })).optional(),
   restrictions: z.array(
     z.object({
       restrictionId: z.string().min(1),

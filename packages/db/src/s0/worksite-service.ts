@@ -403,6 +403,7 @@ async function writeWorksiteOperationalData(
 
   // Limpia SOLO datos operativos de la obra; NUNCA toca DemoAccount ni DemoSession.
   await tx.auditEventRecord.deleteMany({ where: { workId } });
+  await tx.internalNotice.deleteMany({ where: { workId } });
   await tx.decisionEventRecord.deleteMany({ where: { workId } });
   await tx.alternativeProposalRecord.deleteMany({ where: { workId } });
   await tx.deliveryCommitmentRecord.deleteMany({ where: { workId } });

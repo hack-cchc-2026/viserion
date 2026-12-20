@@ -104,6 +104,27 @@ test("bloqueo RN7: distingue stock desconocido (null) de cero observado (0)", ()
   assert.equal(parsed.inventory[1]?.onHand, 380);
 });
 
+test("demanda simultánea: valida déficit conjunto y exige reparto pendiente de terreno", () => {
+  const evaluacion = loadMock("02-faltante-por-bloque.json");
+  evaluacion.shortages = [];
+  evaluacion.totalShortageQuantity = 20;
+  evaluacion.concurrentDemands = [{
+    requirementId: "REQ-PTAB-PLANCHAS",
+    materialId: "MAT-PLANCHA-YC",
+    unit: "plancha",
+    date: "2026-12-18",
+    startTime: "08:00",
+    assignmentIds: ["TB3", "TB4"],
+    requiredQuantity: 50,
+    availableQuantity: 30,
+    shortageQuantity: 20,
+    allocationStatus: "pendiente_terreno",
+  }];
+  assert.equal(readinessEvaluationSchema.parse(evaluacion).concurrentDemands[0].shortageQuantity, 20);
+  evaluacion.concurrentDemands[0].allocationStatus = "asignado_automaticamente";
+  assert.equal(readinessEvaluationSchema.safeParse(evaluacion).success, false);
+});
+
 test("bloqueo reinicio sin permiso: solo el rol admin puede reiniciar la obra", () => {
   const denied = resetWorksiteRequestSchema.safeParse({
     workId: "OBRA-CASO-CERO",

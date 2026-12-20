@@ -1,0 +1,108 @@
+import { CONTRACT_VERSION, type ReadinessEvaluation, type WorkItemRestriction } from "../../db/src/contracts/v1.1";
+import { calcularCobertura } from "./cobertura";
+import type { EntradaEvaluacionObra } from "./entrada-evaluacion-obra";
+
+const fechaMasDias = (fecha: string, dias: number): string => {
+  const dia = new Date(`${fecha}T00:00:00Z`);
+  dia.setUTCDate(dia.getUTCDate() + dias);
+  return dia.toISOString().slice(0, 10);
+};
+
+/** Evaluación pura sobre la revisión confirmada por S0. S7 completará el avance. */
+export const evaluarObra = ({ obra, entregasPorRequerimiento }: EntradaEvaluacionObra): ReadinessEvaluation[] => {
+  const hoy = obra.simulatedNow.slice(0, 10);
+  const hasta = fechaMasDias(hoy, obra.control.anticipationDays);
+  const plan = obra.plan.filter((asignacion) => asignacion.date >= hoy && asignacion.date <= hasta);
+
+  return obra.workItems.flatMap((partida): ReadinessEvaluation[] => {
+    const asignaciones = plan.filter((asignacion) => asignacion.workItemId === partida.workItemId);
+    if (!asignaciones.length) return [];
+    const requerimientos = obra.requirements.filter((requerimiento) =>
+      requerimiento.workItemId === partida.workItemId &&
+      asignaciones.some((asignacion) => asignacion.requirementId === requerimiento.requirementId),
+    );
+    const saldos = requerimientos.map((requerimiento) => {
+      const inventario = obra.inventory.find((item) =>
+        item.workId === obra.workId && item.materialId === requerimiento.materialId && item.unit === requerimiento.unit);
+      const libre = inventario?.onHand == null ? null :
+        inventario.onHand - inventario.reserved.reduce((total, reserva) => total + reserva.quantity, 0);
+      return { requerimiento, inventario, libre };
+    });
+    const evidenciaIncierta = obra.evidence.verificationStatus !== "verificado" ||
+      saldos.some((saldo) => saldo.libre === null || saldo.libre < 0 ||
+        !Number.isFinite(saldo.libre));
+    const evaluaciones = evidenciaIncierta ? [] : saldos.flatMap(({ requerimiento, libre }) =>
+      libre === null ? [] : [calcularCobertura({
+        requerimiento,
+        asignaciones: asignaciones.filter((asignacion) => asignacion.requirementId === requerimiento.requirementId),
+        stockLibre: libre,
+        entregas: entregasPorRequerimiento[requerimiento.requirementId] ?? [],
+      })]);
+    const bloques = evaluaciones.flatMap((evaluacion) => evaluacion.bloques);
+    const concurrentDemands = evaluaciones.flatMap((evaluacion) => evaluacion.demandasSimultaneas);
+    const faltante = evaluaciones.reduce((total, evaluacion) => total + evaluacion.faltanteTotal, 0);
+    const restrictionsBase = saldos.flatMap<WorkItemRestriction>(({ requerimiento }) => {
+      const propias = obra.purchaseOrderLines.filter((linea) =>
+        linea.workId === obra.workId && linea.orderStatus !== "sin_oc" &&
+        linea.orderId !== null && linea.lineId !== null &&
+        linea.allocations.some((asignacion) =>
+          asignacion.requirementId === requerimiento.requirementId));
+      if (requerimiento.suppliedBy === "constructora" && propias.length === 0) {
+        return [{
+          restrictionId: `SIN-OC-${obra.workId}-${partida.workItemId}-${requerimiento.materialId}-R${obra.revision}`,
+          type: "sin_oc", ownerRole: "procurement",
+          ownerId: obra.actors.find((actor) => actor.role === "procurement")?.actorId ?? null,
+          status: "abierta", reason: `La partida ${partida.workItemId} no tiene OC para ${requerimiento.materialName}.`,
+        }];
+      }
+      if (requerimiento.suppliedBy === "constructora" && propias.some((linea) =>
+        linea.orderStatus === "aprobada" && linea.received < linea.ordered &&
+        !(entregasPorRequerimiento[requerimiento.requirementId]?.length))) {
+        return [{
+          restrictionId: `SIN-DESPACHO-${obra.workId}-${partida.workItemId}-${requerimiento.materialId}-R${obra.revision}`,
+          type: "sin_despacho_confirmado", ownerRole: "site_manager",
+          ownerId: obra.actors.find((actor) => actor.role === "site_manager")?.actorId ?? null,
+          status: "abierta", reason: `El despacho de ${requerimiento.materialName} no está confirmado.`,
+        }];
+      }
+      const primerBloque = [...asignaciones].sort((a, b) =>
+        `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`))[0];
+      if (requerimiento.suppliedBy === "subcontratista" &&
+        fechaMasDias(hoy, obra.control.receiptNoticeDays) >= primerBloque.date) {
+        const cuadrilla = obra.crews.find((item) => item.crewId === primerBloque.crewId);
+        return [{
+          restrictionId: `SIN-AVISO-${obra.workId}-${partida.workItemId}-${requerimiento.materialId}-R${obra.revision}`,
+          type: "sin_aviso_recepcion", ownerRole: "subcontractor",
+          ownerId: cuadrilla?.ownerActorId ?? null, status: "abierta",
+          reason: `Falta el aviso de recepción de ${requerimiento.materialName} para bodega.`,
+        }];
+      }
+      return [];
+    });
+    const datoIncierto: WorkItemRestriction = {
+      restrictionId: `DATO-INCIERTO-${obra.workId}-${partida.workItemId}-R${obra.revision}`,
+      type: obra.evidence.verificationStatus === "conflicto" ? "conflicto_evidencia" : "dato_desconocido",
+      ownerRole: "site_manager", ownerId: obra.actors.find((actor) => actor.role === "site_manager")?.actorId ?? null,
+      status: "en_aclaracion", reason: "El saldo o la evidencia requieren verificación antes de certificar cobertura.",
+    };
+    const primeraFalta = bloques.find((bloque) => bloque.shortageQuantity > 0);
+    const faltaPorBloque: WorkItemRestriction[] = primeraFalta ? [{
+      restrictionId: `FALTANTE-${obra.workId}-${partida.workItemId}-R${obra.revision}`,
+      type: "faltante_por_bloque", ownerRole: "site_manager",
+      ownerId: obra.actors.find((actor) => actor.role === "site_manager")?.actorId ?? null,
+      status: "abierta", reason: `Faltan ${faltante} desde ${primeraFalta.date} a las ${primeraFalta.startTime}.`,
+    }] : [];
+    const restrictions = evidenciaIncierta ? [...restrictionsBase, datoIncierto] :
+      [...restrictionsBase, ...faltaPorBloque];
+    const readiness = evidenciaIncierta ? "por_verificar" : faltante > 0 ? "rojo" :
+      bloques.some((bloque) => bloque.coveredByProjection > 0) ? "amarillo" : "verde";
+    return [{
+      contractVersion: CONTRACT_VERSION, workId: obra.workId, workItemId: partida.workItemId,
+      revision: obra.revision, evaluatedAt: obra.simulatedNow, readiness,
+      progress: null, deviation: null,
+      physicalStockOnHand: saldos.length === 1 ? saldos[0].inventario?.onHand ?? null : null,
+      totalShortageQuantity: faltante, shortages: bloques, concurrentDemands, restrictions,
+      evidence: { ...obra.evidence, source: "motor_reglas_s1", sourceRecordId: `EVAL-${partida.workItemId}-R${obra.revision}` },
+    }];
+  });
+};

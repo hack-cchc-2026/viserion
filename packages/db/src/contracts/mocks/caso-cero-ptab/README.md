@@ -35,4 +35,16 @@ import {
 - `TB1`–`TB4` corresponden a `A1`, `A2`, `B1`, `B2` de `docs/DEFINICION-FUNCIONAL.md §10` (incluido como `aliasId`).
 - `requirementId` y `specialty` en `plan` y `requirements` separan las asignaciones de planchas (`REQ-PTAB-PLANCHAS`) de la estructura alternativa con perfiles (`REQ-PTAB-PERFILES`).
 - `F-P4` parte con `released: true` en `01-obra-cargada.json` (brecha `B1`) para que el agente lo proponga primero y terreno lo bloquee en la corrección.
-- Pendiente para cerrar la tarea OpenSpec `1.2` completa: agregar `P-CER`, `P-PIN`, `P-MOL` y el origen de recepción por aviso del subcontratista (`noticeId`).
+- Pendiente para cerrar la tarea OpenSpec `1.2` completa: validar con S0 los valores provisionales de `P-CER`, `P-PIN` y `P-MOL`, ampliar los ejemplos JSON y probar el origen de recepción por aviso del subcontratista (`noticeId`).
+
+## Ampliación provisional de la carga CSV
+
+Los CSV de `csv/` cargan además tres partidas sintéticas para probar la integración del tablero. Los seis JSON de arriba conservan el recorrido original de P-TAB. Estos valores adicionales son provisionales; no corresponden a datos de una obra real ni acreditan el parte diario de S7.
+
+| Partida | Valores cargados | Pendiente |
+|---|---|---|
+| P-CER | 60 m² de cerámica en baños del piso 2, un bloque el 22/12 a las 08:00, stock 0 y sin OC | Aviso a Paula y aceptación de S0 |
+| P-PIN | 80 m² de muros en piso 3, 80 litros de pintura, un bloque el 16/12 a las 08:00, stock 0 y suministro de Diego sin OC propia | Aviso de recepción a bodega y aceptación de S0 |
+| P-MOL | 200 m totales, 40 m programados el 14/12 a las 08:00; guía de 200 m, 100 m retirados y 100 m libres | Persistir los 100 m ejecutados mediante S7; no se infieren del inventario |
+
+La carga de S0 ahora tiene siete actores de obra (Diego se suma al directorio), cuatro partidas y siete asignaciones programadas. Las cuentas de acceso siguen siendo las seis de la demo. `01-obra-cargada.json` sigue limitado a P-TAB como ejemplo del contrato inicial.

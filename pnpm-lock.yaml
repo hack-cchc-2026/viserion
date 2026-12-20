@@ -190,6 +190,9 @@ importers:
       '@reagenda/db':
         specifier: workspace:*
         version: link:../db
+      '@reagenda/engine':
+        specifier: workspace:*
+        version: link:../engine
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)

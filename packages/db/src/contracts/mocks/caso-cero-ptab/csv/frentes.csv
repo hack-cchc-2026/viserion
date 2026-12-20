@@ -3,3 +3,6 @@ OBRA-CASO-CERO,F-P5-N,Piso 5 norte,5,true,Estructura metálica ya armada (predec
 OBRA-CASO-CERO,F-P5-S,Piso 5 sur,5,true,Estructura metálica ya armada (predecesora lista)
 OBRA-CASO-CERO,F-P4,Piso 4,4,true,Liberado según el programa semanal inicial
 OBRA-CASO-CERO,F-P6,Piso 6,6,true,Piso liberado y listo para armar estructura metálica
+OBRA-CASO-CERO,F-BANOS-P2,Baños piso 2,2,true,Frente sintético liberado
+OBRA-CASO-CERO,F-P3,Muros piso 3,3,true,Frente sintético liberado
+OBRA-CASO-CERO,F-P2,Piso 2,2,true,Frente sintético liberado

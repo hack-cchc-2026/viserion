@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@reagenda/db": "workspace:*",
+    "@reagenda/engine": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
