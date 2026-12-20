@@ -3,7 +3,7 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CASO_CERO_WORK_NAME } from "@reagenda/db/s0";
-import { homePathFor } from "@/lib/auth/paths";
+import { WORKSITES_PATH } from "@/lib/auth/paths";
 import { readSession } from "@/lib/auth/session";
 import { LoginForm } from "./_components/LoginForm";
 
@@ -60,7 +60,7 @@ async function LoginFormWithSessionState({
   searchParams: Promise<{ sesion?: string | string[] }>;
 }) {
   const [{ sessionId, account }, params] = await Promise.all([readSession(), searchParams]);
-  if (account) redirect(homePathFor(account.role));
+  if (account) redirect(WORKSITES_PATH);
 
   return <LoginForm sessionEnded={Boolean(sessionId) || params.sesion === "terminada"} />;
 }
