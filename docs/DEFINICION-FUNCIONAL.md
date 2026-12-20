@@ -546,9 +546,9 @@ Guía para arquitectura y desarrollo: cada acción cae en una sola columna.
 | Partida | Situación | Qué debe mostrar |
 |---|---|---|
 | **P-TAB** Tabiques pisos 5 y 6 | OC de 120 planchas aprobada, sin despacho confirmado. Stock libre 0. Cuadrilla de Luis | Faltante por bloque tras la respuesta de Rosa |
-| **P-CER** Cerámica baños | Empieza dentro de la ventana. Tiene cubicación. La suministra la constructora. No tiene OC | Aviso a Paula |
-| **P-PIN** Pintura muros | La suministra Diego. Empieza el miércoles 16. No hay aviso de recepción a bodega | El agente pide el aviso a Diego y se lo pasa a Marta |
-| **P-MOL** Molduras piso 2 | En ejecución hoy. Total 200 m, 100 m ejecutados (50 %). Hoy hay 40 m programados | Parte diario y avance |
+| **P-CER** Cerámica baños | Empieza dentro de la ventana. Tiene cubicación. La suministra la constructora. No tiene OC. Carga provisional: 60 m² el 22 de diciembre | Aviso a Paula |
+| **P-PIN** Pintura muros | La suministra Diego. Empieza el miércoles 16. No hay aviso de recepción a bodega. Carga provisional: 80 m² de muros y 80 litros de pintura | El agente pide el aviso a Diego y se lo pasa a Marta |
+| **P-MOL** Molduras piso 2 | En ejecución hoy. Total 200 m, 100 m ejecutados (50 %). Hoy hay 40 m programados. La carga provisional tiene 100 m libres tras 100 m retirados; eso no representa avance físico | Parte diario y avance |
 
 **Asignaciones de P-TAB**
 
@@ -707,7 +707,7 @@ En la demo, las EETT, la cubicación, el programa semanal, las OC, las guías de
 
 **Aceptación de S4.** Si hay empate, terreno elige un frente viable antes de aprobar. Una pausa bloquea incluso el reintento de una confirmación ya aplicada. El guardado en SQLite de la conformidad se probó con dos confirmaciones de la misma propuesta en espera: solo una actualiza la versión, las reservas y el registro, y una pausa antes de guardar conserva la versión anterior. Queda por conectar ese guardado al flujo desde la bandeja y el cálculo real.
 
-**Incremento inicial de S1.** Existe un núcleo de cálculo aislado para asignaciones no simultáneas y entregas con fecha de disponibilidad ya normalizada. Su integración con los datos de obra y compromisos, el aviso y el tablero siguen pendientes. El reparto de demanda simultánea requiere una ampliación posterior del contrato S1 → S4; mientras tanto el núcleo detiene el cálculo ante ese caso.
+**Incremento inicial de S1.** Existe un núcleo de cálculo aislado para asignaciones y entregas con fecha de disponibilidad ya normalizada. Si dos cuadrillas demandan el mismo material al mismo tiempo y no alcanza, informa la demanda y el déficit conjuntos sin adjudicar el saldo; S4 espera la decisión de terreno. La carga CSV de S0 contiene las cuatro partidas con los valores provisionales de §10.1. La revisión de P-TAB persiste en SQLite un único aviso a terreno por tipo, obra, partida, material y revisión, respeta la pausa y registra el hecho; la entrega al chat y el tablero siguen pendientes. Los 100 m ejecutados de P-MOL aún requieren el parte de S7.
 
 **Variaciones que ensaya el equipo** (paso 3): las mismas de §10. Si el proveedor escribe «quizá el lunes», el agente pide aclaración y no cambia nada.
 
@@ -827,7 +827,7 @@ El [diseño de coordinación](../openspec/changes/coordinate-material-shortage/d
 | Abastecimiento | `orderStatus` (sin OC, emitida, aprobada); `time` opcional en cada tramo | Regla de OC faltante y RN21 |
 | Aviso de recepción | `noticeId`, `workItemId`, `materialId`, `quantity`, `date`, `time`, `notifiedBy`, `status` | RN6 |
 | Avance | `reportId`, `date`, `reportedBy`, `status`; por línea `assignmentId`, `executedQuantity`, `manHours` | RN22 y RN23 |
-| Evaluación | `workItemId`, `readiness`, `progress`, `deviation`, `shortages[]` con `assignmentId` y cantidad, `restrictions[]` con tipo y responsable | Tablero y enrutamiento |
+| Evaluación | `workItemId`, `readiness`, `progress`, `deviation`, `shortages[]` con `assignmentId` y cantidad, `concurrentDemands[]` para déficit conjunto sin reparto, `restrictions[]` con tipo y responsable | Tablero y enrutamiento; S4 espera decisión de terreno ante reparto pendiente |
 | Control | `agentPaused`, `anticipationDays`, `receiptNoticeDays`, `dailyReportDeadline` | RN17, RN18, puntos P3 y P4 |
 
 **Requisitos nuevos** (redacción en formato OpenSpec; sus escenarios son las historias de la sección 15).
@@ -1037,6 +1037,7 @@ Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). 
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-19 | `monitor-partida-readiness` amplía el contrato propuesto S1 → S4 con `concurrentDemands[]` para mostrar el déficit conjunto de demandas simultáneas y dejar el reparto a terreno (§10.1 y §14). La carga CSV agrega P-CER, P-PIN y P-MOL con valores sintéticos provisionales. El motor y S4 usan el contrato en aislamiento; la revisión de P-TAB guarda un aviso deduplicado en SQLite y respeta la pausa. Entrega al chat, tablero y avance de S7 siguen pendientes. |
 | 2026-12-19 | Se archiva `add-demo-role-login` tras verificar sus cinco tareas y sincronizar `demo-role-access` (§4 y §14). |
 | 2026-12-19 | Se sincroniza `add-demo-role-login` en `openspec/specs/demo-role-access/` con cuentas sintéticas, sesión, formulario y permisos de las API existentes (§4 y §14). El cambio sigue abierto. |
 | 2026-12-19 | `add-demo-role-login` limita la autorización de 2.1 a las API existentes de lectura, carga y reinicio. La pausa y aprobación quedan en `coordinate-material-shortage` (§4 y §14). |

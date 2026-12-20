@@ -38,6 +38,10 @@ export function evaluateAlternatives(
     result.reasons.push("La búsqueda del caso cero solo cubre P-TAB.");
     return result;
   }
+  if (evaluation.concurrentDemands?.length) {
+    result.reasons.push("Terreno debe repartir el material entre las demandas simultáneas antes de proponer otro frente.");
+    return result;
+  }
 
   const shortages = evaluation.shortages.filter((block) => block.shortageQuantity > 0);
   const plan = snapshot.plan.filter((assignment) => assignment.workId === snapshot.workId);

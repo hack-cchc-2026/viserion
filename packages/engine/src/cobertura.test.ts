@@ -28,15 +28,41 @@ test("proyecta los tres escenarios P-TAB sin modificar stock ni entradas", () =>
   assert.equal(JSON.stringify(snapshot), antes);
 });
 
-test("bloquea requerimiento de otra partida y demanda simultánea sin prioridad", () => {
+test("bloquea requerimiento de otra partida y dato desconocido", () => {
   assert.throws(() => calcularCobertura({ asignaciones, requerimiento: { ...requerimiento, workItemId: "OTRA" }, stockLibre, entregas: [] }), /incompatible/);
-  const simultaneas = [asignaciones[0], { ...asignaciones[1], date: asignaciones[0].date, startTime: asignaciones[0].startTime }];
-  assert.throws(() => calcularCobertura({ asignaciones: simultaneas, requerimiento, stockLibre: 30, entregas: [] }), /simultánea/);
   assert.throws(() => calcularCobertura({ asignaciones, requerimiento, stockLibre: NaN, entregas: [] }), /desconocido/);
+});
+
+test("muestra déficit conjunto de 20 sin atribuir los 30 disponibles a una cuadrilla", () => {
+  const simultaneas = [
+    { ...asignaciones[0], plannedQuantity: 25 },
+    { ...asignaciones[1], plannedQuantity: 25, date: asignaciones[0].date, startTime: asignaciones[0].startTime },
+  ];
+  const resultado = calcularCobertura({ asignaciones: simultaneas, requerimiento, stockLibre: 30, entregas: [] });
+  assert.equal(resultado.faltanteTotal, 20);
+  assert.deepEqual(resultado.bloques, []);
+  assert.deepEqual(resultado.demandasSimultaneas, [{
+    requirementId: requerimiento.requirementId, materialId: requerimiento.materialId,
+    unit: requerimiento.unit, date: simultaneas[0].date, startTime: simultaneas[0].startTime,
+    assignmentIds: simultaneas.map((item) => item.assignmentId),
+    requiredQuantity: 50, availableQuantity: 30, shortageQuantity: 20,
+    allocationStatus: "pendiente_terreno",
+  }]);
 });
 
 test("distribuye stock libre en orden sin duplicarlo ni sumarlo a las promesas", () => {
   const resultado = calcularCobertura({ asignaciones: [...asignaciones].reverse(), requerimiento, stockLibre: 70, entregas: [] });
   assert.deepEqual(resultado.bloques.map((b) => b.coveredByStock), [35, 30, 5, 0]);
   assert.equal(resultado.faltanteTotal, 50);
+});
+
+test("acepta colecciones congeladas y no depende del orden de los tramos", () => {
+  const bloques = Object.freeze([...asignaciones].reverse());
+  const entregas = Object.freeze([
+    Object.freeze({ disponibleDesde: "2026-12-22T00:00", cantidad: 50 }),
+    Object.freeze({ disponibleDesde: "2026-12-17T00:00", cantidad: 70 }),
+  ]);
+  const resultado = calcularCobertura({ asignaciones: bloques, requerimiento, stockLibre, entregas });
+  assert.equal(resultado.faltanteTotal, 50);
+  assert.deepEqual(resultado.bloques.map((bloque) => bloque.assignmentId), ["TB1", "TB2", "TB3", "TB4"]);
 });

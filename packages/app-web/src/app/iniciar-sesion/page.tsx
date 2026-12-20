@@ -1,3 +1,4 @@
+import { LoaderCircle } from "lucide-react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -16,14 +17,11 @@ function Brand({ size, className }: { size: number; className?: string }) {
   );
 }
 
-async function LoginPageContent({
+export default function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ sesion?: string | string[] }>;
 }) {
-  const [{ sessionId, account }, params] = await Promise.all([readSession(), searchParams]);
-  if (account) redirect(homePathFor(account.role));
-
   return (
     <div className="flex min-h-dvh flex-1 flex-col bg-fondo text-texto lg:grid lg:grid-cols-2">
       <aside className="hidden flex-col bg-superficie p-14 lg:flex">
@@ -41,7 +39,9 @@ async function LoginPageContent({
         <section aria-labelledby="login-title" className="mt-6 w-full sm:mt-8 lg:mt-0 lg:max-w-sm">
           <h1 id="login-title" className="font-display text-3xl font-extrabold tracking-tight">Iniciar sesión</h1>
           <p className="mt-1 text-sm text-texto/75">{CASO_CERO_WORK_NAME}</p>
-          <LoginForm sessionEnded={Boolean(sessionId) || params.sesion === "terminada"} />
+          <Suspense fallback={<LoginFormFallback />}>
+            <LoginFormWithSessionState searchParams={searchParams} />
+          </Suspense>
           <p className="mt-6 hidden text-xs leading-5 text-texto/75 lg:block">
             Cuentas de demostración. Con acceso web: administración y terreno.
           </p>
@@ -54,14 +54,22 @@ async function LoginPageContent({
   );
 }
 
-export default function LoginPage({
+async function LoginFormWithSessionState({
   searchParams,
 }: {
   searchParams: Promise<{ sesion?: string | string[] }>;
 }) {
+  const [{ sessionId, account }, params] = await Promise.all([readSession(), searchParams]);
+  if (account) redirect(homePathFor(account.role));
+
+  return <LoginForm sessionEnded={Boolean(sessionId) || params.sesion === "terminada"} />;
+}
+
+function LoginFormFallback() {
   return (
-    <Suspense>
-      <LoginPageContent searchParams={searchParams} />
-    </Suspense>
+    <p role="status" className="mt-6 flex items-center gap-2 text-sm text-texto/75">
+      <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden />
+      Cargando acceso…
+    </p>
   );
 }

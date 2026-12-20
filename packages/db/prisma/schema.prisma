@@ -87,7 +87,26 @@ model Work {
   proposals           AlternativeProposalRecord[]
   decisions           DecisionEventRecord[]
   auditEvents         AuditEventRecord[]
+  internalNotices     InternalNotice[]
   baseline            WorksiteBaseline?
+}
+
+// Avisos internos deduplicados por restricción y revisión (S1, S2 y S6).
+model InternalNotice {
+  noticeId      String   @id
+  workId        String
+  workItemId    String
+  materialId    String
+  kind          String
+  revision      Int
+  recipientId   String
+  recipientRole String
+  body          String
+  createdAt     DateTime @default(now())
+  work          Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
+
+  @@unique([kind, workId, workItemId, materialId, revision])
+  @@index([workId, recipientId, createdAt])
 }
 
 model WorksiteBaseline {

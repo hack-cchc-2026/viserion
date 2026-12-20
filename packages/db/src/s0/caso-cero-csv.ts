@@ -75,7 +75,7 @@ function parsePipeList(value: string): string[] {
 }
 
 /**
- * Lee los archivos CSV sintéticos de P-TAB y construye un WorksiteSnapshot v1.1.
+ * Lee los archivos CSV sintéticos del caso cero y construye un WorksiteSnapshot v1.1.
  * Distingue celda vacía (null, RN7) de 0 observado.
  */
 export function loadCasoCeroFromCsvDir(

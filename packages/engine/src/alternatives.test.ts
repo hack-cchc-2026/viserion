@@ -69,3 +69,18 @@ test("bloquea una evaluación desfasada o un agente en pausa", () => {
   snapshot.control.agentPaused = true;
   assert.equal(evaluateAlternatives(snapshot, evaluation).alternatives.length, 0);
 });
+
+test("espera el reparto de terreno ante demanda simultánea sin proponer frente", () => {
+  const result = evaluateAlternatives(worksite(), {
+    ...evaluation,
+    concurrentDemands: [{
+      requirementId: "REQ-PTAB-PLANCHAS", materialId: "MAT-PLANCHA-YC", unit: "plancha",
+      date: "2026-12-18", startTime: "08:00", assignmentIds: ["TB3", "TB4"],
+      requiredQuantity: 50, availableQuantity: 30, shortageQuantity: 20,
+      allocationStatus: "pendiente_terreno",
+    }],
+  });
+  assert.equal(result.recommendedFrontId, null);
+  assert.deepEqual(result.affectedAssignments, []);
+  assert.match(result.reasons.join(" "), /Terreno debe repartir/);
+});

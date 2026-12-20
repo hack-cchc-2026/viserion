@@ -1,2 +1,3 @@
 workId,deliveryId,materialId,unit,quantity,date,time,lineId,noticeId
 OBRA-CASO-CERO,GD-5521,MAT-PERFIL-MET,perfil,380,2026-12-10,10:30,OC-1038-L1,
+OBRA-CASO-CERO,GD-5522,MAT-MOLDURA,m,200,2026-12-10,10:30,OC-1050-L1,

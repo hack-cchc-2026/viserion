@@ -276,6 +276,20 @@ export interface BlockShortage {
   shortageQuantity: number;
 }
 
+/** Déficit conjunto sin atribuir stock a una cuadrilla antes de que terreno decida. */
+export interface ConcurrentDemand {
+  requirementId: string;
+  materialId: string;
+  unit: string;
+  date: string;
+  startTime: string;
+  assignmentIds: string[];
+  requiredQuantity: number;
+  availableQuantity: number;
+  shortageQuantity: number;
+  allocationStatus: "pendiente_terreno";
+}
+
 export interface WorkItemRestriction {
   restrictionId: string;
   type:
@@ -303,6 +317,7 @@ export interface ReadinessEvaluation {
   physicalStockOnHand: number | null;
   totalShortageQuantity: number;
   shortages: BlockShortage[];
+  concurrentDemands?: ConcurrentDemand[];
   restrictions: WorkItemRestriction[];
   evidence: Evidence;
 }

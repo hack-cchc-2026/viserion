@@ -23,7 +23,8 @@ La referencia acordada para el contrato implementado es [schema.prisma](../../..
 | Plan y requerimiento | `WorkAssignment`, `MaterialRequirement`; `requirementId` y `specialty` son columnas de la asignación; predecesoras y restricciones se serializan en JSON | `workAssignmentSchema`, `materialRequirementSchema`, `worksiteSnapshotSchema` |
 | Compra, recepción e inventario | `PurchaseOrderLine`, `Receipt`, `InventoryRecord`; asignaciones de OC y reservas se serializan en JSON | `purchaseOrderLineSchema`, `receiptSchema`, `inventoryRecordSchema`, `worksiteSnapshotSchema` |
 | Compromiso, propuesta, decisión y registro | `DeliveryCommitmentRecord`, `AlternativeProposalRecord`, `DecisionEventRecord`, `AuditEventRecord`; colecciones y evidencia se serializan en JSON | `deliveryCommitmentSchema`, `alternativeProposalSchema`, `decisionRecordSchema`, `auditLogResponseSchema` |
-| Evaluación, aviso de recepción y parte diario | Sin modelo dedicado en el esquema actual | `readinessEvaluationSchema` valida la evaluación; el archivo no define esquemas dedicados para aviso ni parte |
+| Evaluación, aviso de recepción y parte diario | Sin modelo dedicado en el esquema actual | `readinessEvaluationSchema` valida la evaluación, incluido `concurrentDemands[]` opcional para déficit conjunto con reparto pendiente; el archivo no define esquemas dedicados para aviso ni parte |
+| Aviso preventivo interno | `InternalNotice` conserva destinatario, cuerpo y clave única por tipo, obra, partida, material y revisión | Aún no tiene esquema de intercambio para la entrega en chat |
 
 La clave de `MaterialRequirement` es `(workId, requirementId)`; `WorkAssignment` contiene ambos identificadores, pero no declara una relación Prisma directa al requerimiento. La validación del snapshot comprueba que el requerimiento exista en la obra; no comprueba que pertenezca a la misma partida de la asignación. Esa coherencia sigue pendiente de verificación y no se presenta como garantía implementada. La existencia de un esquema de intercambio tampoco demuestra persistencia o ejecución del flujo.
 
@@ -38,7 +39,7 @@ La clave de `MaterialRequirement` es `(workId, requirementId)`; `WorkAssignment`
 | Compromiso | eventId, lineId, original, tramos de quantity, unit, date y time opcional, estado confirmado o por aclarar | S3 → S1 |
 | Aviso | noticeId, workItemId, materialId, quantity, date, time, notifiedBy, status, original | S6 → S1 y bodega |
 | Parte | reportId, date, reportedBy, status, líneas con assignmentId, executedQuantity, manHours | S7 → S1 |
-| Evaluación | workItemId, revision, readiness, progress, deviation, shortages[] por assignmentId y cantidad, restrictions[] con tipo y responsable, evidencia | S1 → tablero y S4 |
+| Evaluación | workItemId, revision, readiness, progress, deviation, shortages[] por assignmentId y cantidad, concurrentDemands[] para déficit conjunto sin reparto, restrictions[] con tipo y responsable, evidencia. S4 espera a terreno si hay reparto pendiente | S1 → tablero y S4 |
 | Propuesta | proposalId, revision, workItemId, asignaciones afectadas, alternatives con frontId, estado, razones y evidencia | S4 → terreno |
 | Decisión y registro | eventId, workItemId, proposalId cuando aplique, revision, actorId, role, action, reason, occurredAt, evidencia y versión resultante del plan | Todos → S5 |
 | Control de obra | agentPaused, anticipationDays, receiptNoticeDays, dailyReportDeadline | Administración → todos |

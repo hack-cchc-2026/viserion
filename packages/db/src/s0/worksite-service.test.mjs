@@ -34,6 +34,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dbPackageDir = path.resolve(__dirname, "../..");
 
 const { createPrismaClient } = await import("../index.ts");
+const { reviewPtabDispatch } = await import("../s1/index.ts");
+const { evaluarObra } = await import("../../../engine/src/evaluar-obra.ts");
 const {
   CASO_CERO_SIMULATED_NOW,
   CASO_CERO_WORK_ID,
@@ -79,8 +81,9 @@ test("Plan 1.3 positivo: carga CSV sintético de P-TAB como versión 1 y reconst
   try {
     const csvSnapshot = loadCasoCeroFromCsvDir();
     assert.equal(csvSnapshot.workId, CASO_CERO_WORK_ID);
-    assert.equal(csvSnapshot.actors.length, 6);
-    assert.equal(csvSnapshot.plan.length, 4);
+    assert.equal(csvSnapshot.actors.length, 7);
+    assert.equal(csvSnapshot.workItems.length, 4);
+    assert.equal(csvSnapshot.plan.length, 7);
     assert.equal(csvSnapshot.candidateActivities.length, 2);
 
     const loadRes = await loadWorksite(
@@ -97,11 +100,64 @@ test("Plan 1.3 positivo: carga CSV sintético de P-TAB como versión 1 y reconst
     const persisted = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
     assert.ok(persisted);
     assert.equal(persisted.planVersion, 1);
-    assert.equal(persisted.plan.map((a) => a.assignmentId).join(","), "TB1,TB2,TB3,TB4");
+    assert.equal(persisted.plan.map((a) => a.assignmentId).join(","), "MOL1,PIN1,TB1,TB2,TB3,TB4,CER1");
     assert.equal(persisted.inventory.find((i) => i.materialId === "MAT-PLANCHA-YC")?.onHand, 0);
     assert.equal(persisted.inventory.find((i) => i.materialId === "MAT-PERFIL-MET")?.onHand, 380);
     assert.equal(persisted.fronts.find((f) => f.frontId === "F-P4")?.released, true);
     assert.equal(persisted.fronts.find((f) => f.frontId === "F-P6")?.released, true);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("Plan 2.2: revisión persistida avisa una vez a terreno, respeta pausa y no mueve inventario", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    const loaded = await loadWorksite(loadCasoCeroFromCsvDir(), { actorId: "ACT-ADMIN", role: "admin" }, client);
+    assert.equal(loaded.ok, true);
+    const first = await reviewPtabDispatch(CASO_CERO_WORK_ID, client);
+    const second = await reviewPtabDispatch(CASO_CERO_WORK_ID, client);
+    assert.equal(first.outcome, "aviso_registrado");
+    assert.equal(second.outcome, "aviso_registrado");
+    assert.equal(await client.internalNotice.count(), 1);
+    const notice = await client.internalNotice.findFirst();
+    assert.equal(notice.recipientId, "ACT-TERRENO");
+    assert.match(notice.body, /P-TAB.*120 plancha.*OC-1043.*A1.*A2.*B1.*B2/);
+    assert.equal(await client.auditEventRecord.count({ where: { action: "avisar_despacho_sin_confirmar" } }), 1);
+    await client.work.update({ where: { workId: CASO_CERO_WORK_ID }, data: { agentPaused: true, revision: 2 } });
+    assert.equal((await reviewPtabDispatch(CASO_CERO_WORK_ID, client)).outcome, "en_pausa");
+    assert.equal(await client.internalNotice.count(), 1);
+    const current = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
+    assert.equal(current.inventory.find((item) => item.materialId === "MAT-PLANCHA-YC").onHand, 0);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("S0 → S1: las cuatro partidas cargadas se evalúan sin convertir promesas en stock", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    const loaded = await loadWorksite(loadCasoCeroFromCsvDir(), { actorId: "ACT-ADMIN", role: "admin" }, client);
+    assert.equal(loaded.ok, true);
+    const snapshot = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
+    const evaluations = evaluarObra({
+      obra: snapshot,
+      entregasPorRequerimiento: {
+        "REQ-PTAB-PLANCHAS": [
+          { disponibleDesde: "2026-12-17T00:00", cantidad: 70 },
+          { disponibleDesde: "2026-12-22T00:00", cantidad: 50 },
+        ],
+      },
+    });
+    assert.deepEqual(evaluations.map((item) => [item.workItemId, item.totalShortageQuantity]), [
+      ["P-CER", 60], ["P-MOL", 0], ["P-PIN", 80], ["P-TAB", 50],
+    ]);
+    assert.equal(evaluations.find((item) => item.workItemId === "P-CER").restrictions[0].type, "sin_oc");
+    assert.equal(evaluations.find((item) => item.workItemId === "P-PIN").restrictions[0].type, "sin_aviso_recepcion");
+    assert.equal(evaluations.find((item) => item.workItemId === "P-PIN").restrictions.some((item) => item.type === "sin_oc"), false);
+    assert.equal(evaluations.find((item) => item.workItemId === "P-TAB").physicalStockOnHand, 0);
+    assert.equal((await getCurrentWorksite(CASO_CERO_WORK_ID, client)).inventory.find((item) =>
+      item.materialId === "MAT-PLANCHA-YC").onHand, 0);
   } finally {
     await cleanup();
   }
