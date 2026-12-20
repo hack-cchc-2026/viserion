@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@reagenda/agent": "workspace:*",
     "@reagenda/db": "workspace:*",
     "@reagenda/engine": "workspace:*",
     "@tanstack/react-query": "^5.108.9",

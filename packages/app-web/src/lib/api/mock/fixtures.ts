@@ -1,13 +1,14 @@
 import {
   casoCeroMocks,
   type ActorDirectoryEntry,
+  type AuditEvent,
   type AlternativeProposal,
   type CanonicalRole,
   type DecisionAction,
   type DecisionRecord,
 } from "@reagenda/db/contracts";
 
-const { obraCargada, faltantePorBloque, respuestaInterpretada, propuesta, decision } = casoCeroMocks;
+const { obraCargada, faltantePorBloque, respuestaInterpretada, propuesta, decision, eventoRegistro } = casoCeroMocks;
 
 export const worksite = obraCargada;
 export const evaluation = faltantePorBloque;
@@ -98,6 +99,43 @@ export function buildDecision(input: {
       observedAt: input.occurredAt,
       receivedAt: input.occurredAt,
       reportedBy: input.actor.actorId,
+    },
+  };
+}
+
+export const AGENT_ACTOR_ID = "agent";
+
+export function auditSummaryTemplate(action: string) {
+  return eventoRegistro.events.find((item) => item.action === action)?.summary ?? null;
+}
+
+const auditTemplate = eventoRegistro.events[0];
+
+export function buildAuditEvent(input: {
+  eventId: string;
+  category: AuditEvent["category"];
+  actorId: string;
+  role: AuditEvent["role"];
+  action: string;
+  summary: string;
+  reason: string | null;
+  occurredAt: string;
+  proposalId: string | null;
+  revision: number;
+  resultingPlanVersion: number;
+}): AuditEvent {
+  return {
+    ...auditTemplate,
+    ...input,
+    workId: obraCargada.workId,
+    workItemId: faltantePorBloque.workItemId,
+    evidence: {
+      ...auditTemplate.evidence,
+      revision: input.revision,
+      sourceRecordId: input.eventId,
+      observedAt: input.occurredAt,
+      receivedAt: input.occurredAt,
+      reportedBy: input.actorId,
     },
   };
 }

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CASO_CERO_WORK_NAME } from "@reagenda/db/s0";
+import { homePathFor } from "@/lib/auth/paths";
 import { readSession } from "@/lib/auth/session";
 import { LoginForm } from "./_components/LoginForm";
 
@@ -21,6 +22,9 @@ export default function LoginPage({
 }: {
   searchParams: Promise<{ sesion?: string | string[] }>;
 }) {
+  const [{ sessionId, account }, params] = await Promise.all([readSession(), searchParams]);
+  if (account) redirect(homePathFor(account.role));
+
   return (
     <div className="flex min-h-dvh flex-1 flex-col bg-fondo text-texto lg:grid lg:grid-cols-2">
       <aside className="hidden flex-col bg-superficie p-14 lg:flex">

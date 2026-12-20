@@ -11,6 +11,7 @@ FROM base AS build
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY packages/app-web/package.json packages/app-web/
 COPY packages/agent/package.json packages/agent/
+COPY packages/engine/package.json packages/engine/
 COPY packages/db/package.json packages/db/
 COPY packages/db/prisma packages/db/prisma
 COPY packages/db/prisma.config.ts packages/db/

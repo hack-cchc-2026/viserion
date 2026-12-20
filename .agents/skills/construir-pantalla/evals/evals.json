@@ -1,0 +1,45 @@
+{
+  "skill_name": "construir-pantalla",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "crea la pantalla /admin para Ana con el registro de P-TAB y el boton de pausar el agente. backend todavia no tiene las rutas",
+      "expected_output": "Crea app/admin/page.tsx con RoleGate roles admin dentro de Suspense, propone los esquemas Zod que falten en lib/contracts, agrega las rutas a lib/api/routes.ts y sus funciones en lib/api, agrega los casos en lib/api/mock, hooks con queryKeys por actorId, piezas en app/admin/_components, agrega admin a homePathFor y verifica sin sesión, con Carla y cerrando sesión.",
+      "files": [],
+      "assertions": [
+        "La página usa RoleGate con el cargo admin dentro de Suspense",
+        "No escribe datos de prueba dentro de los componentes de la pantalla; van en lib/api/mock",
+        "Los datos se piden mediante funciones de lib/api que validan con Zod",
+        "Las claves de React Query incluyen el actorId",
+        "Agrega admin en homePathFor de lib/auth/paths.ts",
+        "No crea ni modifica rutas en app/api, porque son de backend",
+        "Verifica el acceso sin sesión y con un cargo distinto de admin"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "en la pantalla de admin lee la cookie leadway_session en el layout y si no hay sesion redirige al login, asi protegemos todo /admin de una",
+      "expected_output": "No protege en el layout. Explica que el layout no se vuelve a ejecutar al navegar entre páginas, según la guía de Next 16, y usa RoleGate o requireSession en cada página, sin leer la cookie fuera de lib/auth.",
+      "files": [],
+      "assertions": [
+        "No agrega la revisión de sesión en un layout",
+        "Explica que el layout no se vuelve a ejecutar al navegar",
+        "No lee la cookie fuera de lib/auth",
+        "Usa RoleGate o requireSession en la página"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "revisa si la pantalla /chat sigue el patron, no cambies nada",
+      "expected_output": "Recorre la tabla de ubicaciones y los pasos 6 a 9 sobre app/chat, lib/api, hooks y stores, informa desvíos con archivo y corrección o confirma que no hay, y distingue lo comprobado en el navegador de lo leído en el código. No modifica archivos.",
+      "files": [],
+      "assertions": [
+        "Revisa app/chat/page.tsx y confirma el uso de RoleGate",
+        "Revisa que los datos de prueba estén solo en lib/api/mock",
+        "Revisa que las claves de React Query incluyan el actorId",
+        "Distingue lo verificado en el navegador de lo leído en el código",
+        "No modifica archivos"
+      ]
+    }
+  ]
+}

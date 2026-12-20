@@ -44,9 +44,12 @@ export async function request<T>(path: string, schema: z.ZodType<T>, options: Re
 
   if (!response.ok) {
     const error = apiErrorSchema.safeParse(payload);
+    if (error.success) throw new ApiError(response.status, error.data.error);
     throw new ApiError(
       response.status,
-      error.success ? error.data.error : `El servidor respondió con un error (${response.status}).`,
+      response.status === 404
+        ? "Esta función todavía no está disponible en el servidor."
+        : `El servidor respondió con un error (${response.status}).`,
     );
   }
 

@@ -1,5 +1,9 @@
-import type { AlternativeProposal, DecisionRecord, ProposalStatus } from "@reagenda/db/contracts";
+import type { ActorDirectoryEntry, AlternativeProposal, AuditEvent, DecisionRecord, ProposalStatus } from "@reagenda/db/contracts";
 import {
+  admin,
+  AGENT_ACTOR_ID,
+  auditSummaryTemplate,
+  buildAuditEvent,
   buildDecision,
   commitment,
   correctionReasonExample,
@@ -32,11 +36,13 @@ type ScenarioState = {
   planVersion: number;
   log: ConversationEntry[];
   decisions: DecisionRecord[];
+  audit: AuditEvent[];
+  failControl: boolean;
 };
 
 export class ScenarioError extends Error {
   constructor(
-    readonly status: 404 | 409 | 422,
+    readonly status: 404 | 409 | 422 | 503,
     message: string,
   ) {
     super(message);
@@ -60,6 +66,8 @@ const state: ScenarioState = {
   planVersion: worksite.planVersion,
   log: [],
   decisions: [],
+  audit: [],
+  failControl: false,
 };
 
 function instant(minutes: number) {
@@ -80,6 +88,48 @@ function nextId(prefix: string) {
 
 function message(authorId: string, text: string, occurredAt: string): MessageEntry {
   return { entryId: nextId("ENT"), kind: "message", occurredAt, authorId, text };
+}
+
+type AuditInput = {
+  category: AuditEvent["category"];
+  action: string;
+  summary: string;
+  occurredAt: string;
+  actor?: ActorDirectoryEntry;
+  reason?: string | null;
+  proposalId?: string | null;
+  revision?: number;
+};
+
+function audit({ actor, reason = null, proposalId = null, revision = evaluation.revision, ...input }: AuditInput) {
+  const event = buildAuditEvent({
+    ...input,
+    eventId: nextId("EVT-LOG"),
+    actorId: actor?.actorId ?? AGENT_ACTOR_ID,
+    role: actor?.role ?? "agent",
+    reason,
+    proposalId,
+    revision,
+    resultingPlanVersion: state.planVersion,
+  });
+  state.audit.push(event);
+  return event;
+}
+
+function aliasesOf(proposal: AlternativeProposal) {
+  const ids = new Set(proposal.affectedAssignments);
+  return joinWithAnd(evaluation.shortages.filter((item) => ids.has(item.assignmentId)).map((item) => item.aliasId ?? item.assignmentId));
+}
+
+function auditProposal(proposal: AlternativeProposal, occurredAt: string) {
+  audit({
+    category: "propuesta",
+    action: "proponer_frente",
+    summary: `Leadway propuso mover ${aliasesOf(proposal)} al ${frontName(proposal.recommendedFrontId)} (${proposal.proposalId}).`,
+    occurredAt,
+    proposalId: proposal.proposalId,
+    revision: proposal.revision,
+  });
 }
 
 function frontName(frontId: string | null) {
@@ -128,11 +178,33 @@ function addAlert() {
       instant(0),
     ),
   );
+  audit({
+    category: "carga",
+    action: "cargar_obra",
+    summary: auditSummaryTemplate("cargar_obra") ?? `Obra cargada como plan versión ${state.planVersion}.`,
+    occurredAt: instant(0),
+    actor: admin,
+    revision: 1,
+  });
+  audit({
+    category: "consulta",
+    action: "consultar_proveedor",
+    summary: `Leadway le preguntó a ${supplier.personaName} por la orden de compra de las ${total} planchas de ${evaluation.workItemId}.`,
+    occurredAt: instant(0),
+    revision: 1,
+  });
 }
 
 function addReview() {
   state.reviewed = true;
   state.log.push(message(supplier.actorId, commitment.original, advanceTo(15)));
+  audit({
+    category: "compromiso",
+    action: "interpretar_compromiso",
+    summary: auditSummaryTemplate("interpretar_compromiso") ?? commitment.original,
+    occurredAt: instant(state.minutes),
+    actor: supplier,
+  });
   const shortDate = evaluation.shortages.find((item) => item.shortageQuantity > 0)?.date ?? SCENARIO_DATE;
   state.log.push({
     entryId: nextId("ENT"),
@@ -142,6 +214,12 @@ function addReview() {
     evaluation,
     commitment,
   });
+  audit({
+    category: "evaluacion",
+    action: "calcular_faltante",
+    summary: auditSummaryTemplate("calcular_faltante") ?? `Faltan ${evaluation.totalShortageQuantity} unidades de ${evaluation.workItemId}.`,
+    occurredAt: instant(state.minutes),
+  });
   state.log.push({
     entryId: nextId("ENT"),
     kind: "proposal",
@@ -149,6 +227,18 @@ function addReview() {
     text: "Para que la cuadrilla no pierda la jornada, te propongo esto:",
     proposal: firstProposal,
   });
+  auditProposal(firstProposal, instant(state.minutes));
+}
+
+function decisionSummary(proposalId: string, action: DecisionRecord["action"], actor: ActorDirectoryEntry) {
+  const proposal = PROPOSALS[proposalId];
+  const front = frontName(proposal?.recommendedFrontId ?? null);
+  if (action === "corregir") return `${actor.personaName} descartó el ${front} y se invalidó ${proposalId}.`;
+  if (action === "rechazar") return `${actor.personaName} rechazó ${proposalId}. El plan no cambia.`;
+  if (action === "confirmar_cuadrilla") {
+    return `${actor.personaName} confirmó la cuadrilla. Nace el plan versión ${state.planVersion}: ${proposal ? aliasesOf(proposal) : "los bloques"} pasan al ${front}.`;
+  }
+  return `${actor.personaName} aprobó mover al ${front} (${proposalId}). El plan sigue en versión ${state.planVersion} hasta la conformidad de ${subcontractor.personaName}.`;
 }
 
 function recordDecision(proposalId: string, action: DecisionRecord["action"], reason: string, actor = viewer) {
@@ -163,6 +253,16 @@ function recordDecision(proposalId: string, action: DecisionRecord["action"], re
     resultingPlanVersion: state.planVersion,
   });
   state.decisions.push(record);
+  audit({
+    category: action === "confirmar_cuadrilla" ? "plan" : "decision",
+    action,
+    summary: decisionSummary(proposalId, action, actor),
+    occurredAt: record.occurredAt,
+    actor,
+    reason,
+    proposalId,
+    revision: record.revision,
+  });
   return record;
 }
 
@@ -177,6 +277,7 @@ function addCorrection(reason: string) {
     text: `Entendido, descarto el ${frontName(firstProposal.recommendedFrontId)}. Revisé de nuevo los frentes y te propongo otro:`,
     proposal: secondProposal,
   });
+  auditProposal(secondProposal, instant(state.minutes));
   return record;
 }
 
@@ -228,6 +329,14 @@ function ensureActive() {
 }
 
 export function review() {
+  if (state.paused) {
+    audit({
+      category: "control",
+      action: "revision_en_pausa",
+      summary: "Se pidió una revisión con el agente en pausa. No se envió nada.",
+      occurredAt: advanceTo(state.minutes + 1),
+    });
+  }
   ensureActive();
   if (state.reviewed) return 0;
   const before = state.log.length;
@@ -274,17 +383,43 @@ export function decide(proposalId: string, input: DecisionInput) {
   return { proposal: proposalWithStatus(proposalId), replacement: null, decision };
 }
 
+function recordControl(action: "pausar_agente" | "reanudar_agente", occurredAt: string) {
+  state.paused = action === "pausar_agente";
+  return audit({
+    category: "control",
+    action,
+    summary: state.paused
+      ? `${admin.personaName} pausó el agente. No se envían consultas, propuestas ni cambios mientras dure la pausa.`
+      : `${admin.personaName} reanudó el agente.`,
+    occurredAt,
+    actor: admin,
+  });
+}
+
+export function controlAgent(action: "pausar_agente" | "reanudar_agente") {
+  if (state.failControl) {
+    throw new ScenarioError(503, "El servidor no pudo guardar el cambio del agente.");
+  }
+  const wantsPause = action === "pausar_agente";
+  if (state.paused === wantsPause) {
+    throw new ScenarioError(409, wantsPause ? "El agente ya estaba en pausa." : "El agente ya estaba activo.");
+  }
+  const event = recordControl(action, advanceTo(state.minutes + 1));
+  return { agentPaused: state.paused, event };
+}
+
 export function snapshot() {
-  return { ...state, log: [...state.log] };
+  return { ...state, log: [...state.log], audit: [...state.audit] };
 }
 
 export function hydrateFromUrl(search: string) {
   const params = new URLSearchParams(search);
   const step = Number(params.get("paso") ?? 1);
-  state.paused = params.get("pausa") === "1";
+  state.failControl = params.get("falla") === "control";
   addAlert();
   if (step >= 1) addReview();
   if (step >= 2) addCorrection(correctionReasonExample);
   if (step >= 3) addApproval(SECOND_PROPOSAL_ID, "Apruebo la propuesta.");
   if (step >= 4) addConfirmation();
+  if (params.get("pausa") === "1") recordControl("pausar_agente", advanceTo(state.minutes + 5));
 }

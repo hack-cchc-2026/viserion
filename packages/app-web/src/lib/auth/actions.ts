@@ -2,8 +2,8 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createDemoSession, revokeDemoSession } from "@reagenda/db/s0";
-import { SIGNED_OUT_PATH } from "./paths";
+import { createDemoSession, getDemoSessionAccount, revokeDemoSession } from "@reagenda/db/s0";
+import { homePathFor, SIGNED_OUT_PATH } from "./paths";
 import { DEMO_SESSION_COOKIE } from "./session";
 
 type LoginState = { email: string; error: string | null; invalidCredentials: boolean };
@@ -38,7 +38,8 @@ export async function signIn(_state: LoginState, form: FormData): Promise<LoginS
     path: "/",
     expires: session.expiresAt,
   });
-  redirect("/sesion");
+  const account = await getDemoSessionAccount(session.id);
+  redirect(account ? homePathFor(account.role) : "/sesion");
 }
 
 export async function endSession() {

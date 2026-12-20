@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../.."),
-  transpilePackages: ["@reagenda/db"],
+  transpilePackages: ["@reagenda/db", "@reagenda/agent", "@reagenda/engine"],
   serverExternalPackages: ["better-sqlite3", "@prisma/adapter-better-sqlite3"],
   turbopack: {
     root: path.join(__dirname, "../.."),
