@@ -30,6 +30,13 @@ Los botones "Simular" son solo del prototipo: en la app esos pasos llegan del se
 - Botones y campos de 44 px de alto; cifras con `tabular-nums`.
 - Modo oscuro según la propuesta v2 (`design/tokens/tema-oscuro-v2.css`). El canvas muestra el flujo completo en oscuro: la pantalla interactiva y los tres pasos fijos.
 
+## Tablet y escritorio (propuesta de desarrollo, pendiente de diseño)
+
+El canvas define solo el celular. Mientras diseño no entregue otras medidas, la app usa esto:
+
+- **Menos de 1024 px**: igual al canvas, con pestañas Bandeja y Chat. En tablet los mensajes y tarjetas se centran con un ancho máximo de 768 px.
+- **1024 px o más**: el encabezado ocupa todo el ancho y las pestañas desaparecen. La Bandeja queda a la izquierda (320 px) y el chat a la derecha, con mensajes y campo de mensaje centrados (máximo 768 px). Las burbujas no pasan de 576 px.
+
 ## Textos de ejemplo
 
 La alerta, el mensaje de Rosa, la cuenta y la propuesta salen de `openspec/` y de `packages/app-web/src/app/page.tsx`. Las respuestas de Luis y de Leadway después de aprobar son de ejemplo, escritas para el prototipo.

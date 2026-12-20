@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { ThemeToggle } from "./ThemeToggle";
+import { ThemeToggle } from "./actions/ThemeToggle";
 
 export function LeadwayHeader({ children }: { children?: ReactNode }) {
   return (

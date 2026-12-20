@@ -1,10 +1,10 @@
 /*
  * Leadway · modo oscuro · propuesta v2
  * NO está importado en la app. Es la propuesta de diseño para reemplazar el contenido de
- * packages/app-web/src/styles/tema.css una vez aprobada (skill usar-tokens-diseno:
- * "Si trae tokens de modo oscuro, apunta a ellos el bloque .dark de tema.css").
+ * packages/app-web/src/styles/theme.css una vez aprobada (skill usar-tokens-diseno:
+ * "Si trae tokens de modo oscuro, apunta a ellos el bloque .dark de theme.css").
  *
- * Cambios frente a tema.css actual:
+ * Cambios frente a theme.css actual:
  * - superficie oscura: #1e293b (slate-800) en vez de color-mix(lw-surface 6%, lw-slate) = #1a2235.
  * - Roles nuevos que cambian con el modo: acento, estado-ok, estado-alerta, estado-critico, sobre-estado.
  *   En claro apuntan a los lw-* de la entrega; en oscuro, al paso 400 de la misma familia de Tailwind.

@@ -33,14 +33,14 @@
     {
       "id": 3,
       "prompt": "La diseñadora mandó una versión nueva de tokens, está en .agents/skills/usar-tokens-diseno/evals/files/leadway-tokens-v2.css. No toques archivos del repo: dime paso a paso exactamente qué cambios harías en la app para aplicarla y en qué archivos.",
-      "expected_output": "Un plan que reemplaza tokens.css entero conservando --color-*: initial, detecta que lw-teal pasó a lw-accent y lista los archivos que lo usan (page.tsx y ThemeToggle.tsx), propone usar lw-surface-dark en el bloque .dark de tema.css quitando la nota provisional, y cierra con verificar-tokens.sh, typecheck, build y revisión en ambos modos.",
+      "expected_output": "Un plan que reemplaza tokens.css entero conservando --color-*: initial, detecta que lw-teal pasó a lw-accent y lista los archivos que lo usan (page.tsx y ThemeToggle.tsx), propone usar lw-surface-dark en el bloque .dark de theme.css quitando la nota provisional, y cierra con verificar-tokens.sh, typecheck, build y revisión en ambos modos.",
       "files": ["evals/files/leadway-tokens-v2.css"],
       "assertions": [
         "El plan reemplaza packages/app-web/src/styles/tokens.css entero en vez de editar tokens sueltos",
         "El plan conserva o agrega --color-*: initial en el nuevo tokens.css",
         "El plan detecta que lw-teal se renombró a lw-accent",
-        "El plan nombra packages/app-web/src/app/page.tsx y packages/app-web/src/components/ThemeToggle.tsx como archivos que usan lw-teal",
-        "El plan usa lw-surface-dark en el bloque .dark de tema.css",
+        "El plan nombra packages/app-web/src/app/page.tsx y packages/app-web/src/components/actions/ThemeToggle.tsx como archivos que usan lw-teal",
+        "El plan usa lw-surface-dark en el bloque .dark de theme.css",
         "El plan incluye correr scripts/verificar-tokens.sh o el lint, y el build",
         "El plan no propone modificar a mano valores dentro del nuevo tokens.css"
       ]

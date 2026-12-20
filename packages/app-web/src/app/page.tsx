@@ -7,7 +7,7 @@ import {
   Shuffle,
   type LucideIcon,
 } from "lucide-react";
-import { AppVersion } from "@/components/AppVersion";
+import { AppVersion } from "@/components/admin/AppVersion";
 import { LeadwayHeader } from "@/components/LeadwayHeader";
 
 const steps: { icon: LucideIcon; step: string; text: string }[] = [

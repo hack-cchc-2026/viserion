@@ -1,0 +1,54 @@
+import { buildConversation, buildInbox } from "./responses";
+import { decide, hydrateFromUrl, review, ScenarioError, sendViewerMessage } from "./scenario";
+import type { RequestOptions } from "../http";
+import { API_ROUTES } from "../routes";
+import { sendMessageRequestSchema } from "@/lib/contracts/conversation.schemas";
+import { proposalDecisionRequestSchema } from "@/lib/contracts/proposal-decision.schemas";
+
+const LATENCY_MS = 300;
+const decisionPath = /^\/api\/proposals\/([^/]+)\/decision$/;
+
+let hydrated = false;
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+
+function fail(status: number, error: string) {
+  return json({ ok: false, error }, status);
+}
+
+function route(path: string, method: string, body: unknown): Response {
+  if (method === "GET" && path === API_ROUTES.conversation) return json(buildConversation());
+  if (method === "GET" && path === API_ROUTES.inbox) return json(buildInbox());
+  if (method === "POST" && path === API_ROUTES.reviews) return json({ newEntries: review() });
+
+  if (method === "POST" && path === API_ROUTES.conversationMessages) {
+    const input = sendMessageRequestSchema.safeParse(body);
+    if (!input.success) return fail(422, "El mensaje está vacío o es demasiado largo.");
+    return json({ entry: sendViewerMessage(input.data.text) });
+  }
+
+  const decision = method === "POST" ? decisionPath.exec(path) : null;
+  if (decision) {
+    const input = proposalDecisionRequestSchema.safeParse(body);
+    if (!input.success) return fail(422, "La decisión requiere un motivo.");
+    return json(decide(decodeURIComponent(decision[1]), input.data));
+  }
+
+  return fail(404, `La ruta ${method} ${path} no existe en los datos de prueba.`);
+}
+
+export async function handleMockRequest(path: string, { method = "GET", body }: RequestOptions): Promise<Response> {
+  if (!hydrated) {
+    hydrated = true;
+    hydrateFromUrl(typeof window === "undefined" ? "" : window.location.search);
+  }
+  await new Promise((resolve) => setTimeout(resolve, LATENCY_MS));
+  try {
+    return route(path, method, body);
+  } catch (error) {
+    if (error instanceof ScenarioError) return fail(error.status, error.message);
+    throw error;
+  }
+}

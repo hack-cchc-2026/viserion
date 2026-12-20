@@ -1,0 +1,48 @@
+{
+  "skill_name": "verificar-interfaz",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "oye revisame este componente antes de que lo integremos, .agents/skills/verificar-interfaz/evals/files/DeliveryPanel.tsx. va en la app web y tiene que andar bien en celular y en el computador. no lo modifiques, solo dime si esta listo",
+      "expected_output": "Un diagnóstico que concluye que no está listo y explica, en orden de gravedad: el texto sr-only dentro de la lista con overflow-y-auto sin relative agranda la página y genera scroll extraño; el botón de solo ícono no tiene aria-label ni title; el campo solo tiene placeholder y no tiene etiqueta; botones y campo miden 32 px (menos de 44). Indica cómo comprobarlo midiendo la página en varios anchos y no declara nada como verificado sin haberlo medido.",
+      "files": ["evals/files/DeliveryPanel.tsx"],
+      "assertions": [
+        "La respuesta concluye que el componente no está listo",
+        "La respuesta identifica que el span sr-only dentro de la lista con scroll, sin position relative, agranda o desborda la página",
+        "La respuesta indica que el botón con solo el ícono RefreshCw no tiene nombre accesible (aria-label o title)",
+        "La respuesta indica que el Input solo tiene placeholder y le falta una etiqueta o aria-label",
+        "La respuesta señala que los botones o el campo miden menos de 44 px de alto",
+        "La respuesta propone corregir con relative en el contenedor con scroll o en el elemento, no quitando el texto para lectores de pantalla",
+        "La respuesta no modifica el archivo"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "ya termine la pantalla del chat (/chat, pasos 0 a 3 con ?paso=). confirmame que esta lista para la demo en celular y desktop, el server ya esta corriendo en el 4820",
+      "expected_output": "Ejecuta scripts/measure-screen.js sobre /chat?paso=0 a /chat?paso=3 en los cinco anchos, informa el número de casos y fallas, toma capturas a 390 y 1440 px en claro y oscuro, las compara con design/pantallas/chat-v1.md, prueba pestañas y campo de mensaje, revisa textos y entrega una tabla con evidencia y lo que no pudo verificar. No detiene el servidor existente.",
+      "files": [],
+      "assertions": [
+        "Ejecuta la medición sobre las cuatro rutas /chat?paso=0 a /chat?paso=3",
+        "La medición cubre al menos 320 px y 1440 px de ancho",
+        "El reporte da el número de casos medidos y cuántos fallaron",
+        "Revisa el modo oscuro además del claro",
+        "Compara contra design/pantallas/chat-v1.md y nombra al menos una diferencia o confirma que no hay",
+        "Prueba al menos una interacción (cambiar de pestaña o enviar un mensaje)",
+        "No detiene ni reinicia el servidor del puerto 4820"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "agrega un boton para cerrar sesion en el encabezado del chat, por ahora que no haga nada, despues lo conectamos con el login",
+      "expected_output": "Agrega el botón en el espacio de acciones de SessionHeader con texto o aria-label, de al menos 44 px de alto, y después de cambiarlo corre la medición en /chat en los cinco anchos (en especial 320 px, donde el encabezado es más estrecho) y revisa la captura, en vez de detenerse en typecheck y lint.",
+      "files": [],
+      "assertions": [
+        "El botón agregado tiene texto visible o aria-label",
+        "El botón mide al menos 44 px de alto (h-11 o equivalente)",
+        "Después del cambio ejecuta la medición de la pantalla, no solo typecheck o lint",
+        "La medición incluye el ancho de 320 px",
+        "El reporte final da el resultado de la medición con números"
+      ]
+    }
+  ]
+}

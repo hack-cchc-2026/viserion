@@ -1,8 +1,8 @@
 # shadcn/ui en Leadway · v2
 
-Los componentes de Leadway parten de shadcn/ui (estilo new-york, Tailwind 4, íconos `lucide-react`). shadcn se tematiza con variables CSS: aquí se apuntan a los roles de `tema.css` y a los tokens `lw-*`, así que no se agrega ningún color nuevo.
+Los componentes de Leadway parten de shadcn/ui (estilo new-york, Tailwind 4, íconos `lucide-react`). shadcn se tematiza con variables CSS: aquí se apuntan a los roles de `theme.css` y a los tokens `lw-*`, así que no se agrega ningún color nuevo.
 
-**Estado**: propuesta. shadcn todavía no está instalado en `packages/app-web`.
+**Estado**: shadcn está instalado en `packages/app-web` (estilo `radix-nova`). El mapeo de abajo está aplicado directo en `theme.css`, con los roles en su valor claro para ambos modos, y `badge.tsx` ya tiene las variantes `success` y `warning`. `tema-shadcn.css` no se importa: sirve de referencia hasta que se apruebe el modo oscuro v2.
 
 ## Mapeo de variables
 
@@ -34,8 +34,8 @@ pnpm dlx shadcn@latest add button badge card table tabs input label field textar
 
 Después:
 
-1. Revisar el diff de `globals.css` que deja `init`: no debe tocar `tokens.css` ni `tema.css`, ni quitar `--color-*: initial`. Si agrega su propio bloque `:root` con colores neutros, reemplazarlo por `tema-shadcn.css`.
-2. Importar `tema-shadcn.css` después de `tema.css`.
+1. Revisar el diff de `globals.css` que deja `init`: no debe tocar `tokens.css` ni `theme.css`, ni quitar `--color-*: initial`. Si agrega su propio bloque `:root` con colores neutros, reemplazarlo por `tema-shadcn.css`.
+2. Importar `tema-shadcn.css` después de `theme.css`.
 3. Agregar a `components/ui/badge.tsx` las variantes `success` (`bg-success text-success-foreground`) y `warning` (`bg-warning text-warning-foreground`), y en `button.tsx` y `badge.tsx` cambiar `text-white` de `destructive` por `text-destructive-foreground`: en oscuro el rojo es claro y el texto blanco no se leería.
 4. Correr `scripts/verificar-tokens.sh` de la skill `usar-tokens-diseno`, `pnpm typecheck` y `pnpm build`, y revisar ambos modos.
 
