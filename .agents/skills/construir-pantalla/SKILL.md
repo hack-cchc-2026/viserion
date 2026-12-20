@@ -9,6 +9,30 @@ El chat del caso cero y el login fijaron un solo patrón. Seguirlo evita tres fa
 
 Esta skill ordena el código. Para los valores visuales aplica `usar-tokens-diseno`, y antes de dar la pantalla por terminada aplica `verificar-interfaz`.
 
+## Capas
+
+```
+packages/app-web/src/
+  app/
+    <ruta>/page.tsx              protege con RoleGate o requireSession y arma la pantalla
+    <ruta>/_components/          piezas de esa pantalla y su traductor de datos a vista
+    api/                         rutas del servidor (backend)
+    providers.tsx                React Query para toda la app
+  components/
+    access/                      RoleGate, SignOutButton, SessionHeader, AccessDenied
+    <dominio>/                   piezas reutilizables sin datos (conversation, status, work-items...)
+    ui/                          shadcn/ui; ver usar-tokens-diseno
+  lib/
+    auth/                        session, guards, api-guards, actions, paths, session-context
+    contracts/                   esquemas Zod
+    api/                         http, routes, query-keys, una función por recurso, mock/
+    format/                      fechas y textos para mostrar
+  hooks/                         React Query por recurso
+  stores/                        Zustand por pantalla
+```
+
+Los datos van siempre en una dirección: pantalla → hook → `lib/api` → `/api` → servidor.
+
 ## Dónde va cada cosa
 
 | Qué | Dónde | Regla |
@@ -23,7 +47,10 @@ Esta skill ordena el código. Para los valores visuales aplica `usar-tokens-dise
 | Estado de pantalla (pestaña, filtro, panel) | `stores/<pantalla>-ui-store.ts` (Zustand) | Nunca datos del servidor |
 | Lo que debe sobrevivir a recargar o compartirse | Parámetros de la URL | Por ejemplo `?aviso=` |
 | Piezas propias de una pantalla | `app/<ruta>/_components/` | Nombres como componente: `InboxPanel.tsx` |
+| Traducir datos del contrato a lo que muestra un componente | `app/<ruta>/_components/<algo>-view.ts` | Funciones puras, sin React. Por ejemplo `conversation-view.ts`. Solo presentación: el cálculo de negocio lo entrega el servidor |
+| Fechas, horas, plurales y listas en texto | `lib/format/` | Zona horaria `America/Santiago`. No formatear fechas dentro de un componente |
 | Piezas reutilizables sin datos | `components/<dominio>/` | Reciben todo por props; no piden datos ni usan stores |
+| Componentes base (botón, diálogo, pestañas) | `components/ui/` | Vienen de shadcn/ui. Agregar con la CLI, según `usar-tokens-diseno` |
 | Rutas `/api` | `app/api/` | Son de backend. Protegen con `lib/auth/api-guards.ts` |
 
 ## Pasos
