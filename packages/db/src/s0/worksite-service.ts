@@ -571,10 +571,12 @@ async function writeWorksiteOperationalData(
   }
 
   if (saveBaseline) {
+    const snapshotJson = JSON.stringify(snapshot);
+    const preserveBaseline = workId === CASO_CERO_WORK_ID && auditAction === "cargar_obra";
     await tx.worksiteBaseline.upsert({
       where: { workId },
-      create: { workId, snapshotJson: JSON.stringify(snapshot) },
-      update: { snapshotJson: JSON.stringify(snapshot), savedAt: new Date() },
+      create: { workId, snapshotJson },
+      update: preserveBaseline ? {} : { snapshotJson, savedAt: new Date() },
     });
   }
 
@@ -858,23 +860,22 @@ export async function resetWorksite(
     };
   }
 
-  const existingBaseline = await db.worksiteBaseline.findUnique({
-    where: { workId: request.workId },
-  });
-
   let baselineSnapshot: WorksiteSnapshot;
-  if (existingBaseline) {
-    baselineSnapshot = JSON.parse(
-      existingBaseline.snapshotJson,
-    ) as WorksiteSnapshot;
-  } else if (request.workId === CASO_CERO_WORK_ID) {
+  if (request.workId === CASO_CERO_WORK_ID) {
+    // Recupera los datos originales aunque una versión anterior haya reemplazado la línea base guardada.
     baselineSnapshot = loadCasoCeroFromCsvDir();
   } else {
-    return {
-      ok: false,
-      status: 404,
-      error: `No existe una línea base registrada para la obra ${request.workId}.`,
-    };
+    const existingBaseline = await db.worksiteBaseline.findUnique({
+      where: { workId: request.workId },
+    });
+    if (!existingBaseline) {
+      return {
+        ok: false,
+        status: 404,
+        error: `No existe una línea base registrada para la obra ${request.workId}.`,
+      };
+    }
+    baselineSnapshot = JSON.parse(existingBaseline.snapshotJson) as WorksiteSnapshot;
   }
 
   const normalizedBaseline: WorksiteSnapshot = {

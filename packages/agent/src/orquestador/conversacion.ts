@@ -1,5 +1,5 @@
-// Chat de la obra (GET /api/conversation) reconstruido desde SQLite: consultas y avisos del
-// agente (AuditEventRecord), respuestas del proveedor (DeliveryCommitmentRecord), la cuenta de S1
+// Chat de la obra (GET /api/conversation) reconstruido desde SQLite: avisos de S1 dirigidos a
+// quien mira (InternalNotice), consultas del agente (AuditEventRecord), respuestas del proveedor (DeliveryCommitmentRecord), la cuenta de S1
 // y las propuestas de S4 (AlternativeProposalRecord). No hay tabla de mensajes: el chat se
 // reconstruye igual tras un reinicio (escenario «Reconstrucción» de decision-center).
 // La forma coincide con conversationSchema de app-web (lib/contracts), que valida la respuesta.
@@ -87,6 +87,24 @@ export async function construirConversacion({
   const base = await lineaBase(db, obra);
   const entradas: EntradaConversacion[] = [];
 
+  // Avisos preventivos de S1 al responsable. El instante es el de su evento de auditoría (hora
+  // simulada de la obra). Se agregan primero para que, a la misma hora, precedan a la consulta.
+  const avisos = await db.internalNotice.findMany({ where: { workId, recipientId: viewerActorId }, orderBy: { createdAt: "asc" } });
+  const instantes = new Map(
+    (await db.auditEventRecord.findMany({ where: { eventId: { in: avisos.map((a) => `EVT-${a.noticeId}`) } }, select: { eventId: true, occurredAt: true } })).map(
+      (e) => [e.eventId, e.occurredAt],
+    ),
+  );
+  for (const a of avisos) {
+    entradas.push({
+      entryId: `ENT-${a.noticeId}`,
+      kind: "message",
+      occurredAt: instantes.get(`EVT-${a.noticeId}`) ?? obra.simulatedNow,
+      authorId: AUTOR_AGENTE,
+      text: a.body,
+    });
+  }
+
   const eventos = await db.auditEventRecord.findMany({
     where: { workId, category: "consulta", action: { in: ACCIONES_VISIBLES } },
     orderBy: { occurredAt: "asc" },
@@ -97,7 +115,7 @@ export async function construirConversacion({
       kind: "message",
       occurredAt: e.occurredAt,
       authorId: AUTOR_AGENTE,
-      text: e.reason && e.action === "solicitar_aclaracion_interna" ? `${e.summary} ${e.reason}` : e.summary,
+      text: e.summary,
     });
   }
 

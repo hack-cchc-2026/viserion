@@ -8,9 +8,9 @@ flowchart LR
   subgraph B0["Nuestro código · monorepo Next.js"]
     bandeja[/"Tablero y bandejas<br/><small>Partidas, avance, alertas por rol</small>"/]
     chat[/"Chat propio<br/><small>Una conversación por rol</small>"/]
-    orq["Orquestador<br/><small>Flujo fijo; revisa pausa</small>"]
+    orq["Orquestador<br/><small>Bucle acotado con 6 tools; revisa pausa</small>"]
     motor["Motor de reglas<br/><small>Cobertura por bloque, avance y frentes</small>"]
-    interp["Intérprete<br/><small>Entiende respuestas</small>"]
+    interp["Intérprete<br/><small>Agente con tools y validación Zod</small>"]
     canal["Canal<br/><small>Mensajería interna por rol</small>"]
     db[("SQLite<br/><small>Partidas, asignaciones, OC, stock, registro</small>")]
   end
@@ -57,9 +57,9 @@ Leyenda: `==>` flujo principal, `-.->` carga inicial, óvalo = actor o servicio 
 |---|---|---|---|---|
 | `bandeja` | Tablero y bandejas | Partidas, avance, alertas por rol | frontend |  |
 | `chat` | Chat propio | Una conversación por rol | frontend |  |
-| `orq` | Orquestador | Flujo fijo; revisa pausa | backend | Route handlers de Next.js. Sigue el flujo paso a paso, llama a cada pieza y no ejecuta nada si el agente está en pausa. |
+| `orq` | Orquestador | Bucle acotado con 6 tools; revisa pausa | backend | Route handlers de Next.js + bucle agéntico acotado (maxSteps) sobre 6 herramientas (contactar_proveedores, interpretar_respuesta_proveedor, evaluar_cuadrillas, redistribuir_carga, confirmar_propuesta con compuerta humana de servidor y notificar_usuarios). Comprueba pausa, permisos y vigencia antes de actuar y registra cada invocación. |
 | `motor` | Motor de reglas | Cobertura por bloque, avance y frentes | backend | packages/engine: TypeScript puro con tests (Vitest). No importa la IA ni la base de datos. |
-| `interp` | Intérprete | Entiende respuestas | backend | packages/agent: SDK de Anthropic con salida estructurada validada por Zod. Si el texto es ambiguo, pide aclaración en vez de adivinar. |
+| `interp` | Intérprete | Agente con tools y validación Zod | backend | packages/agent: SDK de Anthropic con herramientas acotadas y salida estructurada validada por Zod. En interpretar_respuesta_proveedor la validación determinista exige respaldo en el texto y pide aclaración si es ambiguo en vez de adivinar. |
 | `canal` | Canal | Mensajería interna por rol | backend |  |
 | `db` | SQLite | Partidas, asignaciones, OC, stock, registro | database | Prisma + SQLite. Nada se sobrescribe: cada aprobación crea una versión nueva y todo queda en el registro de auditoría. El esquema queda listo para migrar a Postgres; la migración no entra en la demo. |
 | `reloj` | Reloj diario 7:00 | O botón revisar | backend |  |
@@ -115,5 +115,5 @@ El número es el paso del caso en [prototypes/arquitectura.html](../../prototype
 
 ### IA y código
 
-- Claude solo redacta mensajes y convierte texto en datos.
-- Las cuentas (cobertura por bloque horario y avance) las hace el motor, con tests.
+- Claude razona, redacta mensajes, convierte texto en datos y selecciona entre seis herramientas acotadas (contactar_proveedores, interpretar_respuesta_proveedor, evaluar_cuadrillas, redistribuir_carga, confirmar_propuesta y notificar_usuarios).
+- Las cuentas (cobertura por bloque horario y avance), la validación determinista de compromisos, la pausa y la compuerta de doble conformidad en confirmar_propuesta las ejecuta código con tests.

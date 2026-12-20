@@ -4,6 +4,7 @@
 // Idempotente: revisar dos veces no repite consulta, respuesta, cuenta ni propuesta.
 import type Anthropic from "@anthropic-ai/sdk";
 import type { PrismaClient } from "@reagenda/db";
+import { reviewPtabDispatch } from "@reagenda/db/s1";
 import type { AuditEvent, CanonicalRole, ReadinessEvaluation, WorksiteSnapshot } from "@reagenda/db/contracts";
 import { getCurrentWorksite } from "@reagenda/db/s0";
 import { proposeAlternative } from "@reagenda/engine/proposal-review";
@@ -178,6 +179,12 @@ export async function revisarObra({ db, cliente, actor }: { db: PrismaClient; cl
   if (!ROLES_QUE_REVISAN.includes(actor.role)) return { ok: false, status: 403, error: "Tu cargo no puede revisar la obra." };
   const inicial = await getCurrentWorksite(actor.workId, db);
   if (!inicial) return { ok: false, status: 404, error: `La obra ${actor.workId} aún no ha sido cargada.` };
+
+  // Aviso preventivo de S1 a terreno, una vez por tipo, obra, partida, material y revisión
+  // (monitor-partida-readiness). Acordado con Seba: el chat lo muestra y S3 no lo repite.
+  // [R] La revisión de S1 cubre solo P-TAB; en otras obras responde 422 y se sigue con S3.
+  // En pausa no escribe y el bucle de abajo registra el bloqueo y responde 409.
+  await reviewPtabDispatch(actor.workId, db);
 
   let consultas = 0;
   let compromisos = 0;

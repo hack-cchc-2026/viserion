@@ -7,7 +7,8 @@ Una promesa parcial puede dejar una cuadrilla sin material a mitad de jornada. S
 ## What Changes
 
 - S0 valida, versiona y permite reiniciar la obra sintética. S3 consulta por chat propio e interpreta respuestas nuevas.
-- S4 propone frentes y exige dos conformidades. S5 conserva evidencia en SQLite con Prisma y permite pausar al agente.
+- El agente opera sobre un bucle acotado con seis herramientas explícitas (`contactar_proveedores`, `interpretar_respuesta_proveedor`, `evaluar_cuadrillas`, `redistribuir_carga`, `confirmar_propuesta` con compuerta humana de servidor y `notificar_usuarios`), envolviendo el motor determinista y las validaciones de negocio.
+- S4 propone frentes, procesa correcciones de terreno y exige dos conformidades. S5 conserva evidencia y traza de herramientas en SQLite con Prisma y permite pausar al agente.
 - Se excluyen envíos externos, compras, sustituciones, ERP real, OCR, BIM y optimización global.
 
 ## Capabilities

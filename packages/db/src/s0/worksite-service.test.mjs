@@ -197,6 +197,74 @@ test("Plan 1.3 bloqueo HU-1: rechaza fila de otra obra y conserva intacta la ver
   }
 });
 
+test("Plan 1.3: una carga posterior como v1 conserva la línea base original de P-TAB", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    const actor = { actorId: "ACT-ADMIN", role: "admin" };
+    const original = loadCasoCeroFromCsvDir();
+    assert.equal((await loadWorksite(original, actor, client)).ok, true);
+
+    const baseline = await client.worksiteBaseline.findUniqueOrThrow({
+      where: { workId: CASO_CERO_WORK_ID },
+    });
+    const originalState = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
+    const laterSnapshot = structuredClone(original);
+    laterSnapshot.revision = 2;
+    laterSnapshot.simulatedNow = "2026-12-15T09:00:00-03:00";
+    const changedInventory = laterSnapshot.inventory[0];
+    changedInventory.onHand = 12;
+
+    assert.equal((await loadWorksite(laterSnapshot, actor, client)).ok, true);
+    const current = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
+    assert.equal(current?.planVersion, 1);
+    assert.equal(current?.revision, 2);
+    assert.equal(current?.simulatedNow, laterSnapshot.simulatedNow);
+    const currentInventory = current?.inventory.find(({ materialId }) => materialId === changedInventory.materialId);
+    assert.equal(currentInventory?.onHand, 12);
+    const retainedBaseline = await client.worksiteBaseline.findUniqueOrThrow({
+      where: { workId: CASO_CERO_WORK_ID },
+    });
+    assert.ok(retainedBaseline.snapshotJson === baseline.snapshotJson, "La línea base original debe conservarse");
+    assert.deepEqual(retainedBaseline.savedAt, baseline.savedAt);
+
+    const reset = await resetWorksite({ ...actor, workId: CASO_CERO_WORK_ID, reason: "Ensayo 1.3" }, client);
+    assert.equal(reset.ok, true);
+    assert.equal(reset.simulatedNow, CASO_CERO_SIMULATED_NOW);
+    assert.deepEqual(await getCurrentWorksite(CASO_CERO_WORK_ID, client), originalState);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("Plan 1.3: el reinicio de P-TAB recupera la línea base si una carga previa la reemplazó", async () => {
+  const { client, cleanup } = createTempDb();
+  try {
+    const actor = { actorId: "ACT-ADMIN", role: "admin" };
+    const original = loadCasoCeroFromCsvDir();
+    assert.equal((await loadWorksite(original, actor, client)).ok, true);
+    const originalState = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
+
+    const overwritten = structuredClone(original);
+    overwritten.simulatedNow = "2026-12-15T09:00:00-03:00";
+    overwritten.inventory[0].onHand = 12;
+    await client.worksiteBaseline.update({
+      where: { workId: CASO_CERO_WORK_ID },
+      data: { snapshotJson: JSON.stringify(overwritten) },
+    });
+
+    const reset = await resetWorksite({ ...actor, workId: CASO_CERO_WORK_ID, reason: "Ensayo 1.3" }, client);
+    assert.equal(reset.ok, true);
+    assert.equal(reset.simulatedNow, CASO_CERO_SIMULATED_NOW);
+    assert.deepEqual(await getCurrentWorksite(CASO_CERO_WORK_ID, client), originalState);
+    const restoredBaseline = await client.worksiteBaseline.findUniqueOrThrow({
+      where: { workId: CASO_CERO_WORK_ID },
+    });
+    assert.deepEqual(JSON.parse(restoredBaseline.snapshotJson), original);
+  } finally {
+    await cleanup();
+  }
+});
+
 test("add-demo-role-login 1.1: carga repetida de 6 cuentas sin duplicados y sin sobrescribir contraseñas", async () => {
   const { client, cleanup } = createTempDb();
   try {
