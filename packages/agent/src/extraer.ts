@@ -23,7 +23,7 @@ const SalidaModelo = z.object({
   references: z.object({
     orderId: z.string().nullable().default(null).describe("OC citada literalmente, o null."),
     lineId: z.string().nullable().default(null).describe("Línea citada literalmente, o null."),
-    materialId: z.string().nullable().default(null).describe("Material mencionado, o null."),
+    materialId: z.string().nullable().default(null).describe("Código de material citado literalmente, o null."),
   }).default({ orderId: null, lineId: null, materialId: null }),
   fragments: z.array(z.string()).default([]).describe("Fragmentos literales que respaldan la clasificación y las cantidades/fechas."),
   tramos: z.array(

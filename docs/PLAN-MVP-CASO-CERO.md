@@ -105,6 +105,7 @@ Especificaciones vigentes en `openspec/specs/` para este plan: `demo-role-access
 | [decision-service.ts](../packages/app-web/src/lib/s4/decision-service.ts) sin uso desde que el backoffice llama al orquestador | Acordar si se retira | Nico y Mike |
 | Observaciones de foco del backoffice: el foco vuelve al inicio tras pausar, reanudar o corregir, y los paneles de pestañas no muestran anillo | Corrección menor antes de 5.1 | Mike |
 | Producción atrasada respecto de `main` | Tarea 5.2 | Mike |
+| Informe de Leadway al entrar a `/obras/[workId]` ([present-site-manager-briefing](../openspec/changes/present-site-manager-briefing/tasks.md)): revisión visible, decisión desde el informe y apartado de partidas. Integrado en `main` el 20 de diciembre con ensayo local con el modelo real (tareas 2.1, 2.2, 3.1, 3.2 y 4.2); falta el acuerdo de diseño (1.2) y verlo en producción | Antes de 5.1 | Oscar, con Mike y Valentina |
 | Corrida diaria global a las 07:00 `America/Santiago`; la revisión manual «Revisar ahora» sigue independiente | [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) y [sus tareas](../openspec/changes/archive/2026-12-20-schedule-daily-preventive-analysis/tasks.md); runtime verificado en Compose con datos sintéticos y modelo simulado. Pendiente el ensayo humano del caso cero | Por asignar |
 
 ---

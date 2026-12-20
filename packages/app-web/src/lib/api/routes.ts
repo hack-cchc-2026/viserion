@@ -9,4 +9,7 @@ export const API_ROUTES = {
   agentControl: "/api/agent/control",
   adminDailyAnalysis: "/api/admin/daily-analysis",
   worksiteReset: "/api/worksite/reset",
+  // present-site-manager-briefing 3.2
+  briefing: "/api/briefing",
+  briefingReview: "/api/briefing/review",
 } as const;

@@ -1,4 +1,5 @@
 import { buildAuditLog, buildConversation, buildInbox } from "./responses";
+import { buildBriefing } from "./briefing";
 import { controlAgent, decide, hydrateFromUrl, resetScenario, review, ScenarioError, sendViewerMessage } from "./scenario";
 import type { RequestOptions } from "../http";
 import { API_ROUTES } from "../routes";
@@ -24,6 +25,7 @@ function route(path: string, method: string, body: unknown): Response {
   if (method === "GET" && path === API_ROUTES.inbox) return json(buildInbox());
   if (method === "POST" && path === API_ROUTES.reviews) return json({ newEntries: review() });
   if (method === "GET" && path === API_ROUTES.auditLog) return json(buildAuditLog());
+  if (method === "GET" && path === API_ROUTES.briefing) return json(buildBriefing());
 
   if (method === "POST" && path === API_ROUTES.agentControl) {
     const input = agentControlRequestSchema.safeParse(body);

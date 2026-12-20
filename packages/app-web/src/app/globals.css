@@ -25,3 +25,45 @@ body {
     @apply border-border outline-ring/50;
   }
 }
+
+/*
+ * present-site-manager-briefing 4.1: mascota de Leadway (isotipo) y herramientas del agente.
+ * El estado viaja en data-animo / data-estado; los colores salen del tema. Sin movimiento
+ * cuando la persona pide reducirlo: solo cambian colores y posiciones finales.
+ */
+.mascota .barra,
+.mascota .corchete {
+  transform-box: fill-box;
+  transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1), fill 0.3s;
+}
+.mascota .corchete { fill: var(--color-acento); }
+.mascota[data-animo="espera"] .corchete { fill: var(--color-estado-alerta); }
+.mascota[data-animo="pausa"] { color: var(--color-muted-foreground); }
+.mascota[data-animo="pausa"] .corchete { fill: var(--color-muted-foreground); }
+.mascota[data-animo="falla"] .corchete { fill: var(--color-estado-critico); }
+.mascota[data-animo="listo"] .b2 { transform: translateX(9px); }
+.mascota-halo { opacity: 0; border-color: var(--color-acento); }
+.herramienta-halo { opacity: 0; border-color: var(--color-acento); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascota[data-animo="trabaja"] .b1 { animation: mascota-desliza 1.2s ease-in-out infinite; }
+  .mascota[data-animo="trabaja"] .b2 { animation: mascota-alcanza 1.2s ease-in-out infinite 0.15s; }
+  .mascota[data-animo="trabaja"] .b3 { animation: mascota-desliza 1.2s ease-in-out infinite 0.3s; }
+  .mascota[data-animo="trabaja"] .mascota-halo { animation: agente-halo 1.8s ease-out infinite; }
+  .mascota[data-animo="listo"] .corchete { animation: mascota-asiente 5s ease-in-out infinite 1s; }
+  .mascota[data-animo="espera"] .b2 { animation: mascota-toca 2.4s ease-in-out infinite; }
+  .herramienta[data-estado="activa"] .herramienta-halo { animation: agente-halo 1.4s ease-out infinite; }
+  .agente-latido { animation: agente-latido 1.8s infinite; }
+  .agente-aparece { animation: agente-aparece 0.35s ease both; }
+}
+
+@keyframes mascota-desliza { 50% { transform: translateX(8px); } }
+@keyframes mascota-alcanza { 50% { transform: translateX(12px); } }
+@keyframes mascota-asiente { 0%, 90%, 100% { transform: none; } 94% { transform: translateX(3px); } }
+@keyframes mascota-toca { 0%, 70%, 100% { transform: none; } 80% { transform: translateX(9px); } 90% { transform: translateX(4px); } }
+@keyframes agente-halo { 0% { opacity: 0.5; transform: scale(0.92); } 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes agente-latido {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 8px transparent; }
+}
+@keyframes agente-aparece { from { opacity: 0; transform: translateY(4px); } }

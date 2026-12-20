@@ -35,7 +35,34 @@ export { parsePaintNotice } from "./parse-paint-notice.ts";
 export { construirConversacion, AUTOR_AGENTE, type Conversacion, type EntradaConversacion } from "./orquestador/conversacion.ts";
 export { sumarMinutos } from "./orquestador/reloj.ts";
 export { revisarObra, type ActorRevision, type ResultadoRevision } from "./orquestador/revisar.ts";
-export { revisarPreventivamente, type ResultadoRevisionPreventiva } from "./orquestador/revision-preventiva.ts";
+export {
+  ACCION_REVISION_FALLIDA,
+  ACCION_REVISION_TERMINADA,
+  revisarPreventivamente,
+  type OrigenRevision,
+  type ResultadoRevisionPreventiva,
+} from "./orquestador/revision-preventiva.ts";
+// present-site-manager-briefing: pasos visibles de la revisión e informe de la obra.
+export {
+  GRUPOS_HERRAMIENTAS,
+  grupoDelPaso,
+  ordenarGrupos,
+  textoDelPaso,
+  type FaseRevision,
+  type GrupoHerramienta,
+  type PasoRevision,
+} from "./orquestador/pasos-revision.ts";
+export {
+  construirInforme,
+  huellaPartidas,
+  type DecisionInforme,
+  type EsperaInforme,
+  type EstadoAgente,
+  type EstadoInforme,
+  type HechoInforme,
+  type InformeObra,
+  type PartidaInforme,
+} from "./orquestador/informe.ts";
 export { procesarAnalisisPreventivoDiario } from "./orquestador/analisis-diario.ts";
 export { buildAuditLog, type AuditLogResult, type AuditLogView } from "./orquestador/audit-log.ts";
 export { controlAgent, type AgentControlAction, type AgentControlResult } from "./orquestador/agent-control.ts";

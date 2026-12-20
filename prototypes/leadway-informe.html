@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leadway · Informe de la obra (prototipo)</title>
+<!-- Prototipo de present-site-manager-briefing (tarea 1.1): agente con el isotipo como mascota, herramientas visibles y tablero de partidas actual.
+     Datos sintéticos del caso cero. Colores y tipografías de packages/app-web/src/styles/tokens.css y theme.css. No es código de producción. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>
+/* Tokens (tokens.css) */
+:root{--lw-slate:#0F172A;--lw-teal:#0D9488;--lw-amber:#B45309;--lw-red:#B91C1C;--lw-green:#15803D;--lw-surface:#F8FAFC;--lw-surface-alt:#EEF2F6;
+  --font-display:"Plus Jakarta Sans","Inter Tight",ui-sans-serif,system-ui,sans-serif;--font-sans:"Inter","IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
+/* Tema (theme.css) */
+:root{color-scheme:light;--fondo:var(--lw-surface);--superficie:var(--lw-surface-alt);--texto:var(--lw-slate)}
+.dark{color-scheme:dark;--fondo:var(--lw-slate);--superficie:color-mix(in oklab,var(--lw-surface) 6%,var(--lw-slate));--texto:var(--lw-surface)}
+:root,.dark{--acento:var(--lw-teal);--ok:var(--lw-green);--alerta:var(--lw-amber);--critico:var(--lw-red);--sobre:var(--lw-surface);
+  --suave:color-mix(in oklab,var(--texto) 72%,var(--fondo));--borde:color-mix(in oklab,var(--texto) 12%,transparent)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--fondo);color:var(--texto);font:15px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.tab{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+svg{flex-shrink:0}
+
+.stage{min-height:100dvh;padding:24px 16px 120px}
+.frame{margin:0 auto;max-width:960px}
+
+/* Encabezado de la obra */
+.head{display:flex;align-items:center;gap:12px}
+.head h1{margin:0;font:800 22px/1.2 var(--font-display);letter-spacing:-.01em}
+.head p{margin:2px 0 0;color:var(--suave);font-size:13px}
+.head .grow{flex:1;min-width:0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--borde);background:transparent;cursor:pointer;font-weight:600;white-space:nowrap;transition:background .15s,transform .15s}
+.btn:hover{background:var(--superficie)}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible,summary:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.btn.primary{background:var(--acento);border-color:var(--acento);color:var(--sobre)}
+.btn.ghost{border-color:transparent;color:var(--suave)}
+.btn.icon{width:44px;padding:0}
+
+/* ---------- Apartados ---------- */
+.views{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--superficie)}
+.views button{position:relative;display:flex;align-items:center;gap:6px;height:44px;min-width:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--suave);font-size:14px;font-weight:600;cursor:pointer}
+.views button[aria-selected="true"]{background:var(--fondo);color:var(--texto);box-shadow:0 1px 2px rgb(0 0 0 /.12)}
+.views .new{position:absolute;top:8px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--acento);animation:ping 1.6s infinite;--pc:var(--acento)}
+.views button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.hero{min-height:calc(100dvh - 150px);display:flex;flex-direction:column;justify-content:center;padding-bottom:24px}
+.peek{margin:28px auto 0;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--suave);font-size:14px;cursor:pointer}
+.peek:hover{color:var(--texto);background:var(--superficie)}
+.peek i{width:8px;height:8px;border-radius:2px;background:var(--critico)}
+/* ---------- Agente ---------- */
+.lw{margin-top:0;display:flex;flex-direction:column;align-items:center;text-align:center}
+.mascot{position:relative;width:96px;height:96px;display:grid;place-items:center;border-radius:32px;background:var(--superficie);color:var(--texto)}
+.mascot svg{width:52px;height:52px;overflow:visible}
+.mascot .bar,.mascot .bracket{transform-box:fill-box;transition:transform .5s cubic-bezier(.3,1.4,.5,1),fill .3s}
+.mascot .bracket{fill:var(--acento)}
+.mascot::after{content:"";position:absolute;inset:-6px;border-radius:38px;border:2px solid var(--acento);opacity:0}
+.working .b1{animation:slide 1.2s ease-in-out infinite}
+.working .b2{animation:reach 1.2s ease-in-out infinite .15s}
+.working .b3{animation:slide 1.2s ease-in-out infinite .3s}
+.working.mascot::after{animation:halo 1.8s ease-out infinite}
+@keyframes slide{50%{transform:translateX(8px)}}
+@keyframes reach{50%{transform:translateX(12px)}}
+@keyframes halo{0%{opacity:.5;transform:scale(.92)}100%{opacity:0;transform:scale(1.12)}}
+.done .b2{transform:translateX(9px)}
+.done .bracket{animation:nod 5s ease-in-out infinite 1s}
+@keyframes nod{0%,90%,100%{transform:none}94%{transform:translateX(3px)}}
+.ask .bracket{fill:var(--alerta)}
+.ask .b2{animation:poke 2.4s ease-in-out infinite}
+@keyframes poke{0%,70%,100%{transform:none}80%{transform:translateX(9px)}90%{transform:translateX(4px)}}
+.paused{color:var(--suave)} .paused .bracket{fill:var(--suave)}
+.failed .bracket{fill:var(--critico)}
+
+.badge{margin-top:18px;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 10px;border-radius:999px;background:var(--superficie);font-size:12.5px;font-weight:600;color:var(--suave)}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--acento))}
+.badge.live i{animation:ping 1.6s infinite;--pc:var(--acento)}
+.say{margin:12px 0 0;font:700 24px/1.25 var(--font-display);letter-spacing:-.015em;max-width:30ch;text-wrap:balance}
+.sub{margin:8px 0 0;color:var(--suave);max-width:44ch;text-wrap:pretty}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+
+/* Herramientas del agente: se encienden cuando las usa */
+.tools{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.tool{position:relative;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 10px;border-radius:999px;border:1px solid var(--borde);font-size:13px;color:var(--suave);transition:color .3s,border-color .3s,background .3s}
+.tool svg{opacity:.7}
+.tool.active{color:var(--texto);border-color:var(--acento);background:color-mix(in oklab,var(--acento) 14%,transparent)}
+.tool.active::after{content:"";position:absolute;inset:-4px;border-radius:999px;border:1.5px solid var(--acento);animation:halo 1.4s ease-out infinite}
+.tool.used{color:var(--texto);border-color:color-mix(in oklab,var(--acento) 45%,var(--borde))}
+.tool.used svg{color:var(--acento);opacity:1}
+
+/* Decisión */
+.card{margin:28px auto 0;max-width:460px;padding:20px;border-radius:24px;background:var(--superficie);text-align:left}
+.move{display:flex;align-items:center;justify-content:center;gap:14px;font:700 18px var(--font-display)}
+.move .from{color:var(--suave);text-decoration:line-through;text-decoration-thickness:1px;font-weight:600}
+.move .arrow{color:var(--acento)}
+.when{margin:6px 0 0;text-align:center;color:var(--suave);font-size:13.5px}
+.actions{display:flex;gap:8px;margin-top:18px}
+.actions .primary{flex:1}
+.hint{margin:12px 0 0;text-align:center;color:var(--suave);font-size:13px}
+
+.quiet{margin:22px auto 0;max-width:460px;display:grid;gap:4px}
+.waiting{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--suave);font-size:14px;min-height:28px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--alerta);animation:ping 1.8s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in oklab,var(--pc,var(--alerta)) 55%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}
+.quiet details summary{justify-content:center;color:var(--suave);font-size:14px}
+.quiet details ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:10px;text-align:left}
+.quiet details li{display:flex;gap:10px;font-size:14px}
+.quiet details li svg{color:var(--acento);margin-top:3px}
+.quiet details li span{color:var(--suave)}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:44px;border-radius:12px}
+summary::-webkit-details-marker{display:none}
+summary svg{transition:transform .2s}
+details[open] summary svg.chev{transform:rotate(180deg)}
+.meta{margin-top:22px;display:flex;align-items:center;justify-content:center;gap:4px;color:var(--suave);font-size:13px}
+
+/* ---------- Estado de partidas (igual al tablero actual) ---------- */
+.wi{margin-top:28px}
+.wi-head{display:flex;flex-direction:column;gap:12px}
+.wi h2{font:700 20px var(--font-display);margin:0}
+.filters{display:flex;gap:4px;overflow-x:auto;padding:4px;border-radius:10px;background:var(--superficie);align-self:flex-start;max-width:100%}
+.filters button{display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--suave);font-size:14px;white-space:nowrap;cursor:pointer;flex-shrink:0}
+.filters button[aria-pressed="true"]{background:var(--fondo);color:var(--texto);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 /.12)}
+.wgrid{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:16px}
+.wcard{display:flex;flex-direction:column;height:100%;padding:20px;border-radius:16px;border:1px solid var(--borde);background:var(--fondo);box-shadow:0 1px 2px rgb(0 0 0 /.06)}
+.wcard header{display:flex;align-items:flex-start;gap:12px}
+.wcard header>svg{margin-top:2px;color:var(--suave)}
+.wcard h3{margin:0;font:700 18px/1.2 var(--font-display)}
+.wcard .code{margin:0;font-size:12px;color:var(--suave)}
+.wcard .grow{flex:1;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.chip.shortage{background:color-mix(in oklab,var(--critico) 12%,transparent);color:color-mix(in oklab,var(--critico) 80%,var(--texto))}
+.chip.at_risk{background:color-mix(in oklab,var(--alerta) 15%,transparent);color:color-mix(in oklab,var(--alerta) 80%,var(--texto))}
+.chip.unverified{background:color-mix(in oklab,var(--texto) 12%,transparent);color:var(--suave)}
+.chip.covered{background:color-mix(in oklab,var(--ok) 15%,transparent);color:color-mix(in oklab,var(--ok) 80%,var(--texto))}
+.wcard dl{margin:20px 0;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.wcard dt{font-size:14px;color:var(--suave)}
+.wcard dd{margin:0}
+.wcard .big{font:700 24px var(--font-display)}
+.wcard .sec{margin-top:4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
+.wcard .sec b{font-weight:600}
+.wcard .sec span{font-size:14px;color:var(--suave)}
+.wcard details{margin-top:auto;border-top:1px solid var(--borde);padding-top:4px}
+.wcard summary{justify-content:space-between;color:var(--suave);font-size:14px}
+.wcard details ul{margin:0;padding:0 0 4px;list-style:none;display:grid;gap:6px;font-size:14px;color:var(--suave)}
+.wcard.flash{animation:flash 1.2s ease}
+@keyframes flash{30%{border-color:var(--acento);box-shadow:0 0 0 3px color-mix(in oklab,var(--acento) 25%,transparent)}}
+
+dialog{border:0;border-radius:24px;background:var(--fondo);color:var(--texto);padding:22px;width:min(420px,calc(100vw - 32px))}
+dialog::backdrop{background:rgb(15 23 42 /.55)}
+dialog h3{margin:0 0 12px;font:700 18px var(--font-display)}
+textarea{width:100%;min-height:84px;border-radius:14px;border:1px solid var(--borde);background:var(--superficie);color:var(--texto);padding:10px 12px;font:inherit;resize:vertical}
+textarea:focus-visible{outline:2px solid var(--acento)}
+.drow{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+
+/* Panel del prototipo (no es parte del diseño) */
+.proto{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;display:flex;gap:6px;align-items:center;max-width:calc(100vw - 16px);overflow-x:auto;padding:8px;border-radius:16px;background:#0b1220;color:#e2e8f0;border:1px solid #334155;font-size:13px}
+.proto>*{flex-shrink:0}
+.proto b{padding:0 6px;color:#5eead4;font-weight:600}
+.proto button{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid #334155;background:#111a2e;color:#e2e8f0;cursor:pointer}
+.proto button[aria-pressed="true"]{background:#0D9488;border-color:#0D9488;color:#fff}
+.proto .sep{width:1px;height:24px;background:#334155}
+@media (max-width:760px){.proto{left:8px;right:8px;transform:none;max-width:none}.say{font-size:21px}.head h1{font-size:18px}.views button{padding:0 10px}}
+@media (min-width:640px){.wi-head{flex-direction:row;align-items:center;justify-content:space-between}.filters{align-self:auto}}
+@media (min-width:768px){.wgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- Herramientas (trazos estilo lucide) -->
+  <symbol id="t-compras" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></g></symbol>
+  <symbol id="t-bodega" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v13h18z"/><path d="M7 21v-8h10v8M7 17h10"/></g></symbol>
+  <symbol id="t-proveedores" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></g></symbol>
+  <symbol id="t-cuadrillas" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M1 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M23 21v-2a4 4 0 0 0-3-3.9"/></g></symbol>
+  <symbol id="t-avisos" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- Tipos de partida y estados -->
+  <symbol id="k-partition" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="k-tile" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></g></symbol>
+  <symbol id="k-paint" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="16" height="6" rx="2"/><path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="8" y="16" width="4" height="6" rx="1"/></g></symbol>
+  <symbol id="k-trim" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/></g></symbol>
+  <symbol id="s-shortage" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></g></symbol>
+  <symbol id="s-at_risk" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+  <symbol id="s-covered" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></g></symbol>
+  </defs>
+</svg>
+
+<div class="stage">
+<div class="frame">
+  <header class="head">
+    <div class="grow"><h1>Edificio Caso Cero</h1><p class="tab" id="rev">Plan v1 · datos sintéticos</p></div>
+    <div class="views" role="tablist" aria-label="Apartados de la obra">
+      <button type="button" role="tab" id="tab-agente" aria-controls="v-agente" aria-selected="true" data-v="agente">Leadway</button>
+      <button type="button" role="tab" id="tab-partidas" aria-controls="v-partidas" aria-selected="false" data-v="partidas">Partidas</button>
+    </div>
+    <button class="btn icon" type="button" aria-label="Abrir el chat">
+      <svg width="20" height="20" aria-hidden="true"><use href="#msg"/></svg></button>
+  </header>
+
+  <div class="hero" id="v-agente" role="tabpanel" aria-labelledby="tab-agente">
+  <section class="lw" aria-live="polite" aria-labelledby="say">
+    <div class="mascot" id="mascot" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><g fill="currentColor">
+        <rect class="bar b1" x="0" y="13.2" width="38" height="8.4" rx="1"/>
+        <rect class="bar b2" x="12.5" y="27.8" width="37.3" height="8.4" rx="1"/>
+        <rect class="bar b3" x="0" y="42.4" width="38" height="8.4" rx="1"/>
+        <path class="bracket" d="M43.9 7.7H64V56.3H43.9V46.3H53.9V17.8H43.9Z"/></g></svg>
+    </div>
+    <span class="badge" id="badge"><i></i><span></span></span>
+    <h2 class="say" id="say"></h2>
+    <p class="sub" id="sub"></p>
+    <ul class="tools" id="tools" aria-label="Herramientas que usa Leadway"></ul>
+  </section>
+
+  <div id="body"></div>
+  <button class="peek" type="button" id="peek" data-v="partidas"></button>
+  </div>
+
+  <section class="wi" id="v-partidas" role="tabpanel" aria-labelledby="tab-partidas" hidden>
+    <div class="wi-head">
+      <h2 id="wi-t">Estado de partidas</h2>
+      <div class="filters" role="group" aria-label="Filtrar partidas" id="filters"></div>
+    </div>
+    <ul class="wgrid" id="grid"></ul>
+  </section>
+</div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <form method="dialog">
+    <h3 id="dlg-t">¿Por qué no sirve?</h3>
+    <label class="sr" for="why">Motivo</label>
+    <textarea id="why" required>Los eléctricos siguen en el piso 4.</textarea>
+    <div class="drow"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="ok">Enviar</button></div>
+  </form>
+</dialog>
+
+<nav class="proto" aria-label="Controles del prototipo">
+  <b>Prototipo</b>
+  <button type="button" data-s="entrar">1 · Entrar</button>
+  <button type="button" data-s="esperando">2 · Espera proveedor</button>
+  <button type="button" data-s="decidir">3 · Propone piso 4</button>
+  <button type="button" data-s="corregida">4 · Piso 6</button>
+  <button type="button" data-s="luis">5 · Espera a Luis</button>
+  <button type="button" data-s="v2">6 · Plan v2</button>
+  <button type="button" data-s="pausa">Pausa</button>
+  <button type="button" data-s="error">Error</button>
+  <span class="sep"></span>
+  <button type="button" id="role" aria-pressed="false">Ver como Ana</button>
+  <button type="button" id="theme" aria-pressed="true">Oscuro</button>
+</nav>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const icon = (id, size = 18, cls = "") => `<svg width="${size}" height="${size}" class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const state = { scene: "entrar", role: "carla", timers: [], front: "piso 6", filter: "all", kind: "first" };
+const canAct = () => state.role === "carla";
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+
+/* ---------- Herramientas del agente ---------- */
+const TOOLS = [["compras", "Compras"], ["bodega", "Bodega"], ["proveedores", "Proveedores"], ["cuadrillas", "Cuadrillas"], ["avisos", "Avisos"]];
+let toolState = {};
+function renderTools() {
+  $("#tools").innerHTML = TOOLS.map(([id, label]) => {
+    const st = toolState[id] || "";
+    const sr = st === "active" ? " (usando ahora)" : st === "used" ? " (usada)" : "";
+    return `<li class="tool ${st}">${icon(st === "used" ? "check" : "t-" + id, 15)}${label}<span class="sr">${sr}</span></li>`;
+  }).join("");
+}
+function useTool(id) {
+  for (const k in toolState) if (toolState[k] === "active") toolState[k] = "used";
+  if (id) toolState[id] = "active";
+  renderTools();
+}
+function setTools(used) { toolState = Object.fromEntries(used.map((id) => [id, "used"])); renderTools(); }
+
+/* Pasos reales de la revisión: cada uno usa una herramienta. */
+const STEPS_FIRST = [["Reviso las órdenes de compra…", "compras"], ["Reviso stock y recepciones…", "bodega"], ["Aviso a abastecimiento y a bodega…", "avisos"], ["Consulto a los proveedores…", "proveedores"]];
+const STEPS_PROV = [["Leo la respuesta del proveedor…", "proveedores"], ["Calculo cuánto falta por día…", "bodega"], ["Busco otro frente para la cuadrilla…", "cuadrillas"]];
+const DID_FIRST = [
+  ["Avisé a abastecimiento", "cerámica sin orden de compra"],
+  ["Pedí a bodega el aviso de recepción", "pintura"],
+  ["Consulté al proveedor de tabiques", "por WhatsApp"],
+];
+
+function clearTimers() { state.timers.forEach(clearTimeout); state.timers = []; }
+function later(fn, ms) { state.timers.push(setTimeout(fn, reduce ? 0 : ms)); }
+
+function mood(m) { $("#mascot").className = "mascot " + (m || ""); }
+function badge(text, color, live = false) {
+  const b = $("#badge"); b.className = "badge" + (live ? " live" : ""); b.style.setProperty("--c", color);
+  b.querySelector("span").textContent = text;
+}
+function speak(say, sub = "") {
+  for (const [id, t] of [["#say", say], ["#sub", sub]]) {
+    const el = $(id); el.textContent = t; el.classList.remove("fade"); void el.offsetWidth; el.classList.add("fade");
+  }
+}
+
+/* La revisión en vivo: la mascota trabaja, dice qué hace y enciende la herramienta que usa. */
+function playReview(steps, onDone, keep = []) {
+  clearTimers();
+  $("#body").innerHTML = "";
+  mood("working");
+  badge("Agente · trabajando solo", "var(--acento)", true);
+  setTools(keep);
+  steps.forEach(([t, tool], i) => later(() => { speak(t, "No cambio el plan sin tu aprobación."); useTool(tool); }, i * 1100));
+  later(() => { useTool(null); onDone(); }, steps.length * 1100 + 300);
+}
+
+function did(items) {
+  return `<details><summary>Hice ${items.length} cosas por mi cuenta ${icon("down", 16, "chev")}</summary>
+    <ul>${items.map(([b, p]) => `<li>${icon("check", 16)}<div>${b}${p ? ` <span>· ${p}</span>` : ""}</div></li>`).join("")}</ul></details>`;
+}
+const waiting = (t) => `<div class="waiting"><span class="pulse"></span>${t}</div>`;
+function meta(time, how = "al entrar") {
+  const again = canAct() ? `<button class="btn ghost icon" type="button" data-s="entrar" aria-label="Revisar de nuevo" title="Revisar de nuevo">${icon("refresh", 16)}</button>` : "";
+  return `<div class="meta tab">Revisé ${how} · ${time}${again}</div>`;
+}
+function decision(from, to, when) {
+  const actions = canAct()
+    ? `<div class="actions"><button class="btn primary" type="button" id="approve">${icon("check", 16)}Aprobar</button>
+       <button class="btn" type="button" id="fix">Corregir</button>
+       <button class="btn icon" type="button" aria-label="Preguntar en el chat">${icon("msg", 18)}</button></div>
+       <p class="hint">El subcontratista también confirma antes de cambiar el plan.</p>`
+    : `<p class="hint">Decide el jefe de terreno.</p>`;
+  return `<div class="card fade"><div class="move"><span class="from">${from}</span><span class="arrow">${icon("arrow", 20)}</span><span>${to}</span></div>
+    <p class="when tab">${when}</p>${actions}</div>`;
+}
+function body(html) {
+  $("#body").innerHTML = html;
+  const ap = $("#approve"); if (ap) ap.onclick = () => go("luis");
+  const fx = $("#fix"); if (fx) fx.onclick = () => $("#dlg").showModal();
+}
+
+/* ---------- Estado de partidas: misma información que WorkItemsBoard ---------- */
+const STATUS = {
+  shortage: ["Con faltante", "Con faltante"], at_risk: ["En riesgo", "En riesgo"],
+  unverified: ["Por verificar", "Por verificar"], covered: ["Cubierta", "Cubiertas"],
+};
+const ORDER = ["shortage", "at_risk", "unverified", "covered"];
+function items() {
+  const tab = {
+    first: { status: "shortage", shortage: "120 planchas", sec: ["Fecha requerida", "jue 17", "13:00"], summary: "Despacho sin confirmar por el proveedor",
+      details: ["Avance: 35% real frente a 40% previsto", "Despacho sin confirmar por el proveedor", "TB3: faltan 60 planchas el jue 17 a las 13:00", "TB4: faltan 60 planchas el vie 18 a las 08:00"] },
+    prov: { status: "shortage", shortage: "50 planchas", sec: ["Fecha requerida", "jue 17", "13:00"], summary: "Llegan 70 el miércoles y 50 el lunes",
+      details: ["Avance: 35% real frente a 40% previsto", "El proveedor confirmó 70 planchas el mié 16 y 50 el lun 21", "TB3: faltan 25 planchas el jue 17 a las 13:00", "TB4: faltan 25 planchas el vie 18 a las 08:00"] },
+    v2: { status: "covered", shortage: "0 planchas", sec: ["Plan del día", "30 planchas", null], summary: `Cuadrilla en el ${state.front} jueves y viernes`,
+      details: ["Avance: 35% real frente a 40% previsto", `Plan v2: TB3 y TB4 en el ${state.front}`, "Las 70 planchas del mié 16 cubren el plan"] },
+  }[state.kind];
+  return [
+    { id: "P-TAB", name: "Tabiques pisos 5 y 6", kind: "partition", ...tab },
+    { id: "P-CER", name: "Cerámica baños", kind: "tile", status: "shortage", shortage: "60 m²", sec: ["Fecha requerida", "lun 22", "08:00"], summary: "Sin orden de compra emitida",
+      details: ["Avance: dato pendiente", "Sin orden de compra emitida", "CB1: faltan 60 m² el lun 22 a las 08:00"] },
+    { id: "P-PIN", name: "Pintura muros", kind: "paint", status: "at_risk", shortage: "0 litros", sec: ["Plan del día", "40 litros", null], summary: "Falta el aviso de recepción de bodega",
+      details: ["Avance: 20% real frente a 20% previsto", "Falta el aviso de recepción de bodega", "Entrega de 80 litros prevista el mié 16"] },
+    { id: "P-MOL", name: "Molduras piso 2", kind: "trim", status: "covered", shortage: "0 m", sec: ["Plan del día", "24 m", null], summary: "Material disponible para el plan",
+      details: ["Avance: 60% real frente a 55% previsto"] },
+  ];
+}
+function showView(v) {
+  const partidas = v === "partidas";
+  $("#v-agente").hidden = partidas; $("#v-partidas").hidden = !partidas;
+  $("#tab-agente").setAttribute("aria-selected", String(!partidas));
+  $("#tab-partidas").setAttribute("aria-selected", String(partidas));
+  if (partidas) { $("#tab-partidas .new")?.remove(); state.unseen = false; }
+  scrollTo(0, 0);
+}
+function renderGrid(kind, flash) {
+  if (kind) state.kind = kind;
+  const all = items();
+  const short = all.filter((i) => i.status === "shortage").length;
+  $("#peek").innerHTML = `<i></i>Ver partidas · ${short} con faltante ${icon("arrow", 16)}`;
+  if (flash && $("#v-partidas").hidden && !$("#tab-partidas .new")) $("#tab-partidas").insertAdjacentHTML("beforeend", '<span class="new"><span class="sr">Hay cambios</span></span>');
+  const opts = [["all", "Todas", all.length], ...ORDER.map((s) => [s, STATUS[s][1], all.filter((i) => i.status === s).length]).filter((o) => o[2] > 0)];
+  if (!opts.some((o) => o[0] === state.filter)) state.filter = "all";
+  $("#filters").innerHTML = opts.map(([v, l, n]) => `<button type="button" data-f="${v}" aria-pressed="${state.filter === v}">${l} <span class="tab">${n}</span></button>`).join("");
+  const visible = all.filter((i) => state.filter === "all" || i.status === state.filter).sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
+  $("#grid").innerHTML = visible.map((i) => `<li><article class="wcard${flash && i.id === "P-TAB" ? " flash" : ""}" aria-labelledby="it-${i.id}">
+    <header>${icon("k-" + i.kind, 24)}<div class="grow"><h3 id="it-${i.id}">${i.name}</h3><p class="code tab">${i.id}</p></div>
+      <span class="chip ${i.status}">${icon("s-" + (i.status === "unverified" ? "at_risk" : i.status), 14)}${STATUS[i.status][0]}</span></header>
+    <dl><div><dt>Faltante</dt><dd class="big tab">${i.shortage}</dd></div>
+      <div><dt>${i.sec[0]}</dt><dd class="sec tab"><b>${i.sec[1]}</b>${i.sec[2] ? `<span>${i.sec[2]}</span>` : ""}</dd></div></dl>
+    <details><summary><span>${i.summary}</span>${icon("down", 16, "chev")}</summary><ul>${i.details.map((d) => `<li>${d}</li>`).join("")}</ul></details>
+  </article></li>`).join("");
+}
+
+/* ---------- Escenas ---------- */
+const SCENES = {
+  entrar() {
+    $("#rev").textContent = "Plan v1 · datos sintéticos";
+    renderGrid("first");
+    playReview(STEPS_FIRST, () => SCENES.esperando());
+  },
+  esperando() {
+    clearTimers(); renderGrid("first"); mood("done"); setTools(["compras", "bodega", "avisos", "proveedores"]);
+    badge("Agente · esperando a proveedores", "var(--alerta)");
+    speak("Todo avisado. Espero a los proveedores.", "2 partidas con faltante y 1 en riesgo. Te traigo una propuesta apenas respondan.");
+    body(`<div class="quiet">${waiting("Esperando respuesta del proveedor de tabiques")}${did(DID_FIRST)}</div>${meta("08:01")}`);
+  },
+  decidir() {
+    state.front = "piso 4"; renderGrid("prov", true);
+    playReview(STEPS_PROV, () => {
+      mood("ask"); badge("Agente · espera tu decisión", "var(--alerta)");
+      speak("El proveedor respondió. Faltan 50 planchas el jueves y viernes.", "¿Muevo a la cuadrilla de tabiques mientras llegan?");
+      body(`${decision("Piso 5 norte", "Piso 4", "Jue 17 tarde y vie 18 mañana")}<div class="quiet">${did([["Registré la respuesta del proveedor", "70 el miércoles, 50 el lunes"], ["Recalculé el faltante por día", "tabiques"], ["Busqué frentes con trabajo de la misma especialidad", ""]])}</div>${meta("08:13", "con la respuesta del proveedor")}`);
+    }, ["compras", "avisos"]);
+  },
+  corregida() {
+    state.front = "piso 6"; renderGrid("prov");
+    const reason = $("#why").value.trim() || "Los eléctricos siguen en el piso 4.";
+    playReview([["Descarto el piso 4…", "cuadrillas"], ["Busco otro frente para la cuadrilla…", "cuadrillas"]], () => {
+      mood("ask"); badge("Agente · espera tu decisión", "var(--alerta)");
+      speak("Entendido. ¿Y el piso 6?", "Está liberado y tiene material para la cuadrilla.");
+      body(`${decision("Piso 5 norte", "Piso 6", "Jue 17 tarde y vie 18 mañana")}<div class="quiet">${did([["Registré tu corrección", reason], ["Descarté el piso 4", ""], ["Encontré el piso 6 liberado", ""]])}</div>${meta("08:14", "con tu corrección")}`);
+    }, ["compras", "bodega", "avisos", "proveedores"]);
+  },
+  luis() {
+    clearTimers(); renderGrid("prov"); mood("done"); setTools(["compras", "bodega", "avisos", "proveedores", "cuadrillas"]);
+    badge("Agente · esperando al subcontratista", "var(--alerta)");
+    speak("Aprobado. Ahora falta el subcontratista.", `Le pedí a Luis que confirme el ${state.front} por el chat.`);
+    body(`<div class="quiet">${waiting("Esperando a Luis · Tabiques Luis Ltda.")}${did([["Registré tu aprobación", cap(state.front)], ["Pedí conformidad al subcontratista", "por el chat"]])}</div>${meta("08:15")}`);
+  },
+  v2() {
+    clearTimers(); renderGrid("v2", true); mood("done"); setTools(["compras", "bodega", "avisos", "proveedores", "cuadrillas"]);
+    badge("Agente · al día", "var(--ok)");
+    $("#rev").textContent = "Plan v2 · datos sintéticos";
+    speak(`Listo: la cuadrilla va al ${state.front}.`, "Plan actualizado con tu aprobación y la del subcontratista.");
+    body(`<div class="quiet">${did([["Actualicé el plan", "versión 2"], ["Reasigné las reservas de material", `al ${state.front}`], ["Avisé a bodega", "destino de las 70 planchas"]])}</div>${meta("08:21")}`);
+  },
+  pausa() {
+    clearTimers(); renderGrid("first"); mood("paused"); setTools([]);
+    badge("Agente · en pausa", "var(--suave)");
+    speak("Estoy en pausa.", "Administración me pausó a las 09:10. No reviso, no aviso ni consulto hasta que me reanude.");
+    body("");
+  },
+  error() {
+    clearTimers(); mood("failed"); setTools(["compras", "bodega"]);
+    badge("Agente · revisión incompleta", "var(--critico)");
+    speak("No pude terminar la revisión.", "No cambié nada del plan. Puedes reintentar sin duplicar avisos.");
+    body(`<div class="meta"><button class="btn primary" type="button" data-s="entrar">${icon("refresh", 16)}Reintentar</button></div>`);
+  },
+};
+
+function go(scene) {
+  state.scene = scene;
+  document.querySelectorAll(".proto [data-s]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === scene)));
+  SCENES[scene]();
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-s]"); if (b) return go(b.dataset.s);
+  const f = e.target.closest("[data-f]"); if (f) { state.filter = f.dataset.f; renderGrid(); }
+  const v = e.target.closest("[data-v]"); if (v) showView(v.dataset.v);
+});
+$("#dlg").addEventListener("close", () => { if ($("#dlg").returnValue === "ok") go("corregida"); });
+$("#role").onclick = (e) => {
+  state.role = state.role === "carla" ? "ana" : "carla";
+  e.currentTarget.setAttribute("aria-pressed", String(state.role === "ana"));
+  e.currentTarget.textContent = state.role === "ana" ? "Ver como Carla" : "Ver como Ana";
+  go(state.scene === "entrar" ? "esperando" : state.scene);
+};
+$("#theme").onclick = (e) => {
+  const dark = document.documentElement.classList.toggle("dark");
+  e.currentTarget.setAttribute("aria-pressed", String(dark));
+  e.currentTarget.textContent = dark ? "Oscuro" : "Claro";
+};
+
+/* Abrir un estado directo: ?escena=decidir&tema=claro&rol=ana */
+const params = new URLSearchParams(location.search);
+if (params.get("tema") === "claro") $("#theme").click();
+if (params.get("rol") === "ana") { state.role = "ana"; $("#role").setAttribute("aria-pressed", "true"); $("#role").textContent = "Ver como Carla"; }
+go(SCENES[params.get("escena")] ? params.get("escena") : "entrar");
+if (params.get("vista") === "partidas") showView("partidas");
+</script>
+</body>
+</html>
