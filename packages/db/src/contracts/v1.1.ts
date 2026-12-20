@@ -442,3 +442,18 @@ export interface ResetWorksiteResponse {
   simulatedNow: string;
   restoredAt: string;
 }
+
+export type DailyPreventiveAnalysisRequest = Record<string, never>;
+
+export type DailyPreventiveAnalysisWorkStatus = "completed" | "paused" | "failed";
+export type DailyPreventiveAnalysisPtabStatus = "completed" | "not_applicable" | "paused" | "failed";
+
+export interface DailyPreventiveAnalysisWorkResult {
+  workId: string;
+  status: DailyPreventiveAnalysisWorkStatus;
+  ptabDispatch: DailyPreventiveAnalysisPtabStatus;
+}
+
+export interface DailyPreventiveAnalysisResponse {
+  results: DailyPreventiveAnalysisWorkResult[];
+}

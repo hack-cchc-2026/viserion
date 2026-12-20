@@ -30,6 +30,7 @@ import { joinWithAnd, weekdayAndDay } from "../orquestador/text.ts";
 import { sumarMinutos } from "../orquestador/reloj.ts";
 import {
   esErrorDuplicadoPrisma,
+  puedeActuarComoTerreno,
   registrarTrazaTool,
   type ContextoEjecucionAgente,
 } from "./contexto.ts";
@@ -471,7 +472,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
       }
 
       // Revisión de Oscar para Nico: el cargo se revisa antes que la evaluación, para registrar el motivo real (RN13).
-      if (blockedFrontId && ctx.actor.role !== "site_manager") {
+      if (blockedFrontId && !puedeActuarComoTerreno(ctx.actor)) {
         await registrarTrazaTool(ctx, {
           obra,
           tool: "redistribuir_carga",
@@ -754,7 +755,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
       }
 
       if (action === "aprobar_terreno" || action === "rechazar_terreno") {
-        if (ctx.actor.role !== "site_manager") {
+        if (!puedeActuarComoTerreno(ctx.actor)) {
           const motivo = "Solo el jefe de terreno autenticado puede aprobar o rechazar una propuesta (RN13).";
           await registrarTrazaTool(ctx, {
             obra,

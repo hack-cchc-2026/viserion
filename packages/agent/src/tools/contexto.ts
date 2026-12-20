@@ -38,6 +38,29 @@ export type CategoriaAuditoria =
 
 export type ModoEjecucionAgente = "review" | "terrain_correction" | "confirm";
 
+export const PRINCIPAL_ANALISIS_DIARIO = {
+  actorId: "daily-analysis-service",
+  principal: "daily-analysis",
+} as const;
+
+export type ActorEjecucionAgente =
+  | { actorId: string; role: CanonicalRole }
+  | typeof PRINCIPAL_ANALISIS_DIARIO;
+
+export type ActorRevision = ActorEjecucionAgente & { workId: string };
+
+export const actorServicioAnalisisDiario = (workId: string): ActorRevision => ({
+  ...PRINCIPAL_ANALISIS_DIARIO,
+  workId,
+});
+
+export const esPrincipalAnalisisDiario = (
+  actor: ActorEjecucionAgente,
+): actor is typeof PRINCIPAL_ANALISIS_DIARIO => "principal" in actor && actor.principal === "daily-analysis";
+
+export const puedeActuarComoTerreno = (actor: ActorEjecucionAgente): boolean =>
+  "role" in actor && actor.role === "site_manager";
+
 export type ConformidadSubcontratistaVerificada = {
   actorId: string;
   confirmedAt: string;
@@ -66,7 +89,7 @@ export type ContextoEjecucionAgente = {
   db: PrismaClient;
   modelo: ModeloLenguaje;
   workId: string;
-  actor: { actorId: string; role: CanonicalRole };
+  actor: ActorEjecucionAgente;
   mode: ModoEjecucionAgente;
   modelId: string;
   subcontractorConfirmation?: ConformidadSubcontratistaVerificada;

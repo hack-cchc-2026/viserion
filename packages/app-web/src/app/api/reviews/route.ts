@@ -1,6 +1,5 @@
-import { construirConversacion, crearModelo, revisarObra } from "@reagenda/agent";
+import { construirConversacion, crearModelo, revisarPreventivamente } from "@reagenda/agent";
 import { prisma } from "@reagenda/db";
-import { reviewPtabDispatch, reviewSupplyRestrictions } from "@reagenda/db/s1";
 import { connection, type NextRequest } from "next/server";
 import { resolveChatActor } from "@/lib/auth/api-guards";
 import { reviewResponseSchema } from "@/lib/contracts/conversation.schemas";
@@ -29,19 +28,14 @@ export async function POST(request: NextRequest) {
 
   const { actorId, workId, role } = resolved.actor;
   const before = await countEntries(workId, actorId);
-  const dispatchReview = await reviewPtabDispatch(workId);
-  if (!dispatchReview.ok) return Response.json({ ok: false, error: "No se pudo revisar el despacho de P-TAB." }, { status: dispatchReview.status });
-  const supplyReview = await reviewSupplyRestrictions(workId);
-  if (!supplyReview.ok) return Response.json({ ok: false, error: "No se pudieron revisar las restricciones de compra y recepción." }, { status: supplyReview.status });
   const modelo = crearModelo();
   if (!modelo) {
     return Response.json({ ok: false, error: "El intérprete no está configurado en el servidor." }, { status: 503 });
   }
-  const result = await revisarObra({
+  const result = await revisarPreventivamente({
     db: prisma,
     modelo,
     actor: { actorId, role, workId },
-    usarHerramientas: true,
   });
   if (!result.ok) return Response.json({ ok: false, error: result.error }, { status: result.status });
 

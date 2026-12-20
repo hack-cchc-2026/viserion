@@ -35,6 +35,7 @@ export { parsePaintNotice } from "./parse-paint-notice.ts";
 export { construirConversacion, AUTOR_AGENTE, type Conversacion, type EntradaConversacion } from "./orquestador/conversacion.ts";
 export { sumarMinutos } from "./orquestador/reloj.ts";
 export { revisarObra, type ActorRevision, type ResultadoRevision } from "./orquestador/revisar.ts";
+export { revisarPreventivamente, type ResultadoRevisionPreventiva } from "./orquestador/revision-preventiva.ts";
 export { buildAuditLog, type AuditLogResult, type AuditLogView } from "./orquestador/audit-log.ts";
 export { controlAgent, type AgentControlAction, type AgentControlResult } from "./orquestador/agent-control.ts";
 export { buildInbox, type Inbox, type InboxNotification } from "./orquestador/inbox.ts";
@@ -45,6 +46,7 @@ export { plural } from "./orquestador/text.ts";
 export {
   ETIQUETAS_HERRAMIENTAS,
   NOMBRES_HERRAMIENTAS,
+  actorServicioAnalisisDiario,
   crearContextoAgente,
   registrarTrazaTool,
   type CategoriaAuditoria,
