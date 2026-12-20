@@ -239,3 +239,17 @@ test("3.1: la huella de partidas cambia con el faltante y no con el orden", () =
   const otra = partidas.map((p) => (p.workItemId === "P-TAB" ? { ...p, shortage: "50 planchas" } : p));
   assert.notEqual(huellaPartidas(otra), base);
 });
+
+test("3.1: tras confirmarse un plan nuevo, el informe lo dice y sigue pidiendo revisar la versión nueva", async (t) => {
+  const db = await obraTemporal(t);
+  await revisarPreventivamente({ db, modelo, actor: carla, runner: avisarYConsultar, enviar: enviado, origin: "entry" });
+  const antes = await construirInforme({ db, workId: WORK_ID, viewer: carla, partidas });
+  assert.equal(antes?.status, "listo");
+
+  // Como al aplicar la propuesta con las dos conformidades: sube la versión del plan y la revisión de la obra.
+  await db.work.update({ where: { workId: WORK_ID }, data: { planVersion: { increment: 1 }, revision: { increment: 1 } } });
+  const despues = await construirInforme({ db, workId: WORK_ID, viewer: carla, partidas });
+  assert.equal(despues?.status, "falta_revisar");
+  assert.equal(despues?.say, "Plan actualizado a la versión 2.");
+  assert.match(despues?.detail ?? "", /^Lo confirmaron terreno y el subcontratista\./);
+});

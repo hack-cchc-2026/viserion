@@ -193,7 +193,12 @@ export function validarCompromiso(
   for (const fragment of fragments) {
     if (!fragment.trim() || !texto.includes(normalizar(fragment))) motivos.push({ codigo: "fragmento_no_en_mensaje", detalle: `El fragmento «${fragment}» no aparece en el mensaje original.` });
   }
-  for (const reference of [references.orderId, references.lineId, references.materialId]) {
+  // Revisión de Oscar para Seba: el prompt entrega `ctx.materialId` (por ejemplo MAT-PLANCHA-YC) y el proveedor
+  // escribe «planchas», así que exigir ese código literal dejaba en aclaración toda respuesta válida (ensayo del
+  // 2026-12-20). El material de la propia consulta no es inventado; uno distinto sigue cayendo en
+  // `referencia_incompatible`, y la OC y la línea siguen exigiendo cita literal.
+  const materialCitado = references.materialId && references.materialId !== ctx.materialId ? references.materialId : null;
+  for (const reference of [references.orderId, references.lineId, materialCitado]) {
     if (reference && !texto.includes(normalizar(reference))) motivos.push({ codigo: "referencia_no_en_mensaje", detalle: `La referencia «${reference}» no aparece en el mensaje original.` });
   }
   if (references.lineId && references.lineId !== ctx.lineId) motivos.push({ codigo: "referencia_incompatible", detalle: `La línea «${references.lineId}» no corresponde a la consulta ${ctx.lineId}.` });

@@ -263,6 +263,11 @@ export async function construirInforme({
     if (decision) return [`Hay una propuesta para ${decision.workItemName.toLowerCase()}.`, "Espera la decisión del jefe de terreno."];
     if (conformidad) return ["Aprobado. Ahora falta el subcontratista.", `Le pedí que confirme el ${conformidad.frontName.toLowerCase()}.`];
     if (conversacion.awaitingSupplierReply) return ["Todo avisado. Espero a los proveedores.", `${resumen} Te traigo una propuesta apenas respondan.`];
+    // El plan cambió después de la última revisión (por ejemplo, terreno aprobó y el subcontratista confirmó):
+    // se dice tal cual. Sigue faltando revisar la versión nueva; se revisa al volver a entrar o con «Revisar de nuevo».
+    if (status === "falta_revisar" && ultimaTerminada && obra.planVersion > ultimaTerminada.resultingPlanVersion) {
+      return [`Plan actualizado a la versión ${obra.planVersion}.`, `Lo confirmaron terreno y el subcontratista. ${resumen}`];
+    }
     if (status === "falta_revisar") return ["Todavía no reviso lo último de la obra.", resumen];
     if (obra.planVersion > 1) return [`Plan al día en la versión ${obra.planVersion}.`, resumen];
     return ["Todo al día.", resumen];

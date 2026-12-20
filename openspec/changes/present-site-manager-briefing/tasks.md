@@ -168,6 +168,13 @@ Notas para quien implemente:
     - las herramientas usadas se acumulan desde el último reinicio (las del procesamiento de la respuesta no se veían);
     - la revisión al entrar se decide una sola vez por carga: con la página abierta, el cambio de revisión por el plan v2 disparaba otra revisión.
   - Encontrado y corregido (revisión para Seba y Nico en `packages/db/src/s1/review-supplies.ts`): cada cambio de revisión volvía a registrar `avisar_sin_oc` y `avisar_sin_aviso_recepcion`. Ahora no se repite el aviso si la restricción no cambió; prueba en `review-supplies.test.mjs`.
+  - Segundo ensayo 2026-12-20, tras integrar `improve-leadway-agent-chat` de main, con el modelo real y la obra reiniciada:
+    - al entrar Carla, la revisión tardó 14,7 s; pasos en pantalla: «Veo si hay que consultar…», «Aviso a los responsables…» (Avisos), «Consulto a los proveedores…» (Proveedores); la consulta salió por WhatsApp al sandbox (`envio_whatsapp` = enviado);
+    - respuesta nueva del proveedor, no del guion («80 planchas el miércoles 23 y las 40 restantes el martes 29»), por `procesarRespuestaProveedor` con envío simulado: el agente calculó «Faltan 40 planchas en B1 y B2» y propuso el piso 4 el lunes 28; se encendieron las cinco herramientas;
+    - Carla vio «Partidas (con cambios)», aprobó desde el informe; Luis confirmó; la página de Carla se actualizó sin recargar; Ana vio la propuesta sin acciones.
+  - Encontrado y corregido en ese ensayo:
+    - el validador de main exigía que el código de material (`MAT-PLANCHA-YC`) apareciera literal en el mensaje del proveedor y dejaba en aclaración toda respuesta válida (revisión para Seba en `validar.ts`, con prueba);
+    - tras el plan v2 el informe decía «Todavía no reviso lo último de la obra»; ahora dice «Plan actualizado a la versión 2. Lo confirmaron terreno y el subcontratista.» y sigue pidiendo revisar la versión nueva (prueba en `informe.test.ts`).
 
 ## 5. Documentación
 
