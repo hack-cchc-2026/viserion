@@ -15,6 +15,7 @@ import {
   sendMessageRequestSchema,
   sendMessageResponseSchema,
 } from "@/lib/contracts/conversation.schemas";
+import { saveMessage } from "@/lib/chat/save-message";
 
 export const maxDuration = 30;
 
@@ -50,6 +51,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const { actorId, role, workId } = resolved.actor;
+  const text = parsedInput.data.text;
+  if (role !== "admin" && role !== "site_manager") {
+    const saved = await saveMessage({ actor: resolved.actor, text });
+    if (!saved.ok) {
+      return Response.json(
+        { ok: false, error: saved.error },
+        { status: saved.status },
+      );
+    }
+    return Response.json(sendMessageResponseSchema.parse({ entry: saved.entry }));
+  }
+
   const modelo = crearModelo();
   if (!modelo) {
     return Response.json(
@@ -62,7 +76,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { actorId, role, workId } = resolved.actor;
   const obra = await getCurrentWorksite(workId, prisma);
   if (!obra) {
     return Response.json(
@@ -81,9 +94,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const text = parsedInput.data.text;
-  // Revisión de Oscar para Nico: reloj simulado de la obra y partida en foco (P-TAB en el caso cero),
-  // no la hora real ni `obra.workItems[0]` (que es P-CER).
   const userOccurredAt = await siguienteInstante(prisma, obra);
   const userEventId = `EVT-MSG-${randomUUID().slice(0, 8).toUpperCase()}`;
   const workItemId = await partidaEnFoco(prisma, obra);
@@ -122,9 +132,9 @@ export async function POST(request: NextRequest) {
     orderBy: { createdAt: "desc" },
     take: 2,
   });
-  const propuestaActiva = propuestas.find((p) => p.status === "propuesta");
+  const propuestaActiva = propuestas.find((proposal) => proposal.status === "propuesta");
   const frentesTexto = obra.fronts
-    .map((f) => `${f.frontId} (${f.name}, liberado=${f.released})`)
+    .map((front) => `${front.frontId} (${front.name}, liberado=${front.released})`)
     .join(", ");
 
   const promptUsuario = [
@@ -194,15 +204,15 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  const payload = sendMessageResponseSchema.parse({
-    entry: {
-      entryId: `ENT-${userEventId}`,
-      occurredAt: userOccurredAt,
-      kind: "message",
-      authorId: actorId,
-      text,
-    },
-  });
-
-  return Response.json(payload);
+  return Response.json(
+    sendMessageResponseSchema.parse({
+      entry: {
+        entryId: `ENT-${userEventId}`,
+        occurredAt: userOccurredAt,
+        kind: "message",
+        authorId: actorId,
+        text,
+      },
+    }),
+  );
 }

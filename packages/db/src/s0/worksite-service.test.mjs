@@ -83,7 +83,7 @@ test("Plan 1.3 positivo: carga CSV sintético de P-TAB como versión 1 y reconst
     assert.equal(csvSnapshot.workId, CASO_CERO_WORK_ID);
     assert.equal(csvSnapshot.actors.length, 7);
     assert.equal(csvSnapshot.workItems.length, 4);
-    assert.equal(csvSnapshot.plan.length, 7);
+    assert.equal(csvSnapshot.plan.length, 8);
     assert.equal(csvSnapshot.candidateActivities.length, 2);
 
     const loadRes = await loadWorksite(
@@ -100,7 +100,7 @@ test("Plan 1.3 positivo: carga CSV sintético de P-TAB como versión 1 y reconst
     const persisted = await getCurrentWorksite(CASO_CERO_WORK_ID, client);
     assert.ok(persisted);
     assert.equal(persisted.planVersion, 1);
-    assert.equal(persisted.plan.map((a) => a.assignmentId).join(","), "MOL1,PIN1,TB1,TB2,TB3,TB4,CER1");
+    assert.equal(persisted.plan.map((a) => a.assignmentId).join(","), "MOL0,MOL1,PIN1,TB1,TB2,TB3,TB4,CER1");
     assert.equal(persisted.inventory.find((i) => i.materialId === "MAT-PLANCHA-YC")?.onHand, 0);
     assert.equal(persisted.inventory.find((i) => i.materialId === "MAT-PERFIL-MET")?.onHand, 380);
     assert.equal(persisted.fronts.find((f) => f.frontId === "F-P4")?.released, true);
@@ -177,7 +177,7 @@ test("Plan 1.3 bloqueo HU-1: rechaza fila de otra obra y conserva intacta la ver
     const invalid = structuredClone(valid);
     invalid.revision = 2;
     invalid.planVersion = 2;
-    invalid.plan[0].workId = "OBRA-AJENA";
+    invalid.plan.find((assignment) => assignment.assignmentId === "TB1").workId = "OBRA-AJENA";
 
     const rejected = await loadWorksite(
       invalid,
@@ -265,13 +265,13 @@ test("Plan 1.3: el reinicio de P-TAB recupera la línea base si una carga previa
   }
 });
 
-test("add-demo-role-login 1.1: carga repetida de 6 cuentas sin duplicados y sin sobrescribir contraseñas", async () => {
+test("acceso por actor: carga repetida de 7 cuentas sin duplicados ni cambios de contraseña", async () => {
   const { client, cleanup } = createTempDb();
   try {
     const firstSeed = await seedDemoAccounts(client);
-    assert.equal(firstSeed.length, 6);
-    assert.equal(DEMO_ACCOUNTS_SEED.length, 6);
-    assert.equal(new Set(firstSeed.map(({ email }) => email)).size, 6);
+    assert.equal(firstSeed.length, 7);
+    assert.equal(DEMO_ACCOUNTS_SEED.length, 7);
+    assert.equal(new Set(firstSeed.map(({ email }) => email)).size, 7);
     assert.ok(firstSeed.every(({ email }) => email.endsWith("@leadway.test")));
 
     // Simula la cuenta de S0 con el identificador anterior y una contraseña cambiada.
@@ -281,14 +281,14 @@ test("add-demo-role-login 1.1: carga repetida de 6 cuentas sin duplicados y sin 
     });
 
     const secondSeed = await seedDemoAccounts(client);
-    assert.equal(secondSeed.length, 6);
+    assert.equal(secondSeed.length, 7);
     assert.deepEqual(secondSeed, firstSeed);
 
     const listed = await listDemoAccounts(client);
-    assert.equal(listed.length, 6);
+    assert.equal(listed.length, 7);
     assert.deepEqual(
-      listed.filter((a) => a.loginEnabled).map((a) => a.role).sort(),
-      ["admin", "site_manager"],
+      listed.filter((a) => a.loginEnabled).map((a) => a.actorId).sort(),
+      ["ACT-ADMIN", "ACT-SUB-PIN", "ACT-SUB-TB", "ACT-TERRENO", "ACT-BODEGA", "ACT-COMPRAS"].sort(),
     );
     assert.equal("password" in listed[0], false);
 
@@ -398,21 +398,21 @@ test("Plan 1.3 + add-demo-role-login 1.1: reinicio por admin restaura v1 y prese
     );
 
     // Cuentas y sesiones intactas tras reinicio
-    assert.equal(await client.demoAccount.count(), 6);
+    assert.equal(await client.demoAccount.count(), 7);
     assert.equal(await client.demoSession.count(), 2);
   } finally {
     await cleanup();
   }
 });
 
-test("Acceso demo: solo Ana y Carla crean sesiones y el cierre invalida la sesión", async () => {
+test("Acceso demo: responsables del chat crean sesiones, proveedor no; el cierre invalida la sesión", async () => {
   const { client, cleanup } = createTempDb();
   try {
     await seedDemoAccounts(client);
 
     for (const seed of DEMO_ACCOUNTS_SEED) {
       const session = await createDemoSession(seed.email, seed.password, undefined, client);
-      if (seed.role === "admin" || seed.role === "site_manager") {
+      if (seed.loginEnabled) {
         assert.ok(session);
         assert.deepEqual(await getDemoSessionAccount(session.id, client), {
           actorId: seed.actorId,
@@ -432,7 +432,7 @@ test("Acceso demo: solo Ana y Carla crean sesiones y el cierre invalida la sesi�
 
     assert.equal(await createDemoSession("ana@leadway.test", "incorrecta", undefined, client), null);
     assert.equal(await createDemoSession("desconocido@leadway.test", "incorrecta", undefined, client), null);
-    assert.equal(await client.demoSession.count(), 2);
+    assert.equal(await client.demoSession.count(), DEMO_ACCOUNTS_SEED.filter((seed) => seed.loginEnabled).length);
   } finally {
     await cleanup();
   }

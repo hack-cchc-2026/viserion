@@ -20,7 +20,7 @@ model DemoAccount {
   // Conserva la columna física de las bases creadas por S0.
   email        String        @unique @map("username")
   password     String
-  role         String        @unique
+  role         String
   actorId      String        @unique
   workId       String
   roleLabel    String
@@ -88,6 +88,7 @@ model Work {
   decisions           DecisionEventRecord[]
   auditEvents         AuditEventRecord[]
   internalNotices     InternalNotice[]
+  dailyProgressReports DailyProgressReport[]
   baseline            WorksiteBaseline?
 }
 
@@ -205,10 +206,34 @@ model WorkAssignment {
   isCandidate      Boolean  @default(false)
   planVersion      Int      @default(1)
   work             Work     @relation(fields: [workId], references: [workId], onDelete: Cascade)
+  progressEntries  DailyProgressEntry[]
 
   @@id([workId, assignmentId])
   @@index([workId, workItemId, isCandidate])
   @@index([workId, date, startTime])
+}
+
+model DailyProgressReport {
+  workId      String
+  reportDate  String
+  authorId    String
+  submittedAt String
+  work        Work                    @relation(fields: [workId], references: [workId], onDelete: Cascade)
+  lines       DailyProgressEntry[]
+
+  @@id([workId, reportDate])
+}
+
+model DailyProgressEntry {
+  workId           String
+  reportDate       String
+  assignmentId     String
+  executedQuantity Float
+  laborHours       Float
+  report           DailyProgressReport @relation(fields: [workId, reportDate], references: [workId, reportDate], onDelete: Cascade)
+  assignment       WorkAssignment      @relation(fields: [workId, assignmentId], references: [workId, assignmentId], onDelete: Cascade)
+
+  @@id([workId, reportDate, assignmentId])
 }
 
 model PurchaseOrderLine {

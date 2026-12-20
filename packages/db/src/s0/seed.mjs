@@ -44,16 +44,16 @@ const forceReload = process.argv.includes("--force");
 
 try {
   const existing = await getCurrentWorksite(CASO_CERO_WORK_ID, prisma);
+  const csvSnapshot = loadCasoCeroFromCsvDir();
 
   if (!existing || forceReload) {
-    const snapshot = loadCasoCeroFromCsvDir();
     const res = await loadWorksite(
-      snapshot,
+      csvSnapshot,
       { actorId: "ACT-ADMIN", role: "admin" },
       prisma,
     );
     if (!res.ok) {
-      console.error("Error al cargar P-TAB:", res);
+      console.error("Error al cargar el caso cero:", res);
       process.exitCode = 1;
     } else {
       console.log(
@@ -61,10 +61,34 @@ try {
       );
     }
   } else {
+    const idsExistentes = new Set(existing.workItems.map(({ workItemId }) => workItemId));
+    const faltanPartidas = csvSnapshot.workItems.some(({ workItemId }) => !idsExistentes.has(workItemId));
+    const [avisos, compromisos, propuestas, decisiones, eventos] = await Promise.all([
+      prisma.internalNotice.count({ where: { workId: existing.workId } }),
+      prisma.deliveryCommitmentRecord.count({ where: { workId: existing.workId } }),
+      prisma.alternativeProposalRecord.count({ where: { workId: existing.workId } }),
+      prisma.decisionEventRecord.count({ where: { workId: existing.workId } }),
+      prisma.auditEventRecord.findMany({ where: { workId: existing.workId }, select: { action: true } }),
+    ]);
+    const baseSinActividad = existing.revision === 1 && existing.planVersion === 1 &&
+      avisos === 0 && compromisos === 0 && propuestas === 0 && decisiones === 0 &&
+      eventos.every(({ action }) => action === "cargar_obra");
+
+    if (faltanPartidas && baseSinActividad) {
+      const res = await loadWorksite(csvSnapshot, { actorId: "ACT-ADMIN", role: "admin" }, prisma);
+      if (!res.ok) {
+        console.error("Error al completar la carga sintética:", res);
+        process.exitCode = 1;
+      } else {
+        console.log(`Obra ${res.workId} sincronizada con CSV (plan v${res.planVersion}, rev ${res.revision}).`);
+      }
+    } else if (faltanPartidas) {
+      console.log(`Obra ${existing.workId} conserva su estado operativo; no se aplicó la carga parcial del CSV. Usa --force para reiniciar explícitamente a v1.`);
+    } else {
+      console.log(`Obra ${existing.workId} ya contiene las partidas del caso cero (plan v${existing.planVersion}, rev ${existing.revision}).`);
+    }
+
     await seedDemoAccounts(prisma);
-    console.log(
-      `Obra ${existing.workId} ya existe (plan v${existing.planVersion}, rev ${existing.revision}). Cuentas demo verificadas sin sobrescribir datos (usa --force para recargar v1).`,
-    );
   }
 
   const accounts = await listDemoAccounts(prisma);

@@ -6,6 +6,9 @@ export const WORKSITES_PATH = "/obras";
 
 const HOME_BY_ROLE: Partial<Record<CanonicalRole, string>> = {
   site_manager: "/chat",
+  warehouse: "/chat",
+  procurement: "/chat",
+  subcontractor: "/chat",
   admin: "/admin",
 };
 

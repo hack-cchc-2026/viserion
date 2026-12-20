@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { evaluateWorksite, plural } from "@reagenda/agent";
 import { prisma } from "@reagenda/db";
 import { getCurrentWorksite } from "@reagenda/db/s0";
+import { getDailyProgressSummaries } from "@reagenda/db/s7";
 import { AccessDenied } from "@/components/access/AccessDenied";
 import { SessionHeader } from "@/components/access/SessionHeader";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,9 @@ import { Suspense } from "react";
 const ROLE_VIEWS: Partial<Record<CanonicalRole, { label: string; icon: LucideIcon }>> = {
   site_manager: { label: "Abrir bandeja y chat", icon: MessageSquare },
   admin: { label: "Abrir historial y controles", icon: ClipboardList },
+  procurement: { label: "Abrir chat", icon: MessageSquare },
+  warehouse: { label: "Abrir chat", icon: MessageSquare },
+  subcontractor: { label: "Abrir chat", icon: MessageSquare },
 };
 
 async function WorksitePageContent({ params }: { params: Promise<{ workId: string }> }) {
@@ -34,7 +38,28 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
   });
   const snapshot = work ? await getCurrentWorksite(workId) : null;
   if (!work || !snapshot) redirect(WORKSITES_PATH);
-  const evaluations = await evaluateWorksite({ db: prisma, snapshot });
+
+  const [avisosRecepcionConfirmados, progressSummaries] = await Promise.all([
+    prisma.internalNotice.findMany({
+      where: {
+        workId,
+        revision: snapshot.revision,
+        kind: "aviso_recepcion_confirmado",
+      },
+      select: { workItemId: true, materialId: true, revision: true },
+    }),
+    getDailyProgressSummaries(workId, snapshot.simulatedNow.slice(0, 10)),
+  ]);
+  const progresoPorPartida = Object.fromEntries(progressSummaries.map((item) => [item.workItemId, {
+    progress: item.progress,
+    deviation: item.deviation,
+  }]));
+  const evaluations = await evaluateWorksite({
+    db: prisma,
+    snapshot,
+    avisosRecepcionConfirmados,
+    progresoPorPartida,
+  });
   const roleView = ROLE_VIEWS[account.role];
   const RoleViewIcon = roleView?.icon;
 
@@ -56,34 +81,46 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
           <section aria-labelledby="readiness-title" className="mt-8">
             <h2 id="readiness-title" className="font-display text-xl font-bold">Estado de partidas</h2>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {evaluations.map((item) => (
-                <article key={item.workItemId} className="rounded-2xl border border-texto/10 bg-superficie p-5">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h3 className="font-display text-lg font-bold">{item.workItemId}</h3>
-                      <p className="mt-1 text-sm text-texto/75">{snapshot.workItems.find((partida) => partida.workItemId === item.workItemId)?.name}</p>
+              {evaluations.map((item) => {
+                const progress = progressSummaries.find((summary) => summary.workItemId === item.workItemId);
+                const itemName = snapshot.workItems.find((partida) => partida.workItemId === item.workItemId)?.name;
+                const unit = snapshot.workItems.find((workItem) => workItem.workItemId === item.workItemId)?.unit ?? "unidades";
+                return (
+                  <article key={item.workItemId} className="rounded-2xl border border-texto/10 bg-superficie p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h3 className="font-display text-lg font-bold">{item.workItemId}</h3>
+                        <p className="mt-1 text-sm text-texto/75">{itemName}</p>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${
+                        item.readiness === "verde" ? "bg-lw-green/15 text-lw-green" :
+                        item.readiness === "amarillo" ? "bg-lw-amber/15 text-lw-amber" :
+                        item.readiness === "por_verificar" ? "bg-lw-slate/15 text-texto/75" : "bg-lw-red/15 text-lw-red"
+                      }`}>
+                        {item.readiness === "verde" ? "Cubierta" : item.readiness === "amarillo" ? "En riesgo" : item.readiness === "por_verificar" ? "Por verificar" : "Con faltante"}
+                      </span>
                     </div>
-                    <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${
-                      item.readiness === "verde" ? "bg-lw-green/15 text-lw-green" :
-                      item.readiness === "amarillo" ? "bg-lw-amber/15 text-lw-amber" :
-                      item.readiness === "por_verificar" ? "bg-lw-slate/15 text-texto/75" : "bg-lw-red/15 text-lw-red"
-                    }`}>
-                      {item.readiness === "verde" ? "Cubierta" : item.readiness === "amarillo" ? "En riesgo" : item.readiness === "por_verificar" ? "Por verificar" : "Con faltante"}
-                    </span>
-                  </div>
-                  <p className="mt-4 text-sm">{item.progress === null ? "Avance: dato pendiente" : `Avance: ${item.progress}%`}</p>
-                  <p className="mt-1 text-sm">Faltante calculado: {plural(item.totalShortageQuantity, item.shortages[0]?.unit ?? "unidad")}</p>
-                  <ul className="mt-3 space-y-2 text-sm text-texto/75">
-                    {item.restrictions.map((restriction) => <li key={restriction.restrictionId}>{restriction.reason}</li>)}
-                    {item.shortages.filter((shortage) => shortage.shortageQuantity > 0).map((shortage) => <li key={shortage.assignmentId}>
-                      {shortage.aliasId ?? shortage.assignmentId}: faltan {plural(shortage.shortageQuantity, shortage.unit)} el {shortage.date} a las {shortage.startTime}
-                    </li>)}
-                    {item.concurrentDemands?.map((demand) => <li key={`${demand.requirementId}-${demand.date}-${demand.startTime}`}>
-                      Demanda simultánea: {plural(demand.requiredQuantity, demand.unit)}, disponibles {demand.availableQuantity}; faltan {demand.shortageQuantity}. Reparto pendiente de terreno.
-                    </li>)}
-                  </ul>
-                </article>
-              ))}
+                    <p className="mt-4 text-sm">{item.progress === null ? "Avance: dato pendiente" : `Avance: ${item.progress}%`}</p>
+                    {progress?.dailyPlannedQuantity ? (
+                      <div className="mt-1 space-y-1 text-sm text-texto/75">
+                        <p>Plan del día: {progress.dailyPlannedQuantity} {unit}; ejecutado: {progress.dailyExecutedQuantity === null ? "dato pendiente" : `${progress.dailyExecutedQuantity} ${unit}`}</p>
+                        <p>Saldo del día: {progress.dailyRemainingQuantity === null ? "dato pendiente" : `${progress.dailyRemainingQuantity} ${unit}`}; saldo total: {progress.remainingTotalQuantity === null ? "dato pendiente" : `${progress.remainingTotalQuantity} ${unit}`}</p>
+                        {item.deviation !== null && <p>Desviación acumulada: {item.deviation} {unit}</p>}
+                      </div>
+                    ) : null}
+                    <p className="mt-1 text-sm">Faltante calculado: {plural(item.totalShortageQuantity, item.shortages[0]?.unit ?? "unidad")}</p>
+                    <ul className="mt-3 space-y-2 text-sm text-texto/75">
+                      {item.restrictions.map((restriction) => <li key={restriction.restrictionId}>{restriction.reason}</li>)}
+                      {item.shortages.filter((shortage) => shortage.shortageQuantity > 0).map((shortage) => <li key={shortage.assignmentId}>
+                        {shortage.aliasId ?? shortage.assignmentId}: faltan {plural(shortage.shortageQuantity, shortage.unit)} el {shortage.date} a las {shortage.startTime}
+                      </li>)}
+                      {item.concurrentDemands?.map((demand) => <li key={`${demand.requirementId}-${demand.date}-${demand.startTime}`}>
+                        Demanda simultánea: {plural(demand.requiredQuantity, demand.unit)}, disponibles {demand.availableQuantity}; faltan {demand.shortageQuantity}. Reparto pendiente de terreno.
+                      </li>)}
+                    </ul>
+                  </article>
+                );
+              })}
             </div>
           </section>
           <Button asChild variant="outline" className="mt-6 h-12">

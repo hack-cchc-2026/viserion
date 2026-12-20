@@ -8,8 +8,8 @@ const fechaMasDias = (fecha: string, dias: number): string => {
   return dia.toISOString().slice(0, 10);
 };
 
-/** Evaluación pura sobre la revisión confirmada por S0. S7 completará el avance. */
-export const evaluarObra = ({ obra, entregasPorRequerimiento }: EntradaEvaluacionObra): ReadinessEvaluation[] => {
+/** Evaluación pura sobre la revisión confirmada por S0 y el resumen de avance recibido de S7. */
+export const evaluarObra = ({ obra, entregasPorRequerimiento, avisosRecepcionConfirmados = [], progresoPorPartida = {} }: EntradaEvaluacionObra): ReadinessEvaluation[] => {
   const hoy = obra.simulatedNow.slice(0, 10);
   const hasta = fechaMasDias(hoy, obra.control.anticipationDays);
   const plan = obra.plan.filter((asignacion) => asignacion.date >= hoy && asignacion.date <= hasta);
@@ -69,6 +69,16 @@ export const evaluarObra = ({ obra, entregasPorRequerimiento }: EntradaEvaluacio
         `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`))[0];
       if (requerimiento.suppliedBy === "subcontratista" &&
         fechaMasDias(hoy, obra.control.receiptNoticeDays) >= primerBloque.date) {
+        const avisoConfirmado = avisosRecepcionConfirmados.some((aviso) =>
+          aviso.workItemId === partida.workItemId && aviso.materialId === requerimiento.materialId && aviso.revision === obra.revision);
+        if (avisoConfirmado) {
+          return [{
+            restrictionId: `SIN-AVISO-${obra.workId}-${partida.workItemId}-${requerimiento.materialId}-R${obra.revision}`,
+            type: "sin_aviso_recepcion", ownerRole: "subcontractor",
+            ownerId: obra.crews.find((item) => item.crewId === primerBloque.crewId)?.ownerActorId ?? null,
+            status: "cerrada", reason: `El aviso de llegada de ${requerimiento.materialName} se comunicó a bodega.`,
+          }];
+        }
         const cuadrilla = obra.crews.find((item) => item.crewId === primerBloque.crewId);
         return [{
           restrictionId: `SIN-AVISO-${obra.workId}-${partida.workItemId}-${requerimiento.materialId}-R${obra.revision}`,
@@ -96,10 +106,11 @@ export const evaluarObra = ({ obra, entregasPorRequerimiento }: EntradaEvaluacio
       [...restrictionsBase, ...faltaPorBloque];
     const readiness = evidenciaIncierta ? "por_verificar" : faltante > 0 ? "rojo" :
       bloques.some((bloque) => bloque.coveredByProjection > 0) ? "amarillo" : "verde";
+    const progreso = progresoPorPartida[partida.workItemId];
     return [{
       contractVersion: CONTRACT_VERSION, workId: obra.workId, workItemId: partida.workItemId,
       revision: obra.revision, evaluatedAt: obra.simulatedNow, readiness,
-      progress: null, deviation: null,
+      progress: progreso?.progress ?? null, deviation: progreso?.deviation ?? null,
       physicalStockOnHand: saldos.length === 1 ? saldos[0].inventario?.onHand ?? null : null,
       totalShortageQuantity: faltante, shortages: bloques, concurrentDemands, restrictions,
       evidence: { ...obra.evidence, source: "motor_reglas_s1", sourceRecordId: `EVAL-${partida.workItemId}-R${obra.revision}` },

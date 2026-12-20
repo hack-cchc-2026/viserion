@@ -88,7 +88,7 @@
     <span class="s-doing"><i class="box"></i> A medias</span>
     <span><i class="box"></i> Por hacer</span>
     <span>Toca un punto para ver qué significa</span>
-    <span style="margin-left:auto">Actualizado: 20 dic 2026</span>
+    <span style="margin-left:auto">Actualizado: 20 dic 2026, tarde</span>
   </div>
 </main>
 <dialog id="modal" aria-labelledby="m-title">
@@ -105,7 +105,7 @@ const PHASES = [
     ["La obra de ejemplo se carga sola", "done",
       "Para la demo usamos una obra inventada, con sus pedidos, su bodega y sus cuadrillas. Cuando la app arranca, esa obra aparece sola, sin cargar nada a mano."],
     ["El administrador y el jefe de terreno pueden entrar", "done",
-      "Cada uno entra con su correo y su contraseña, y ve solo su propia pantalla. El proveedor y el subcontratista no entran a la app."],
+      "Cada uno entra con su correo y su contraseña, y ve solo su propia pantalla. También entran compras, bodega y los subcontratistas, al chat de la obra. El proveedor no entra."],
     ["La app está publicada en internet", "done",
       "La app ya tiene su dirección en internet. Pero ahí hay una versión antigua: revisa el punto \"Subir a internet la versión nueva\"."],
   ]},
@@ -123,7 +123,7 @@ const PHASES = [
     ["El administrador ve cada paso que dio el agente", "done",
       "En el historial del administrador aparece cada acción del agente, marcada como \"Herramienta\". Se revisó el 20 de diciembre en celular y en computador, en modo claro y oscuro."],
     ["Escribir en vivo la respuesta del proveedor", "todo",
-      "En la demo queremos escribir, frente al jurado, lo que contesta el proveedor. Así se ve que el agente entiende cualquier respuesta y no solo una preparada.\n\nHoy la respuesta está escrita de antemano y siempre es la misma.\n\nFalta: una forma de escribirla durante la demo."],
+      "En la demo queremos escribir, frente al jurado, lo que contesta el proveedor. Así se ve que el agente entiende cualquier respuesta y no solo una preparada.\n\nHoy la respuesta está escrita de antemano y siempre es la misma.\n\nFalta: que el proveedor entre a la app y responda en vivo. Ya está propuesto por el equipo, pero hay que acordar que el proveedor pueda entrar."],
   ]},
   { title: "Las personas deciden", why: "Nada cambia sin aprobación humana", items: [
     ["El jefe de terreno corrige y aprueba", "done",
@@ -135,7 +135,7 @@ const PHASES = [
     ["El administrador puede pausar el agente", "done",
       "Con un botón, el administrador detiene al agente. Mientras está en pausa, el agente no avisa, no pregunta y no propone nada."],
     ["El subcontratista aprueba en la demo", "todo",
-      "Para que el plan cambie, falta el \"sí\" del subcontratista. Él no entra a la app y hoy no hay cómo registrar su aprobación.\n\nSin esto, el plan nuevo nunca aparece en pantalla.\n\nFalta: una forma de registrar su aprobación durante la demo."],
+      "Para que el plan cambie, falta el \"sí\" del subcontratista. Ya puede entrar a la app y ver el chat, pero no tiene un botón para aprobar.\n\nSin esto, el plan nuevo nunca aparece en pantalla.\n\nFalta: la tarjeta para que apruebe desde el chat. Ya está propuesta por el equipo."],
   ]},
   { title: "Demo lista", why: "Lo que falta para el pitch", items: [
     ["Probar la historia completa de principio a fin", "doing",
@@ -148,12 +148,12 @@ const PHASES = [
       "Algunas cosas de la demo no son reales: la obra es inventada, y el proveedor y el subcontratista los hace el equipo.\n\nHay que anotarlas para decirlas en el pitch y no confundir al jurado."],
   ]},
   { title: "Después del pitch", why: "Resto del producto", items: [
-    ["Pantalla con todas las partidas", "todo",
-      "Hoy solo seguimos los tabiques. Falta una pantalla con todas las partidas de la obra y cómo va cada una."],
-    ["Avisos en otras partidas", "todo",
-      "Que el agente también avise en otras partidas. Por ejemplo, si cerámica no tiene orden de compra, o si llega material de pintura a bodega."],
-    ["Registro diario de avance", "todo",
-      "Que el jefe de terreno anote cada día cuánto se avanzó, y que la app lo compare con lo planificado."],
+    ["Pantalla con todas las partidas", "done",
+      "En la página de la obra hay una tabla con las cuatro partidas (tabiques, cerámica, pintura y moldajes) y cómo va cada una."],
+    ["Avisos en otras partidas", "done",
+      "El agente también avisa en otras partidas: a compras si cerámica no tiene orden de compra, y a bodega cuando el subcontratista de pintura avisa que llega material."],
+    ["Registro diario de avance", "doing",
+      "Que el jefe de terreno anote cada día cuánto se avanzó, y que la app lo compare con lo planificado.\n\nHecho: el cálculo y el guardado del avance, con pruebas.\n\nFalta: el recordatorio cuando no llega el registro y cerrar las tareas en OpenSpec."],
     ["Avisar a bodega si llega menos material", "todo",
       "Cuando el proveedor manda menos de lo pedido, avisar al jefe de bodega para que no espere el pedido completo."],
     ["Leer los documentos de la obra", "todo",

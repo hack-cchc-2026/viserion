@@ -26,4 +26,4 @@ Ninguna publicada en `openspec/specs/`.
 
 ## Impact
 
-Comparte el [contrato v1.1](design.md) con [vigilancia](../monitor-partida-readiness/proposal.md) y [avance](../record-daily-progress/proposal.md). Los requisitos de cobertura y avisos se especifican en vigilancia. Integrar los tres cambios antes de evaluar el flujo completo.
+Comparte el [contrato v1.1](design.md) con [vigilancia](../archive/2026-12-20-monitor-partida-readiness/proposal.md) y [avance](../record-daily-progress/proposal.md). Los requisitos de cobertura y avisos se especifican en vigilancia. Integrar los tres cambios antes de evaluar el flujo completo.

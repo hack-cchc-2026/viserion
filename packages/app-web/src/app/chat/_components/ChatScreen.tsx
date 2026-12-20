@@ -88,7 +88,9 @@ function ChatLayout({ conversation }: { conversation: Conversation }) {
           workName={conversation.workName}
           actions={
             <>
-              <ReviewButton review={review} paused={conversation.agentPaused} />
+              {(viewer.role === "admin" || viewer.role === "site_manager") && (
+                <ReviewButton review={review} paused={conversation.agentPaused} />
+              )}
               <SignOutButton />
             </>
           }

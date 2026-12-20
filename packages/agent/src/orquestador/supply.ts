@@ -23,7 +23,11 @@ export const currentSupply = async (db: PrismaClient, snapshot: WorksiteSnapshot
   return supply;
 };
 
-export const evaluateWithSupply = (snapshot: WorksiteSnapshot, supply: LineSupply[]): ReadinessEvaluation[] =>
+export const evaluateWithSupply = (
+  snapshot: WorksiteSnapshot,
+  supply: LineSupply[],
+  evaluation: Pick<Parameters<typeof evaluarObra>[0], "avisosRecepcionConfirmados" | "progresoPorPartida"> = {},
+): ReadinessEvaluation[] =>
   evaluarObra({
     obra: snapshot,
     entregasPorRequerimiento: supply.reduce<Record<string, Entrega[]>>(
@@ -36,10 +40,24 @@ export const evaluateWithSupply = (snapshot: WorksiteSnapshot, supply: LineSuppl
           : byRequirement,
       {},
     ),
+    ...evaluation,
   });
 
-export const evaluateWorksite = async ({ db, snapshot }: { db: PrismaClient; snapshot: WorksiteSnapshot }): Promise<ReadinessEvaluation[]> =>
-  evaluateWithSupply(snapshot, await currentSupply(db, snapshot));
+export const evaluateWorksite = async ({
+  db,
+  snapshot,
+  avisosRecepcionConfirmados,
+  progresoPorPartida,
+}: {
+  db: PrismaClient;
+  snapshot: WorksiteSnapshot;
+  avisosRecepcionConfirmados?: Parameters<typeof evaluarObra>[0]["avisosRecepcionConfirmados"];
+  progresoPorPartida?: Parameters<typeof evaluarObra>[0]["progresoPorPartida"];
+}): Promise<ReadinessEvaluation[]> =>
+  evaluateWithSupply(snapshot, await currentSupply(db, snapshot), {
+    avisosRecepcionConfirmados,
+    progresoPorPartida,
+  });
 
 export const evaluatedAtOf = (snapshot: WorksiteSnapshot, commitment: Compromiso | null): string =>
   commitment ? sumarMinutos(commitment.evidence.receivedAt, 1) : snapshot.simulatedNow;

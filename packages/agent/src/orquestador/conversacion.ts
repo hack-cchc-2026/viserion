@@ -111,6 +111,7 @@ export async function construirConversacion({
       OR: [
         { category: "consulta", action: { in: ACCIONES_VISIBLES } },
         { category: "control", action: { in: ["mensaje_usuario", "respuesta_agente"] } },
+        { category: "chat" },
       ],
     },
     orderBy: { occurredAt: "asc" },

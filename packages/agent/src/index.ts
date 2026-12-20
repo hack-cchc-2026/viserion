@@ -31,6 +31,7 @@ export {
 export { compromisoVigente, decidirLlegada, esMismoMensaje, type Llegada } from "./vigencia.ts";
 export { ErrorEntregas, entregasDelCompromiso, type Entrega } from "./entregas.ts";
 export { crearModelo, type ModeloLenguaje } from "./extraer.ts";
+export { parsePaintNotice } from "./parse-paint-notice.ts";
 export { construirConversacion, AUTOR_AGENTE, type Conversacion, type EntradaConversacion } from "./orquestador/conversacion.ts";
 export { sumarMinutos } from "./orquestador/reloj.ts";
 export { revisarObra, type ActorRevision, type ResultadoRevision } from "./orquestador/revisar.ts";

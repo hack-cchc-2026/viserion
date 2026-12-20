@@ -1,10 +1,10 @@
-# Spec Delta
+# Supply confirmation
 
 ## Purpose
 
 Coordinar las consultas internas de compra y entrega con el responsable correcto.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Avisos preventivos por responsable
 
@@ -48,3 +48,17 @@ El agente SHALL pedir al responsable del subcontratista el aviso pendiente, cons
 
 - **WHEN** Diego confirma el día sin indicar hora
 - **THEN** se pide la hora, la restricción sigue abierta y no se anuncia una entrega confirmada a Marta.
+
+### Requirement: Acceso de responsables al chat interno
+
+El sistema SHALL habilitar cuentas de demostración por actor para administración, terreno, compras, bodega y subcontratistas. SHALL mantener correos únicos aunque varios actores compartan un rol. El proveedor MUST NOT recibir acceso web. La autenticación no concede permisos de administración ni aprobación de propuestas.
+
+#### Scenario: Responsable de compras, bodega o subcontratista inicia sesión
+
+- **WHEN** Paula, Marta, Luis o Diego inicia sesión con las credenciales sintéticas de su actor
+- **THEN** abre el chat de su obra, ve los avisos dirigidos a su actor y sus mensajes quedan atribuidos a su sesión.
+
+#### Scenario: Proveedor sin sesión web
+
+- **WHEN** Rosa intenta iniciar sesión con credenciales sintéticas de proveedor
+- **THEN** se rechaza el acceso y no se crea una sesión.

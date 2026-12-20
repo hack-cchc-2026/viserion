@@ -28,9 +28,9 @@ export interface SafeDemoAccount {
 }
 
 /**
- * Seis cuentas sintéticas de demostración (una por cada valor de CANONICAL_ROLES).
- * Solo `admin` (Ana) y `site_manager` (Carla) tienen acceso web habilitado
- * según add-demo-role-login/design.md. Usar solo en demostración.
+ * Cuentas sintéticas para los actores que usan el chat de la demo.
+ * Un rol puede tener varios actores (por ejemplo, Luis y Diego). El proveedor
+ * sigue representado por el equipo y no tiene inicio de sesión web.
  */
 export const DEMO_ACCOUNTS_SEED: readonly DemoAccountSeed[] = [
   {
@@ -64,7 +64,7 @@ export const DEMO_ACCOUNTS_SEED: readonly DemoAccountSeed[] = [
     roleLabel: "Jefe de bodega",
     personaName: "Marta",
     organization: "Constructora Viserion",
-    loginEnabled: false,
+    loginEnabled: true,
   },
   {
     email: "paula@leadway.test",
@@ -75,7 +75,7 @@ export const DEMO_ACCOUNTS_SEED: readonly DemoAccountSeed[] = [
     roleLabel: "Jefe de abastecimiento",
     personaName: "Paula",
     organization: "Constructora Viserion",
-    loginEnabled: false,
+    loginEnabled: true,
   },
   {
     email: "rosa@leadway.test",
@@ -97,14 +97,25 @@ export const DEMO_ACCOUNTS_SEED: readonly DemoAccountSeed[] = [
     roleLabel: "Subcontratista de tabiques",
     personaName: "Luis",
     organization: "Tabiques Luis Ltda.",
-    loginEnabled: false,
+    loginEnabled: true,
+  },
+  {
+    email: "diego@leadway.test",
+    password: "demo-diego-2026",
+    role: "subcontractor",
+    actorId: "ACT-SUB-PIN",
+    workId: CASO_CERO_WORK_ID,
+    roleLabel: "Subcontratista de pintura",
+    personaName: "Diego",
+    organization: "Pinturas Diego Ltda.",
+    loginEnabled: true,
   },
 ] as const;
 
 type DbExecutor = PrismaClient | Prisma.TransactionClient;
 
 /**
- * Carga idempotente de las 6 cuentas sintéticas (add-demo-role-login 1.1).
+ * Carga idempotente de las cuentas sintéticas del caso cero.
  * Repetir la carga no genera duplicados ni sobrescribe credenciales cambiadas.
  */
 export async function seedDemoAccounts(
@@ -115,12 +126,12 @@ export async function seedDemoAccounts(
     // Los identificadores iniciales de S0 eran la parte local del correo.
     const legacyUsername = seed.email.split("@")[0];
     await db.demoAccount.updateMany({
-      where: { role: seed.role, actorId: seed.actorId, workId: seed.workId, email: legacyUsername },
+      where: { actorId: seed.actorId, role: seed.role, workId: seed.workId, email: legacyUsername },
       data: { email: seed.email },
     });
 
     const account = await db.demoAccount.upsert({
-      where: { role: seed.role },
+      where: { actorId: seed.actorId },
       create: {
         email: seed.email,
         password: seed.password,
@@ -133,7 +144,7 @@ export async function seedDemoAccounts(
         loginEnabled: seed.loginEnabled,
       },
       // Nunca sobrescribir credenciales ya modificadas en cargas repetidas.
-      update: {},
+      update: { loginEnabled: seed.loginEnabled },
       select: {
         id: true,
         email: true,

@@ -29,7 +29,7 @@ export async function resolveWorksiteAdmin(
   return { ok: true, actor } as const;
 }
 
-const CHAT_ROLES: readonly CanonicalRole[] = ["admin", "site_manager"];
+const CHAT_ROLES: readonly CanonicalRole[] = ["admin", "site_manager", "procurement", "warehouse", "subcontractor"];
 
 /** Chat de la obra: administración y terreno, siempre con el actor y la obra de la sesión. */
 export const resolveChatActor = async (request: NextRequest) => {

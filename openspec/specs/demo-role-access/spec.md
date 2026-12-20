@@ -8,31 +8,31 @@ Identifica a quienes operan la obra sintética y limita las lecturas y acciones 
 
 ### Requirement: Cuentas de demostración
 
-La demo SHALL persistir en SQLite una cuenta con correo electrónico sintético único, contraseña sintética en texto plano y rol canónico por cada valor de `CANONICAL_ROLES`.
+La demo SHALL persistir una cuenta por actor habilitado del directorio de obra, con correo sintético único, contraseña sintética y rol canónico. Varios actores pueden compartir un rol. La carga repetida SHALL conservar credenciales existentes y actualizar el estado de acceso configurado para cada actor.
 
 #### Scenario: Carga repetida
 
-- **WHEN** la carga inicial se ejecuta más de una vez
-- **THEN** están disponibles las mismas seis cuentas, cada una con un correo electrónico distinto.
+- **WHEN** el seed se ejecuta varias veces para una obra que contiene a Luis y Diego como subcontratistas
+- **THEN** quedan cuentas distintas para ambos actores, con correos únicos y el mismo rol canónico.
 
 #### Scenario: Reinicio de la obra
 
 - **WHEN** la obra se restablece a su versión inicial
-- **THEN** las cuentas y sus roles permanecen.
+- **THEN** las cuentas y sesiones existentes se conservan.
 
 ### Requirement: Inicio de sesión habilitado
 
-El sistema SHALL crear una sesión vinculada a la cuenta solo cuando el correo electrónico y la contraseña correspondan a una cuenta de rol `admin` o `site_manager`.
+El sistema SHALL crear sesiones para cuentas habilitadas de administración, terreno, compras, bodega y subcontratistas. El proveedor MUST NOT iniciar sesión en la aplicación.
 
 #### Scenario: Credenciales habilitadas
 
-- **WHEN** Ana o Carla ingresa el correo electrónico y la contraseña de su cuenta
-- **THEN** obtiene el rol asignado y conserva la sesión tras recargar.
+- **WHEN** Ana, Carla, Paula, Marta, Luis o Diego ingresa sus credenciales sintéticas
+- **THEN** obtiene la sesión, actor, rol y obra asociados a su propia cuenta y llega al chat interno.
 
 #### Scenario: Credenciales inválidas o rol no habilitado
 
-- **WHEN** se presenta un correo electrónico desconocido, una contraseña incorrecta o el correo electrónico y la contraseña válidos de otro rol canónico
-- **THEN** se rechaza el acceso y no se crea una sesión autenticada.
+- **WHEN** Rosa presenta credenciales válidas de proveedor, o se presentan credenciales inválidas
+- **THEN** se rechaza el acceso y no se crea una sesión.
 
 ### Requirement: Pantalla de inicio de sesión
 
@@ -64,17 +64,22 @@ El sistema SHALL invalidar la sesión al cerrar y exigir autenticación para vis
 
 ### Requirement: Permisos comprobados por el servidor
 
-El servidor SHALL derivar actor, rol y obra de la sesión, y comprobar permisos en las API disponibles de lectura, carga y reinicio de la obra sintética.
+Las API SHALL derivar actor, rol y obra de la sesión. Acceder al chat no concede permisos administrativos, pausa, carga o reinicio, ni aprobación de propuestas fuera del rol de terreno.
 
 #### Scenario: Acciones autorizadas
 
-- **WHEN** Ana consulta, carga o reinicia la obra sintética con su sesión vigente
-- **THEN** la operación usa su obra autorizada y las cargas y reinicios quedan atribuidos a su actor.
+- **WHEN** un actor solicita una acción permitida para su rol y la obra asociada a su sesión
+- **THEN** el servidor valida la sesión y el permiso antes de ejecutar la operación.
+
+#### Scenario: Actor del chat intenta acción administrativa
+
+- **WHEN** Paula, Marta, Luis o Diego intenta cargar o reiniciar la obra, pausar el agente o aprobar una propuesta
+- **THEN** el servidor deniega la acción y el estado de la obra no cambia.
 
 #### Scenario: Acción fuera de rol u obra
 
-- **WHEN** Carla intenta consultar, cargar o reiniciar la obra por las API administrativas, Ana suplanta otro actor en la petición o solicita otra obra
-- **THEN** se deniega la operación y no cambia el estado ni se devuelven datos restringidos.
+- **WHEN** un actor intenta consultar otra obra, suplantar otro actor, cargar o reiniciar la obra sin ser administración, o aprobar una propuesta sin ser terreno
+- **THEN** el servidor deniega la operación y no devuelve datos restringidos ni cambia el estado.
 
 #### Scenario: Sin sesión válida
 

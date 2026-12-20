@@ -407,6 +407,7 @@ async function writeWorksiteOperationalData(
   await tx.decisionEventRecord.deleteMany({ where: { workId } });
   await tx.alternativeProposalRecord.deleteMany({ where: { workId } });
   await tx.deliveryCommitmentRecord.deleteMany({ where: { workId } });
+  await tx.dailyProgressReport.deleteMany({ where: { workId } });
   await tx.inventoryRecord.deleteMany({ where: { workId } });
   await tx.receipt.deleteMany({ where: { workId } });
   await tx.purchaseOrderLine.deleteMany({ where: { workId } });
@@ -904,7 +905,7 @@ export async function resetWorksite(
       },
       request.reason,
     );
-    // Garantiza que las 6 cuentas sigan presentes sin tocar contraseñas ni sesiones activas.
+    // Garantiza las cuentas por actor sin tocar contraseñas ni sesiones activas.
     await seedDemoAccounts(tx);
   });
 

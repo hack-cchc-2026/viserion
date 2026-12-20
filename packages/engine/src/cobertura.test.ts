@@ -66,3 +66,23 @@ test("acepta colecciones congeladas y no depende del orden de los tramos", () =>
   assert.equal(resultado.faltanteTotal, 50);
   assert.deepEqual(resultado.bloques.map((bloque) => bloque.assignmentId), ["TB1", "TB2", "TB3", "TB4"]);
 });
+
+test("variante inédita: dos bloques horarios consumen stock y tramo desde su hora efectiva", () => {
+  const nuevosBloques = [
+    { ...asignaciones[0], assignmentId: "TB-NUEVO-1", plannedQuantity: 17, startTime: "08:30", endTime: "11:30" },
+    { ...asignaciones[1], assignmentId: "TB-NUEVO-2", plannedQuantity: 13, startTime: "14:15", endTime: "16:45" },
+  ];
+  const resultado = calcularCobertura({
+    asignaciones: nuevosBloques,
+    requerimiento,
+    stockLibre: 10,
+    entregas: [{ disponibleDesde: `${nuevosBloques[1].date}T14:15`, cantidad: 20 }],
+  });
+
+  assert.deepEqual(resultado.bloques.map(({ assignmentId, coveredByStock, coveredByProjection, shortageQuantity }) =>
+    [assignmentId, coveredByStock, coveredByProjection, shortageQuantity]), [
+    ["TB-NUEVO-1", 10, 0, 7],
+    ["TB-NUEVO-2", 0, 13, 0],
+  ]);
+  assert.equal(resultado.faltanteTotal, 7);
+});

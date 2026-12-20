@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function ChatPage() {
   return (
     <Suspense>
-      <RoleGate roles={["site_manager"]}>
+      <RoleGate roles={["admin", "site_manager", "procurement", "warehouse", "subcontractor"]}>
         <ChatScreen />
       </RoleGate>
     </Suspense>
