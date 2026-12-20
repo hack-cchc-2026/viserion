@@ -62,7 +62,7 @@
       "label": "Intérprete",
       "sublabel": "Agente con tools y validación Zod",
       "icon": "ai",
-      "detail": "packages/agent: SDK de Anthropic con herramientas acotadas y salida estructurada validada por Zod. En interpretar_respuesta_proveedor la validación determinista exige respaldo en el texto y pide aclaración si es ambiguo en vez de adivinar."
+      "detail": "packages/agent: Claude mediante el AI SDK de Vercel (ai + @ai-sdk/anthropic) con herramientas acotadas y salida estructurada validada por Zod. En interpretar_respuesta_proveedor la validación determinista exige respaldo en el texto y pide aclaración si es ambiguo en vez de adivinar."
     },
     {
       "id": "canal",
