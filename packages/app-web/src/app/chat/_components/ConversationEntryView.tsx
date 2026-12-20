@@ -22,10 +22,11 @@ type ConversationEntryViewProps = {
   entry: ConversationEntry;
   canAct: boolean;
   busy: boolean;
+  continued?: boolean;
   onDecide: (proposalId: string, decision: ProposalDecisionRequest) => void;
 };
 
-export function ConversationEntryView({ conversation, entry, canAct, busy, onDecide }: ConversationEntryViewProps) {
+export function ConversationEntryView({ conversation, entry, canAct, busy, continued, onDecide }: ConversationEntryViewProps) {
   const time = timeOf(entry.occurredAt);
 
   if (entry.kind === "message") {
@@ -36,6 +37,7 @@ export function ConversationEntryView({ conversation, entry, canAct, busy, onDec
         author={author.name}
         roleLabel={author.kind === "person" ? author.roleLabel : undefined}
         time={time}
+        continued={continued}
       >
         {entry.text}
       </ChatMessage>
@@ -51,6 +53,7 @@ export function ConversationEntryView({ conversation, entry, canAct, busy, onDec
         kind="agent"
         author="Leadway"
         time={time}
+        continued={continued}
         attachments={
           <ShortageCard
             title={`La cuenta · ${evaluation.workItemId}`}
@@ -67,11 +70,11 @@ export function ConversationEntryView({ conversation, entry, canAct, busy, onDec
   }
 
   if (entry.kind === "proposal") {
-    return <ProposalEntryView conversation={conversation} entry={entry} canAct={canAct} busy={busy} onDecide={onDecide} />;
+    return <ProposalEntryView conversation={conversation} entry={entry} canAct={canAct} busy={busy} continued={continued} onDecide={onDecide} />;
   }
 
   if (entry.kind === "conformity_request") {
-    return <ConformityEntryView conversation={conversation} entry={entry} busy={busy} onDecide={onDecide} />;
+    return <ConformityEntryView conversation={conversation} entry={entry} busy={busy} continued={continued} onDecide={onDecide} />;
   }
 
   return <PlanUpdatedView conversation={conversation} entry={entry} />;
@@ -81,14 +84,16 @@ function ConformityEntryView({
   conversation,
   entry,
   busy,
+  continued,
   onDecide,
-}: Pick<ConversationEntryViewProps, "conversation" | "busy" | "onDecide"> & { entry: ConformityRequestEntry }) {
+}: Pick<ConversationEntryViewProps, "conversation" | "busy" | "continued" | "onDecide"> & { entry: ConformityRequestEntry }) {
   const view = conformityView(conversation, entry);
   return (
     <ChatMessage
       kind="agent"
       author="Leadway"
       time={timeOf(entry.occurredAt)}
+      continued={continued}
       attachments={
         <ConformityCard
           // Al cambiar el estado se vuelve a montar: el motivo escrito solo se conserva mientras siga pendiente.
@@ -119,6 +124,7 @@ function ProposalEntryView({
   entry,
   canAct,
   busy,
+  continued,
   onDecide,
 }: Omit<ConversationEntryViewProps, "entry"> & { entry: ProposalEntry }) {
   const { proposal } = entry;
@@ -130,6 +136,7 @@ function ProposalEntryView({
       kind="agent"
       author="Leadway"
       time={timeOf(entry.occurredAt)}
+      continued={continued}
       attachments={
         <ProposalCard
           title={`Propuesta · ${proposal.workItemId}`}

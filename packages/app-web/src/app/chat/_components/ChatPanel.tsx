@@ -8,9 +8,24 @@ import { ChatMessage, DateDivider } from "@/components/conversation/ChatMessage"
 import { MessageComposer } from "@/components/conversation/MessageComposer";
 import { Notice } from "@/components/status/Notice";
 import { useProposalDecision, useSendMessage } from "@/hooks/use-chat-mutations";
-import type { Conversation } from "@/lib/contracts/conversation.schemas";
+import { AGENT_AUTHOR_ID, type Conversation, type ConversationEntry } from "@/lib/contracts/conversation.schemas";
 import { fullDay, localDateOf } from "@/lib/format/dates";
 import { useSessionViewer } from "@/lib/auth/session-context";
+
+const GROUP_WINDOW_MS = 5 * 60 * 1000;
+
+function authorKey(entry: ConversationEntry) {
+  if (entry.kind === "message") return entry.authorId;
+  if (entry.kind === "plan_updated") return null;
+  return AGENT_AUTHOR_ID;
+}
+
+function continuesPrevious(previous: ConversationEntry | undefined, entry: ConversationEntry) {
+  if (!previous) return false;
+  const author = authorKey(entry);
+  if (!author || author !== authorKey(previous)) return false;
+  return Date.parse(entry.occurredAt) - Date.parse(previous.occurredAt) < GROUP_WINDOW_MS;
+}
 
 export function ChatPanel({
   conversation,
@@ -59,6 +74,7 @@ export function ChatPanel({
                 entry={entry}
                 canAct={canAct}
                 busy={decision.isPending}
+                continued={!newDay && continuesPrevious(previous, entry)}
                 onDecide={(proposalId, input) => {
                   sendMessage.reset();
                   decision.mutate({ proposalId, decision: input });

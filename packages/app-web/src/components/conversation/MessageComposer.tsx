@@ -27,7 +27,7 @@ export function MessageComposer({ placeholder, disabled, onSend }: MessageCompos
   }
 
   return (
-    <form onSubmit={submit} className="border-t border-border px-4 py-3">
+    <form onSubmit={submit} className="border-t border-border bg-fondo px-4 py-3">
       <div className="mx-auto flex w-full max-w-3xl items-center gap-2">
       <Input
         value={text}

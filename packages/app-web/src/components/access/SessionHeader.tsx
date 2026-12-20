@@ -1,24 +1,53 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { AccountMenu } from "@/components/access/AccountMenu";
 import { ThemeToggle } from "@/components/actions/ThemeToggle";
+import { cn } from "@/lib/utils";
 
 type SessionHeaderProps = {
   personName: string;
   roleLabel: string;
   workName?: string;
   actions?: ReactNode;
+  mobileMenu?: ReactNode;
   compactBrand?: boolean;
 };
 
-export function SessionHeader({ personName, roleLabel, workName, actions, compactBrand = false }: SessionHeaderProps) {
+export function SessionHeader({
+  personName,
+  roleLabel,
+  workName,
+  actions,
+  mobileMenu,
+  compactBrand = false,
+}: SessionHeaderProps) {
+  const collapsible = mobileMenu !== undefined;
+
   return (
     <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-12">
       <div className="flex shrink-0 items-center gap-2">
         <Image src="/marca/leadway-isotipo-light-v1.svg" alt="" width={28} height={28} priority className="dark:hidden" />
         <Image src="/marca/leadway-isotipo-dark-v1.svg" alt="" width={28} height={28} priority className="hidden dark:block" />
-        <span className={`font-display text-lg font-extrabold tracking-tight ${compactBrand ? "sr-only sm:not-sr-only" : ""}`}>Leadway</span>
+        <span
+          className={cn(
+            "font-display text-lg font-extrabold tracking-tight",
+            compactBrand && !collapsible && "sr-only sm:not-sr-only",
+          )}
+        >
+          Leadway
+        </span>
       </div>
-      <div className="flex min-w-0 items-center gap-2">
+      {collapsible && (
+        <>
+          <p className="line-clamp-2 min-w-0 flex-1 text-center text-sm leading-tight font-semibold text-texto/75 sm:hidden">{workName}</p>
+          <div className="sm:hidden">
+            <AccountMenu personName={personName} roleLabel={roleLabel}>
+              {mobileMenu}
+            </AccountMenu>
+          </div>
+        </>
+      )}
+      <div className={cn("flex min-w-0 items-center gap-2", collapsible && "hidden sm:flex")}>
         <div className="min-w-0 text-right">
           <p className="truncate text-sm font-semibold">{personName}</p>
           <p className="truncate text-xs text-muted-foreground">
