@@ -17,7 +17,7 @@
     "push": "prisma db push",
     "seed": "node src/s0/seed.mjs",
     "studio": "prisma studio",
-    "test": "node --test src/s0/worksite-service.test.mjs src/s1/review-supplies.test.mjs src/s4/persist-conformity.test.mjs src/s4/persist-review.test.mjs src/s7/progress.test.mjs",
+    "test": "node --test src/s0/worksite-service.test.mjs src/s0/purchase-orders.test.mjs src/s1/review-supplies.test.mjs src/s4/persist-conformity.test.mjs src/s4/persist-review.test.mjs src/s7/progress.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

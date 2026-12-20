@@ -5,7 +5,6 @@ import type { Compromiso } from "../compromiso.ts";
 import { entregasDelCompromiso, type Entrega } from "../entregas.ts";
 import { compromisosDeLinea } from "../persistencia.ts";
 import { compromisoVigente } from "../vigencia.ts";
-import { evaluarLinea } from "./evaluacion.ts";
 import { sumarMinutos } from "./reloj.ts";
 
 export type LineSupply = { lineId: string; requirement: MaterialRequirement; commitment: Compromiso | null };
@@ -13,12 +12,19 @@ export type LineSupply = { lineId: string; requirement: MaterialRequirement; com
 export const currentSupply = async (db: PrismaClient, snapshot: WorksiteSnapshot): Promise<LineSupply[]> => {
   const supply: LineSupply[] = [];
   for (const line of snapshot.purchaseOrderLines) {
-    const requirement = snapshot.requirements.find((item) =>
-      line.allocations.some((allocation) => allocation.requirementId === item.requirementId),
-    );
-    if (!line.lineId || !requirement) continue;
+    if (!line.lineId || line.allocations.length === 0) continue;
     const commitment = compromisoVigente(await compromisosDeLinea(db, snapshot.workId, line.lineId));
-    supply.push({ lineId: line.lineId, requirement, commitment });
+    const allocationTotal = line.allocations.reduce((total, allocation) => total + allocation.quantity, 0);
+    if (allocationTotal <= 0) continue;
+    for (const allocation of line.allocations) {
+      const requirement = snapshot.requirements.find((item) => item.requirementId === allocation.requirementId);
+      if (!requirement || allocation.quantity <= 0) continue;
+      const commitmentAsignado = commitment ? {
+        ...commitment,
+        tranches: commitment.tranches.map((tranche) => ({ ...tranche, quantity: tranche.quantity * allocation.quantity / allocationTotal })),
+      } : null;
+      supply.push({ lineId: line.lineId, requirement, commitment: commitmentAsignado });
+    }
   }
   return supply;
 };
@@ -35,7 +41,10 @@ export const evaluateWithSupply = (
         commitment
           ? {
               ...byRequirement,
-              [requirement.requirementId]: entregasDelCompromiso(commitment, { requerimiento: requirement, control: snapshot.control }),
+              [requirement.requirementId]: [
+                ...(byRequirement[requirement.requirementId] ?? []),
+                ...entregasDelCompromiso(commitment, { requerimiento: requirement, control: snapshot.control }),
+              ],
             }
           : byRequirement,
       {},
@@ -67,13 +76,7 @@ export const evaluateProposalBlocks = async (
   snapshot: WorksiteSnapshot,
   proposal: AlternativeProposal,
 ): Promise<ReadinessEvaluation | null> => {
-  const evaluations = (await currentSupply(db, snapshot)).flatMap(({ lineId, commitment }) => {
-    const evaluation = evaluarLinea(snapshot, lineId, commitment, {
-      revision: snapshot.revision,
-      evaluatedAt: evaluatedAtOf(snapshot, commitment),
-    });
-    return evaluation ? [evaluation] : [];
-  });
+  const evaluations = evaluateWithSupply(snapshot, await currentSupply(db, snapshot));
   return (
     evaluations.find(
       (evaluation) =>

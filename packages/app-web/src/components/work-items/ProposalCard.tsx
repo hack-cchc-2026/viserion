@@ -71,7 +71,7 @@ export function ProposalCard({
         <h3 className="text-xs font-bold tracking-wide text-muted-foreground uppercase">{title}</h3>
         <Badge variant={locked && state === "open" ? "secondary" : badgeByState[state]}>{stateLabel}</Badge>
       </header>
-      <p className={cn("text-sm leading-relaxed", state === "replaced" && "line-through")}>{summary}</p>
+      <div className={cn("text-sm leading-relaxed", state === "replaced" && "line-through")}>{summary}</div>
       {statusReason && <p className="text-xs font-medium">{statusReason}</p>}
       {!inactive && <ControlList items={checks} />}
       {!inactive && <p className="text-xs text-muted-foreground">{note}</p>}

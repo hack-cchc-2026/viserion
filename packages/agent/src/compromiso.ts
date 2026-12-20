@@ -10,6 +10,9 @@ const instante = z.iso.datetime({ offset: true });
 
 // Lo que devuelve el modelo de lenguaje. Es un dato: nunca autoriza nada por sí mismo.
 export const ExtraccionModelo = z.object({
+  category: z.enum(["entrega", "negativa", "informativo", "aclaracion"]).default("entrega"),
+  references: z.object({ orderId: z.string().nullable(), lineId: z.string().nullable(), materialId: z.string().nullable() }).default({ orderId: null, lineId: null, materialId: null }),
+  fragments: z.array(z.string()).default([]),
   tramos: z.array(
     z.object({
       quantity: z.number().nullable(),
@@ -35,6 +38,7 @@ export const ContextoLinea = z.object({
   unit: z.string().min(1),
   // Saldo abierto: lo comprado menos lo recibido. No es el stock de bodega.
   openBalance: z.number().nonnegative(),
+  orderId: z.string().nullable().optional(),
   // Fecha del reloj simulado de la obra (America/Santiago).
   today: fechaIso,
 });
@@ -91,6 +95,10 @@ export type Compromiso = z.infer<typeof Compromiso>;
 
 export const CodigoMotivo = z.enum([
   "extraccion_invalida",
+  "fragmento_no_en_mensaje",
+  "referencia_no_en_mensaje",
+  "referencia_incompatible",
+  "tramos_en_categoria_no_entrega",
   "sin_tramos",
   "tentativo",
   "cantidad_invalida",
@@ -110,6 +118,9 @@ export type Motivo = { codigo: CodigoMotivo; detalle: string };
 // son para el registro de S5 y la bandeja: no amplían el contrato.
 export type ResultadoInterpretacion = {
   compromiso: Compromiso;
+  category: "entrega" | "negativa" | "informativo" | "aclaracion";
+  references: ExtraccionModelo["references"];
+  fragments: string[];
   motivos: Motivo[];
   instruccionesIgnoradas: string[];
 };

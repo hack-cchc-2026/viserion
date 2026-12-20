@@ -176,6 +176,7 @@ export const purchaseOrderLineSchema = z
   .object({
     workId: z.string().min(1),
     orderId: z.string().min(1).nullable(),
+    issuedAt: isoDateSchema.nullable(),
     orderStatus: orderStatusSchema,
     lineId: z.string().min(1).nullable(),
     materialId: z.string().min(1),
@@ -500,6 +501,17 @@ export const alternativeProposalSchema = z.object({
   workId: z.string().min(1),
   revision: z.number().int().positive(),
   workItemId: z.string().min(1),
+  optionId: z.string().min(1).nullable().optional(),
+  moves: z.array(z.object({
+    assignmentId: z.string().min(1),
+    frontId: z.string().min(1),
+    crewId: z.string().min(1),
+    activityId: z.string().min(1),
+    requirementId: z.string().min(1),
+    materialId: z.string().min(1),
+    unit: z.string().min(1),
+    plannedQuantity: z.number().positive(),
+  })).optional(),
   affectedAssignments: z.array(z.string().min(1)).min(1),
   recommendedFrontId: z.string().min(1).nullable(),
   alternatives: z.array(

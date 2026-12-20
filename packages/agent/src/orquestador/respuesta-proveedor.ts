@@ -7,8 +7,7 @@
 import type { PrismaClient } from "@reagenda/db";
 import type { WorksiteSnapshot } from "@reagenda/db/contracts";
 import { getCurrentWorksite } from "@reagenda/db/s0";
-import type { EnviarAProveedor } from "../canales/proveedor.ts";
-import { motivoLegible } from "../canales/proveedor.ts";
+import { entregarContactoPersistente, motivoLegible, type EnviarAProveedor } from "../canales/proveedor.ts";
 import { ErrorModelo, modeloConfigurado, type ModeloLenguaje } from "../extraer.ts";
 import { crearHerramientasAgente } from "../tools/catalogo.ts";
 import { crearContextoAgente } from "../tools/contexto.ts";
@@ -24,6 +23,7 @@ export type EstadoRespuestaProveedor =
   | "sin_consulta"
   | "confirmado"
   | "por_aclarar"
+  | "negativa"
   | "falla_modelo"
   | "sin_cambio";
 
@@ -45,25 +45,86 @@ export async function obraDelProveedor(db: PrismaClient, actorId: string): Promi
   return (await db.work.findFirst({ select: { workId: true } }))?.workId ?? null;
 }
 
-type ConsultaAbierta = { lineId: string; workItemId: string };
+type ConsultaAbierta = { lineId: string; workItemId: string; orderId: string | null; revision: number; channelMessageId: string | null; contactEventId: string };
+type EvidenciaContacto = {
+  toActorId?: string;
+  lineId?: string;
+  sourceRecordId?: string;
+  channelMessageId?: string;
+  outcome?: string;
+  contactDetail?: { orderId?: string | null };
+};
+const normalizarReferencia = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-CL");
+const evidenciaContacto = (value: string): EvidenciaContacto => {
+  try { return JSON.parse(value) as EvidenciaContacto; } catch { return {}; }
+};
 
-/** Consulta más reciente a ese proveedor en la revisión vigente. Tras una respuesta aceptada la revisión avanza y ya no hay consulta abierta. */
-async function consultaAbierta(db: PrismaClient, obra: WorksiteSnapshot, actorId: string): Promise<ConsultaAbierta | null> {
-  const consulta = await db.auditEventRecord.findFirst({
-    where: {
-      workId: obra.workId,
-      revision: obra.revision,
-      category: "consulta",
-      action: "consultar_proveedor",
-      evidenceJson: { contains: contieneDestinatario(actorId) },
-    },
-    orderBy: { createdAt: "desc" },
+/** Solo considera consultas con envío confirmado y evidencia compatible con remitente y mensaje. */
+export async function seleccionarConsultaProveedor(
+  db: PrismaClient,
+  obra: WorksiteSnapshot,
+  actorId: string,
+  mensaje: { texto: string; replyToMessageId?: string | null },
+): Promise<ConsultaAbierta | null> {
+  const [consultas, envios] = await Promise.all([
+    db.auditEventRecord.findMany({ where: { workId: obra.workId, category: "consulta", action: "consultar_proveedor" }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }] }),
+    db.auditEventRecord.findMany({ where: { workId: obra.workId, action: "envio_whatsapp" }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }] }),
+  ]);
+  const enviosPorClave = new Map<string, EvidenciaContacto>();
+  for (const envio of envios) {
+    const evidencia = evidenciaContacto(envio.evidenceJson);
+    if (evidencia.sourceRecordId) enviosPorClave.set(evidencia.sourceRecordId, evidencia);
+  }
+  const elegibles: Array<{ consulta: ConsultaAbierta; materialName: string }> = [];
+  for (const fila of consultas) {
+    const evidencia = evidenciaContacto(fila.evidenceJson);
+    if (evidencia.toActorId !== actorId || !evidencia.sourceRecordId) continue;
+    const envio = enviosPorClave.get(evidencia.sourceRecordId);
+    if (envio?.outcome !== "enviado") continue;
+    const lineId = evidencia.lineId ?? evidencia.sourceRecordId.split(":")[2];
+    const linea = obra.purchaseOrderLines.find((item) => item.lineId === lineId);
+    if (!lineId || !linea || linea.supplierId !== actorId) continue;
+    elegibles.push({
+      consulta: { lineId, workItemId: fila.workItemId, orderId: evidencia.contactDetail?.orderId ?? linea.orderId, revision: fila.revision, channelMessageId: envio.channelMessageId ?? null, contactEventId: fila.eventId },
+      materialName: obra.requirements.find((requirement) => requirement.materialId === linea.materialId)?.materialName ?? linea.materialId,
+    });
+  }
+  if (elegibles.length === 0) return null;
+
+  if (mensaje.replyToMessageId) {
+    const cited = elegibles.filter(({ consulta }) => consulta.channelMessageId === mensaje.replyToMessageId);
+    if (cited.length !== 1) return null;
+    const orderRefs = [...normalizarReferencia(mensaje.texto).matchAll(/\boc[-\s]?(\d+)\b/g)].map((m) => `OC-${m[1]}`);
+    if (orderRefs.length > 0 && orderRefs.some((orderId) => orderId !== cited[0]?.consulta.orderId)) return null;
+    const materialRefs = elegibles.filter(({ materialName }) => normalizarReferencia(mensaje.texto).includes(normalizarReferencia(materialName)));
+    if (materialRefs.length > 0 && !materialRefs.some(({ consulta }) => consulta.lineId === cited[0]?.consulta.lineId)) return null;
+    return cited[0]?.consulta ?? null;
+  }
+
+  const normalized = normalizarReferencia(mensaje.texto);
+  const lineRefs = elegibles.filter(({ consulta }) => normalized.includes(normalizarReferencia(consulta.lineId)));
+  let candidates = lineRefs.length > 0 ? lineRefs : elegibles;
+  const orderRefs = [...normalized.matchAll(/\boc[-\s]?(\d+)\b/g)].map((m) => `OC-${m[1]}`);
+  if (orderRefs.length > 0) {
+    const referenced = candidates.filter(({ consulta }) => orderRefs.includes(consulta.orderId ?? ""));
+    if (referenced.length === 0) return null;
+    candidates = referenced;
+  }
+  const materialRefs = elegibles.filter(({ materialName }) => normalized.includes(normalizarReferencia(materialName)));
+  if (materialRefs.length > 0) {
+    candidates = candidates.filter(({ consulta }) => materialRefs.some((ref) => ref.consulta.lineId === consulta.lineId));
+    if (candidates.length === 0) return null;
+  }
+  return candidates.length === 1 ? candidates[0]?.consulta ?? null : null;
+}
+
+async function obraDelMensajeCitado(db: PrismaClient, actorId: string, replyToMessageId: string): Promise<string | null> {
+  const envios = await db.auditEventRecord.findMany({ where: { action: "envio_whatsapp" }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }] });
+  const matches = envios.filter((row) => {
+    const evidence = evidenciaContacto(row.evidenceJson);
+    return evidence.channelMessageId === replyToMessageId && evidence.toActorId === actorId && evidence.outcome === "enviado";
   });
-  if (!consulta) return null;
-  const evidencia = JSON.parse(consulta.evidenceJson) as { lineId?: string; sourceRecordId?: string };
-  // La clave es «consulta:{workId}:{lineId}:r{revision}» (consulta.ts).
-  const lineId = evidencia.lineId ?? evidencia.sourceRecordId?.split(":")[2];
-  return lineId ? { lineId, workItemId: consulta.workItemId } : null;
+  return matches.length === 1 ? matches[0]?.workId ?? null : null;
 }
 
 function evidencia(obra: Pick<WorksiteSnapshot, "workId" | "revision">, sourceRecordId: string, instante: string, extra: Record<string, unknown>) {
@@ -89,6 +150,8 @@ export async function procesarRespuestaProveedor({
   messageId,
   enviar,
   workId,
+  receivedAt,
+  replyToMessageId,
 }: {
   db: PrismaClient;
   /** null si el servidor no tiene modelo configurado: se trata como falla del modelo. */
@@ -98,17 +161,33 @@ export async function procesarRespuestaProveedor({
   messageId: string;
   enviar: EnviarAProveedor;
   workId?: string;
+  receivedAt?: string;
+  replyToMessageId?: string | null;
 }): Promise<ResultadoRespuestaProveedor> {
   const sinEfecto = (estado: EstadoRespuestaProveedor): ResultadoRespuestaProveedor => ({ estado, propuestas: 0, respuestaEnviada: false });
-  const idObra = workId ?? (await obraDelProveedor(db, actorId));
+  const recepcionExistente = await db.providerMessageRecord.findUnique({ where: { messageId }, select: { replyToMessageId: true, workId: true } });
+  const referenciaCanal = replyToMessageId ?? recepcionExistente?.replyToMessageId ?? null;
+  const idObra = workId ?? recepcionExistente?.workId ?? (referenciaCanal ? await obraDelMensajeCitado(db, actorId, referenciaCanal) : null) ?? (await obraDelProveedor(db, actorId));
   const obra = idObra ? await getCurrentWorksite(idObra, db) : null;
   if (!obra) return sinEfecto("sin_obra");
+  try {
+    await db.providerMessageRecord.create({
+        data: { messageId, providerActorId: actorId, original: texto, receivedAt: receivedAt ?? new Date().toISOString(), replyToMessageId: referenciaCanal, status: "pendiente" },
+    });
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== "P2002") throw error;
+  }
   if (await db.auditEventRecord.findUnique({ where: { eventId: idMensajeEntrante(messageId) }, select: { eventId: true } })) {
+    await db.providerMessageRecord.updateMany({ where: { messageId, status: "pendiente" }, data: { status: "procesada" } });
     return sinEfecto("duplicado");
   }
 
   const persona = obra.actors.find((a) => a.actorId === actorId)?.personaName ?? "El proveedor";
-  const abierta = await consultaAbierta(db, obra, actorId);
+  const abierta = await seleccionarConsultaProveedor(db, obra, actorId, { texto, replyToMessageId: referenciaCanal });
+  await db.providerMessageRecord.updateMany({
+    where: { messageId, status: "pendiente" },
+    data: { workId: obra.workId, lineId: abierta?.lineId ?? null, contactEventId: abierta?.contactEventId ?? null, assignedAt: receivedAt ?? obra.simulatedNow },
+  });
   const workItemId = abierta?.workItemId ?? (await partidaEnFoco(db, obra));
   const instante = await siguienteInstante(db, obra);
 
@@ -139,40 +218,32 @@ export async function procesarRespuestaProveedor({
 
   // Respuesta del agente a Rosa: se envía por WhatsApp y el chat interno la muestra con su resultado.
   const responder = async (textoARosa: string, resumenInterno: string, despuesDe: number): Promise<boolean> => {
-    const r = await enviar({ actorId, texto: textoARosa });
-    const enviado = r.ok;
     const occurredAt = sumarMinutos(instante, despuesDe);
     const actual = (await getCurrentWorksite(obra.workId, db)) ?? obra;
-    await db.auditEventRecord.create({
-      data: {
-        eventId: idRespuestaAProveedor(messageId),
-        workId: obra.workId,
-        workItemId,
-        proposalId: null,
-        revision: actual.revision,
-        category: "control",
-        actorId: "agente",
-        role: "agent",
-        action: "respuesta_agente",
-        summary: enviado ? resumenInterno : `${resumenInterno} No se pudo enviar por WhatsApp: ${motivoLegible(r)}.`,
-        reason: r.ok ? null : `${r.motivo}${r.detalle ? `: ${r.detalle}` : ""}`,
-        occurredAt,
-        evidenceJson: evidencia(actual, messageId, occurredAt, {
-          toActorId: actorId,
-          texto: textoARosa,
-          channelMessageId: r.ok ? r.messageId : null,
-          outcome: r.ok ? "enviado" : "fallido",
-        }),
-        resultingPlanVersion: actual.planVersion,
-      },
+    const r = await entregarContactoPersistente(db, {
+      obra: actual,
+      eventId: idRespuestaAProveedor(messageId),
+      workItemId,
+      toActorId: actorId,
+      texto: textoARosa,
+      textoEvidencia: textoARosa,
+      occurredAt,
+      enviar,
+      action: "respuesta_agente",
+      category: "control",
+      sourceRecordId: messageId,
+      resumenEnviado: resumenInterno,
+      resumenFallido: (resultado) => `${resumenInterno} No se pudo enviar por WhatsApp: ${motivoLegible(resultado)}.`,
     });
-    return enviado;
+    return r.estado === "registrado" && r.resultado.ok;
   };
 
   if (obra.control.agentPaused) {
     // RN18: no se lee ni se responde. El mensaje queda guardado para la auditoría y el chat.
+    await db.providerMessageRecord.updateMany({ where: { messageId }, data: { status: "pendiente" } });
     return sinEfecto("pausa");
   }
+  await db.providerMessageRecord.updateMany({ where: { messageId, status: "pendiente" }, data: { status: "procesada" } });
 
   if (!abierta) {
     const respuestaEnviada = await responder(
@@ -225,6 +296,8 @@ export async function procesarRespuestaProveedor({
     );
     return { estado: "confirmado", propuestas, respuestaEnviada };
   }
+
+  if (r.status === "negativa") return { estado: "negativa", propuestas: 0, respuestaEnviada: false };
 
   if (r.status === "por_aclarar") {
     const motivo = (r.clarificationReason ?? "La respuesta no es clara.").split(/(?<=\.)\s/)[0];

@@ -1,19 +1,23 @@
 // Catálogo cerrado de las 6 herramientas del agente sobre el AI SDK de Vercel (`tool()`).
 // Cada herramienta valida su entrada con Zod v4, envuelve código determinista y transaccional
 // existente (S1, S3, S4, S5) y deja traza auditable en `AuditEventRecord`.
+import { createHash } from "node:crypto";
 import { tool } from "ai";
+import { consultarRevisionHttp, type ReviewState } from "../orquestador/sincronizar.ts";
 import type { PrismaClient } from "@reagenda/db";
 import type {
+  AlternativeCandidate,
   AlternativeProposal,
   DecisionRecord,
   ReadinessEvaluation,
   WorksiteSnapshot,
 } from "@reagenda/db/contracts";
-import { getCurrentWorksite } from "@reagenda/db/s0";
+import { getCurrentWorksite, listOwnPurchaseOrders } from "@reagenda/db/s0";
 import { reviewPtabDispatch } from "@reagenda/db/s1";
 import { frontLabel, moveLabel, orderLabel, persistConfirmedConformity, persistProposalReview } from "@reagenda/db/s4";
+import { compareAlternativePlans, searchAlternativePlans } from "@reagenda/engine";
 import { respondToConformity } from "@reagenda/engine/conformity";
-import { proposeAlternative, reviewProposal } from "@reagenda/engine/proposal-review";
+import { reviewProposal } from "@reagenda/engine/proposal-review";
 import type { ContextoLinea } from "../compromiso.ts";
 import { ErrorConsulta, idEventoConsulta, prepararConsulta } from "../consulta.ts";
 import { interpretarRespuesta } from "../extraer.ts";
@@ -24,8 +28,8 @@ import {
   registrarDecision,
 } from "../persistencia.ts";
 import { compromisoVigente, decidirLlegada } from "../vigencia.ts";
-import { evaluarLinea } from "../orquestador/evaluacion.ts";
 import { resumenEvaluacion } from "../orquestador/revisar.ts";
+import { evaluateWorksite } from "../orquestador/supply.ts";
 import { joinWithAnd, weekdayAndDay } from "../orquestador/text.ts";
 import { sumarMinutos } from "../orquestador/reloj.ts";
 import {
@@ -40,11 +44,14 @@ import {
   evaluarCuadrillasSchema,
   interpretarRespuestaProveedorSchema,
   notificarUsuariosSchema,
+  listarOrdenesCompraSchema,
+  revisarPartidasSchema,
   redistribuirCargaSchema,
 } from "./schemas.ts";
 import { partidaPendiente, siguienteInstante } from "./foco.ts";
 import { entregarConsulta } from "../canales/proveedor.ts";
 import { solicitarConformidad } from "../orquestador/conformidad.ts";
+import { leerHistorialContactos } from "../orquestador/historial-contactos.ts";
 
 class ConflictoTransaccion extends Error {}
 
@@ -116,24 +123,88 @@ function deserializarDecision(fila: {
   };
 }
 
+async function registrarNegativaProveedor(
+  ctx: ContextoEjecucionAgente,
+  obra: WorksiteSnapshot,
+  linea: WorksiteSnapshot["purchaseOrderLines"][number],
+  workItemId: string,
+  messageId: string,
+  persona: string,
+  motivo: string,
+): Promise<{ aviso: boolean; responsable: string | null }> {
+  const responsable = obra.actors.find((actor) => actor.actorId === linea.deadlineOwnerId);
+  const eventId = `EVT-WA-NEG-${messageId}`;
+  await crearSiNoExiste(() => ctx.db.auditEventRecord.create({
+    data: {
+      eventId,
+      workId: obra.workId,
+      workItemId,
+      proposalId: null,
+      revision: obra.revision,
+      category: "control",
+      actorId: "agente",
+      role: "agent",
+      action: "respuesta_negativa_proveedor",
+      summary: `${persona} informó que no podrá despachar para la ${orderLabel(linea.lineId ?? linea.materialId)}.`,
+      reason: motivo,
+      occurredAt: obra.simulatedNow,
+      evidenceJson: JSON.stringify({ workId: obra.workId, revision: obra.revision, source: "kapso_whatsapp", sourceRecordId: messageId, reportedBy: linea.supplierId, verificationStatus: "verificado", toActorId: linea.deadlineOwnerId }),
+      resultingPlanVersion: obra.planVersion,
+    },
+  }));
+  if (!responsable) return { aviso: false, responsable: null };
+  const body = `${workItemId}: ${persona} informa que no podrá despachar lo consultado para ${orderLabel(linea.lineId ?? linea.materialId)}. Revise el suministro con el proveedor. Motivo registrado: ${motivo}`;
+  const aviso = await crearSiNoExiste(() => ctx.db.internalNotice.create({
+    data: {
+      noticeId: `AV-NEG-PROV-${messageId}`,
+      workId: obra.workId,
+      workItemId,
+      materialId: linea.materialId,
+      kind: "despacho_sin_confirmar",
+      revision: obra.revision,
+      recipientId: responsable.actorId,
+      recipientRole: responsable.role,
+      body,
+    },
+  }));
+  return { aviso, responsable: responsable.personaName };
+}
+
 async function calcularEvaluacionDePartida(
   db: PrismaClient,
   obra: WorksiteSnapshot,
   workItemId: string,
 ): Promise<ReadinessEvaluation | null> {
-  const reqIds = new Set(
-    obra.requirements.filter((r) => r.workItemId === workItemId).map((r) => r.requirementId),
-  );
-  for (const linea of obra.purchaseOrderLines) {
-    if (!linea.lineId) continue;
-    if (!linea.allocations.some((a) => reqIds.has(a.requirementId))) continue;
-    const recibidos = await compromisosDeLinea(db, obra.workId, linea.lineId);
-    const vigente = compromisoVigente(recibidos);
-    const evaluatedAt = vigente ? sumarMinutos(vigente.evidence.receivedAt, 1) : obra.simulatedNow;
-    const evaluacion = evaluarLinea(obra, linea.lineId, vigente, { revision: obra.revision, evaluatedAt });
-    if (evaluacion) return evaluacion;
-  }
-  return null;
+  return (await evaluateWorksite({ db, snapshot: obra })).find((evaluacion) => evaluacion.workItemId === workItemId) ?? null;
+}
+
+async function guardarEstadoCaso(
+  ctx: ContextoEjecucionAgente,
+  obra: WorksiteSnapshot,
+  workItemId: string,
+  estado: {
+    status?: string;
+    suspensionReason?: string | null;
+    blockersJson?: string;
+    searchStateJson?: string;
+    presentedOptionIdsJson?: string;
+  },
+) {
+  const caseId = `CASO-${obra.workId}-${workItemId}`;
+  const actual = await ctx.db.alternativeCaseRecord.findUnique({ where: { caseId } });
+  const data = {
+    revision: obra.revision,
+    status: estado.status ?? actual?.status ?? "abierto",
+    suspensionReason: estado.suspensionReason ?? actual?.suspensionReason ?? null,
+    blockersJson: estado.blockersJson ?? actual?.blockersJson ?? "[]",
+    searchStateJson: estado.searchStateJson ?? actual?.searchStateJson ?? "{}",
+    presentedOptionIdsJson: estado.presentedOptionIdsJson ?? actual?.presentedOptionIdsJson ?? "[]",
+  };
+  return ctx.db.alternativeCaseRecord.upsert({
+    where: { caseId },
+    create: { caseId, workId: obra.workId, workItemId, ...data },
+    update: data,
+  });
 }
 
 function partidaDeLinea(obra: WorksiteSnapshot, lineId: string): string {
@@ -143,13 +214,114 @@ function partidaDeLinea(obra: WorksiteSnapshot, lineId: string): string {
 }
 
 export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
+  const revisionApi: ReviewState = ctx.revisionApi ?? { consultar: consultarRevisionHttp };
+  const sincronizarPartidas = async () => {
+    const base = await getCurrentWorksite(ctx.workId, ctx.db);
+    if (!base) return { status: "obra_no_encontrada" as const };
+    const cached = revisionApi.vigente;
+    if (!base.control.agentPaused && cached?.revision === base.revision && cached.planVersion === base.planVersion) {
+      return { status: "sincronizada" as const, revision: cached.revision, planVersion: cached.planVersion,
+        evaluations: cached.evaluations.map(({ workItemId, totalShortageQuantity }) => ({ workItemId, totalShortageQuantity })) };
+    }
+    revisionApi.vigente = undefined;
+    try {
+      const data = await revisionApi.consultar(ctx.workId);
+      const saved = await ctx.db.work.findUnique({ where: { workId: ctx.workId }, select: { revision: true, planVersion: true, agentPaused: true } });
+      const current = data.isCurrent && data.workId === ctx.workId && data.revision === saved?.revision &&
+        data.planVersion === saved.planVersion && data.agentPaused === saved.agentPaused;
+      if (current && !data.agentPaused) revisionApi.vigente = data;
+      const status = !current ? "desfasada" : data.agentPaused ? "pausada" : "sincronizada";
+      await registrarTrazaTool(ctx, {
+        obra: { workId: base.workId, revision: data.revision, planVersion: data.planVersion, simulatedNow: base.simulatedNow },
+        tool: "revisar_partidas", category: "evaluacion", workItemId: await partidaPendiente(base),
+        outcome: status,
+        summary: !current ? "La obra cambió durante la sincronización. Hay que volver a consultar antes de proponer."
+          : data.agentPaused ? "La obra está pausada."
+          : `Estado sincronizado: revisión ${data.revision}, plan v${data.planVersion}, ${data.evaluations.length} partidas evaluadas.`,
+        blocked: data.agentPaused || !current,
+        eventKey: `REV${data.revision}-PLAN${data.planVersion}-${status}`,
+      });
+      return { status, revision: data.revision, planVersion: data.planVersion,
+        evaluations: status === "sincronizada" ? data.evaluations.map(({ workItemId, totalShortageQuantity }) => ({ workItemId, totalShortageQuantity })) : [] };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Error de transporte.";
+      await registrarTrazaTool(ctx, { obra: base, tool: "revisar_partidas", category: "control", workItemId: await partidaPendiente(base), outcome: "fallo_sincronizacion", summary: "No se pudo verificar el estado vigente. No se debe responder ni proponer usando un estado desfasado.", reason, blocked: true });
+      return { status: "fallo_sincronizacion" as const };
+    }
+  };
+  const revisar_partidas = tool({
+    description: "Sincroniza por servidor el estado vigente de las partidas, restricciones, versión del plan y pausa antes de responder o proponer.",
+    inputSchema: revisarPartidasSchema,
+    execute: sincronizarPartidas,
+  });
+
+  const listar_ordenes_compra = tool({
+    description: "Consulta OC propias de la obra por número, proveedor, material, estado, fecha de emisión o partida. Devuelve hasta 10 OC por página; no crea ni modifica datos.",
+    inputSchema: listarOrdenesCompraSchema,
+    execute: async (query) => {
+      const obra = await getCurrentWorksite(ctx.workId, ctx.db);
+      if (!obra) return { status: "bloqueada_obra", orders: [], reason: "La obra no está disponible." };
+      if (obra.control.agentPaused) {
+        await registrarTrazaTool(ctx, { obra, tool: "listar_ordenes_compra", category: "control", workItemId: await partidaPendiente(obra), outcome: "bloqueada_pausa", summary: "No se consultaron órdenes: el agente está en pausa.", blocked: true });
+        return { status: "bloqueada_pausa", orders: [] };
+      }
+      if (!("role" in ctx.actor) || !["admin", "site_manager"].includes(ctx.actor.role)) {
+        await registrarTrazaTool(ctx, { obra, tool: "listar_ordenes_compra", category: "control", workItemId: await partidaPendiente(obra), outcome: "bloqueada_cargo", summary: "El cargo no puede consultar órdenes de compra.", blocked: true });
+        return { status: "bloqueada_cargo", orders: [] };
+      }
+      const supplierIds = [...new Set(obra.purchaseOrderLines.map((line) => line.supplierId).filter((id): id is string => id !== null))];
+      const suppliers = await ctx.db.supplier.findMany({
+        where: { supplierId: { in: supplierIds } },
+        select: { supplierId: true, supplierName: true, address: true, phone: true },
+      });
+      const result = listOwnPurchaseOrders(obra, suppliers, query);
+      const missingOrderRequirements = obra.requirements
+        .filter((requirement) => requirement.suppliedBy === "constructora" && (!query.workItemId || requirement.workItemId === query.workItemId))
+        .filter((requirement) => !obra.purchaseOrderLines.some((line) => line.orderId && line.orderStatus !== "sin_oc" && line.allocations.some((allocation) => allocation.requirementId === requirement.requirementId)))
+        .map(({ workItemId, materialName, unit }) => ({ workItemId, materialName, unit }));
+      const summary = `Consulta de OC: página ${result.page}, ${result.orders.length} órdenes de ${result.totalOrders}; ${missingOrderRequirements.length} requerimientos sin OC propia.`;
+      await registrarTrazaTool(ctx, { obra, tool: "listar_ordenes_compra", category: "consulta", workItemId: query.workItemId ?? await partidaPendiente(obra), outcome: "consultada", summary });
+      return { status: "consultada", ...result, missingOrderRequirements };
+    },
+  });
+
   const contactar_proveedores = tool({
     description:
-      "Consulta al proveedor responsable por una línea de OC sin despacho confirmado. Deduplica por obra, línea y revisión (RN9) y respeta la pausa (RN18).",
+      "Usa modo historial para consultar contactos previos por proveedor u OC sin contactar a nadie. Para modo consultar, contacta al proveedor responsable por una línea sin despacho confirmado; deduplica por obra, línea y revisión (RN9) y respeta la pausa (RN18).",
     inputSchema: contactarProveedoresSchema,
-    execute: async ({ lineId }) => {
+    execute: async ({ modo, lineId, orderId, recipientName }) => {
       const obra = await getCurrentWorksite(ctx.workId, ctx.db);
-      if (!obra) return { status: "obra_no_encontrada" as const, lineId };
+      if (!obra) return { status: "obra_no_encontrada" as const, lineId: lineId ?? null };
+      if (modo === "historial") {
+        const workItemId = lineId ? partidaDeLinea(obra, lineId) : await partidaPendiente(obra);
+        if (!("role" in ctx.actor) || !["admin", "site_manager"].includes(ctx.actor.role)) {
+          await registrarTrazaTool(ctx, { obra, tool: "contactar_proveedores", category: "control", workItemId, outcome: "bloqueada_cargo", summary: "El cargo no puede consultar el historial de contactos.", blocked: true });
+          return { status: "bloqueada_cargo", contacts: [] };
+        }
+        const normalizedName = recipientName?.trim().toLocaleLowerCase("es-CL");
+        const recipient = normalizedName
+          ? obra.actors.find((actor) => actor.role === "supplier" && actor.personaName.toLocaleLowerCase("es-CL") === normalizedName)
+          : undefined;
+        if (normalizedName && !recipient) return { status: "proveedor_no_encontrado", contacts: [] };
+        const contacts = (await leerHistorialContactos(ctx.db, obra.workId, {
+          ...(recipient ? { recipientActorId: recipient.actorId } : {}),
+          ...(orderId ? { orderId } : {}),
+          ...(lineId ? { lineId } : {}),
+        })).slice(-20).map((contact) => ({
+          orderId: contact.orderId,
+          lineId: contact.lineId,
+          workItemId: contact.workItemId,
+          recipientName: obra.actors.find((actor) => actor.actorId === contact.recipientActorId)?.personaName ?? "destinatario desconocido",
+          requesterName: contact.requesterActorId ? obra.actors.find((actor) => actor.actorId === contact.requesterActorId)?.personaName ?? "solicitante desconocido" : "solicitante desconocido",
+          requestedAt: contact.requestedAt,
+          sentAt: contact.sentAt,
+          requestStatus: contact.requestStatus,
+          sendStatus: contact.sendStatus,
+        }));
+        await registrarTrazaTool(ctx, { obra, tool: "contactar_proveedores", category: "consulta", workItemId, outcome: "historial_consultado", summary: `Consulta de historial de contactos: ${contacts.length} registros en la obra autorizada.` });
+        return { status: "historial_consultado", contacts };
+      }
+      if (!lineId) return { status: "linea_requerida", lineId: null };
       const workItemId = partidaDeLinea(obra, lineId);
 
       let decision;
@@ -219,7 +391,10 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
       const instante = await siguienteInstante(ctx.db, obra);
       decision.evento.occurredAt = instante;
       decision.evento.evidence = { ...decision.evento.evidence, observedAt: instante, receivedAt: instante };
-      const registro = await registrarDecision(ctx.db, decision);
+      const registro = await registrarDecision(ctx.db, decision, {
+        actorId: "role" in ctx.actor ? ctx.actor.actorId : null,
+        source: "role" in ctx.actor ? "chat" : "analisis_diario",
+      });
       if (registro === "registrada") ctx.estadisticas.consultas += 1;
       // add-live-multiuser-chat 1.2: con el guion apagado, la consulta registrada se entrega por WhatsApp.
       const whatsapp =
@@ -299,6 +474,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         workId: obra.workId,
         revision: obra.revision + 1,
         lineId,
+        orderId: linea.orderId,
         materialId: linea.materialId,
         supplierId: linea.supplierId,
         unit: linea.unit,
@@ -307,11 +483,59 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
       };
       const instante = receivedAt ?? sumarMinutos(obra.simulatedNow, 15);
       const eventId = `EVT-COMP-${messageId}`;
-      const { compromiso, instruccionesIgnoradas } = await interpretarRespuesta(
+      const interpretacion = await interpretarRespuesta(
         ctx.modelo,
         { eventId, messageId, original: rawMessage, receivedAt: instante },
         contextoLinea,
       );
+      const { compromiso, instruccionesIgnoradas } = interpretacion;
+
+      if (interpretacion.category === "informativo") {
+        await registrarTrazaTool(ctx, {
+          obra,
+          tool: "interpretar_respuesta_proveedor",
+          category: "control",
+          workItemId,
+          outcome: "informativo",
+          summary: `Mensaje informativo de ${obra.actors.find((actor) => actor.actorId === linea.supplierId)?.personaName ?? "el proveedor"}; no contiene despacho ni cambia compromisos.`,
+          reason: instruccionesIgnoradas.length > 0 ? `Instrucciones ajenas ignoradas: ${instruccionesIgnoradas.join(" | ")}` : null,
+          occurredAt: instante,
+        });
+        return { status: "informativo" as const, lineId, revision: obra.revision, physicalStockUnchanged: true };
+      }
+
+      if (interpretacion.category === "negativa") {
+        const persona = obra.actors.find((actor) => actor.actorId === linea.supplierId)?.personaName ?? "El proveedor";
+        const notificacion = await registrarNegativaProveedor(
+          ctx,
+          obra,
+          linea,
+          workItemId,
+          messageId,
+          persona,
+          compromiso.original.slice(0, 240),
+        );
+        await registrarTrazaTool(ctx, {
+          obra,
+          tool: "interpretar_respuesta_proveedor",
+          category: "control",
+          workItemId,
+          outcome: notificacion.aviso ? "negativa_avisada" : "negativa_sin_responsable",
+          summary: notificacion.aviso
+            ? `Negativa de despacho de ${persona} avisada a ${notificacion.responsable}. No se registró entrega ni cambió stock.`
+            : `Negativa de despacho de ${persona} registrada; no se encontró responsable interno en el directorio.`,
+          reason: compromiso.original.slice(0, 240),
+          occurredAt: instante,
+        });
+        const estadoCaso = await ctx.db.alternativeCaseRecord.findUnique({ where: { caseId: `CASO-${obra.workId}-${workItemId}` } });
+        const bloqueos = estadoCaso?.blockersJson ? JSON.parse(estadoCaso.blockersJson) as unknown[] : [];
+        await guardarEstadoCaso(ctx, obra, workItemId, {
+          status: "abierto",
+          blockersJson: JSON.stringify([...bloqueos, { kind: "despacho_negado", lineId, messageId, reason: rawMessage, sourceActorId: ctx.actor.actorId, revision: obra.revision }]),
+        });
+        const caseSearch = await redistribuir_carga.execute!({ workItemId, action: "buscar" }, { toolCallId: `case-negative-${messageId}`, messages: [] } as never);
+        return { status: "negativa" as const, lineId, revision: obra.revision, notified: notificacion.aviso, physicalStockUnchanged: true, caseSearch };
+      }
 
       const llegada = decidirLlegada(compromisoVigente(recibidos), compromiso, recibidos).decision;
       if (llegada === "duplicado" || llegada === "desfasado") {
@@ -416,10 +640,16 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
     execute: async ({ lineId }) => {
       const obra = await getCurrentWorksite(ctx.workId, ctx.db);
       if (!obra) return { status: "obra_no_encontrada" as const, lineId };
-      const recibidos = await compromisosDeLinea(ctx.db, obra.workId, lineId);
-      const vigente = compromisoVigente(recibidos);
-      const evaluatedAt = vigente ? sumarMinutos(vigente.evidence.receivedAt, 1) : obra.simulatedNow;
-      const evaluacion = evaluarLinea(obra, lineId, vigente, { revision: obra.revision, evaluatedAt });
+      const linea = obra.purchaseOrderLines.find((item) => item.lineId === lineId);
+      const workItemIds = new Set(obra.requirements.filter((requirement) => linea?.allocations.some((allocation) => allocation.requirementId === requirement.requirementId)).map((requirement) => requirement.workItemId));
+      if (ctx.revisionApi && (await sincronizarPartidas()).status !== "sincronizada") {
+        return { status: "sincronizacion_pendiente" as const, lineId };
+      }
+      const synchronized = revisionApi.vigente;
+      const evaluations = synchronized?.revision === obra.revision && synchronized.planVersion === obra.planVersion
+        ? synchronized.evaluations
+        : ctx.revisionApi ? [] : await evaluateWorksite({ db: ctx.db, snapshot: obra });
+      const evaluacion = evaluations.find((item) => workItemIds.has(item.workItemId));
       if (!evaluacion) {
         return { status: "sin_evaluacion" as const, lineId };
       }
@@ -472,7 +702,7 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
     description:
       "Propone frentes elegibles para los bloques con déficit o recalcula tras una corrección de terreno (paso 5: piso 4 bloqueado → piso 6). Nunca modifica Plan v1, no reserva stock ni sustituye material (RN12, RN15, RN16).",
     inputSchema: redistribuirCargaSchema,
-    execute: async ({ workItemId, blockedFrontId, correctionReason, proposalId }) => {
+    execute: async ({ workItemId, action = "buscar", antecedent, blockedFrontId, correctionReason, proposalId }) => {
       const obra = await getCurrentWorksite(ctx.workId, ctx.db);
       if (!obra) return { status: "obra_no_encontrada" as const, workItemId };
 
@@ -510,9 +740,48 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         };
       }
 
-      const evaluacion = await calcularEvaluacionDePartida(ctx.db, obra, workItemId);
+      if (action !== "buscar" && !puedeActuarComoTerreno(ctx.actor)) {
+        await registrarTrazaTool(ctx, { obra, tool: "redistribuir_carga", category: "control", workItemId, outcome: "bloqueada_rol", summary: "Solo terreno puede cambiar el seguimiento de propuestas del caso.", blocked: true });
+        return { status: "bloqueada_rol" as const, reason: "Solo el jefe de terreno puede cambiar el seguimiento del caso." };
+      }
+
+      if (action === "suspender") {
+        const reason = correctionReason ?? "Terreno pidió suspender nuevas propuestas para este caso.";
+        await guardarEstadoCaso(ctx, obra, workItemId, { status: "suspendido", suspensionReason: reason });
+        await registrarTrazaTool(ctx, { obra, tool: "redistribuir_carga", category: "control", workItemId, outcome: "caso_suspendido", summary: `Se suspendieron nuevas propuestas para ${workItemId}.`, reason });
+        return { status: "caso_suspendido" as const, workItemId, followUpQuestion: "¿Quiere reabrir la búsqueda más adelante?" };
+      }
+
+      if (action === "antecedente") {
+        if (!antecedent) return { status: "antecedente_faltante" as const, workItemId };
+        const current = await ctx.db.alternativeCaseRecord.findUnique({ where: { caseId: `CASO-${obra.workId}-${workItemId}` } });
+        const state = current?.searchStateJson ? JSON.parse(current.searchStateJson) as { antecedentes?: string[] } : {};
+        const antecedentes = [...(state.antecedentes ?? []), antecedent];
+        await guardarEstadoCaso(ctx, obra, workItemId, { searchStateJson: JSON.stringify({ ...state, antecedentes }) });
+        await registrarTrazaTool(ctx, { obra, tool: "redistribuir_carga", category: "control", workItemId, outcome: "antecedente_registrado", summary: `Terreno agregó un antecedente al caso ${workItemId}.`, reason: antecedent });
+        return { status: "antecedente_registrado" as const, workItemId, antecedent, planUnchanged: true, followUpQuestion: "¿Quiere que vuelva a buscar opciones con este antecedente?" };
+      }
+
+      const casoActual = await ctx.db.alternativeCaseRecord.findUnique({ where: { caseId: `CASO-${obra.workId}-${workItemId}` } });
+      if (action !== "reanudar" && casoActual?.status === "suspendido") {
+        return { status: "caso_suspendido" as const, workItemId, reason: casoActual.suspensionReason, followUpQuestion: "Terreno suspendió propuestas para este caso. ¿Quiere reanudarlas?" };
+      }
+
+      if (ctx.revisionApi) {
+        const result = await sincronizarPartidas();
+        const vigente = ctx.revisionApi.vigente;
+        if (result.status !== "sincronizada" || vigente?.revision !== obra.revision || vigente.planVersion !== obra.planVersion) {
+          return { status: "sincronizacion_pendiente" as const, workItemId, reason: "No se pudo confirmar la versión de la obra. Vuelve a intentar la búsqueda.", planVersion: obra.planVersion };
+        }
+      }
+      const evaluacion = ctx.revisionApi
+        ? ctx.revisionApi.vigente?.evaluations.find((item) => item.workItemId === workItemId)
+        : await calcularEvaluacionDePartida(ctx.db, obra, workItemId);
       if (!evaluacion) {
         return { status: "sin_evaluacion" as const, workItemId, planVersion: obra.planVersion };
+      }
+      if (action === "reanudar") {
+        await guardarEstadoCaso(ctx, obra, workItemId, { status: "abierto", suspensionReason: null });
       }
 
       if (blockedFrontId) {
@@ -579,6 +848,11 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         }
 
         if (reviewed.replacement) ctx.estadisticas.propuestas += 1;
+        const bloqueosActuales = casoActual?.blockersJson ? JSON.parse(casoActual.blockersJson) as unknown[] : [];
+        await guardarEstadoCaso(ctx, obra, workItemId, {
+          status: reviewed.replacement ? "abierto" : "bloqueado",
+          blockersJson: JSON.stringify([...bloqueosActuales, { kind: "frente_bloqueado", frontId: blockedFrontId, reason: correctionReason ?? `Terreno informó que ${blockedFrontId} no está disponible.`, sourceActorId: ctx.actor.actorId, revision: obra.revision }]),
+        });
         await registrarTrazaTool(ctx, {
           obra: reviewed.snapshot,
           tool: "redistribuir_carga",
@@ -600,41 +874,131 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           proposalId: reviewed.replacement?.proposalId ?? null,
           recommendedFrontId: reviewed.replacement?.recommendedFrontId ?? null,
           alternatives: reviewed.replacement?.alternatives ?? [],
+          followUpQuestion: reviewed.replacement ? "¿Le sirve esta alternativa, quiere otra, puede agregar un antecedente o prefiere suspender propuestas?" : "¿Puede agregar un antecedente o prefiere suspender el seguimiento de este caso?",
           planVersion: reviewed.snapshot.planVersion,
         };
       }
 
       if (evaluacion.totalShortageQuantity === 0) {
+        await guardarEstadoCaso(ctx, obra, workItemId, { status: "resuelto", blockersJson: "[]" });
         return { status: "sin_faltante" as const, workItemId, planVersion: obra.planVersion };
       }
 
-      const id = `PROP-${evaluacion.workItemId}-R${evaluacion.revision}`;
-      const propuesta = proposeAlternative(obra, evaluacion, id);
-      if (!propuesta) {
+      const busqueda = searchAlternativePlans(obra, evaluacion);
+      const comparacion = compareAlternativePlans(obra, evaluacion, busqueda);
+      const presentadas = casoActual?.revision === obra.revision && casoActual.presentedOptionIdsJson
+        ? JSON.parse(casoActual.presentedOptionIdsJson) as string[]
+        : [];
+      const noPresentadas = comparacion.options.filter((option) => !presentadas.includes(option.optionId));
+      const opcion = action === "otra_opcion"
+        ? noPresentadas[0]
+        : comparacion.options.find((option) => option.optionId === comparacion.bestOptionId) ?? noPresentadas[0];
+      const bloqueosBusqueda = [...new Set(busqueda.options.filter((option) => !option.eligible).flatMap((option) => option.reasons))];
+      const bloqueosPersistidos = casoActual?.blockersJson ? JSON.parse(casoActual.blockersJson) as unknown[] : [];
+      if (!opcion) {
+        const estadoBusqueda = busqueda.truncated ? "busqueda_incompleta" : "agotado";
+        await guardarEstadoCaso(ctx, obra, workItemId, {
+          status: estadoBusqueda,
+          blockersJson: JSON.stringify([...bloqueosPersistidos, ...bloqueosBusqueda]),
+          searchStateJson: JSON.stringify({ search: busqueda, comparison: comparacion }),
+        });
+        await registrarTrazaTool(ctx, { obra, tool: "redistribuir_carga", category: "control", workItemId, outcome: estadoBusqueda, summary: busqueda.truncated ? "La búsqueda sigue incompleta; quedan combinaciones por evaluar." : "Se agotaron las combinaciones viables con la evidencia vigente.", reason: bloqueosBusqueda.join(" | ") || null });
+        return { status: estadoBusqueda as "busqueda_incompleta" | "agotado", workItemId, blockers: bloqueosBusqueda, comparison: comparacion, followUpQuestion: "¿Puede agregar un antecedente, indicar una prioridad o suspender las propuestas de este caso?" };
+      }
+      const idsPresentadas = [...new Set([...presentadas, opcion.optionId])];
+      await guardarEstadoCaso(ctx, obra, workItemId, {
+        status: busqueda.truncated ? "busqueda_incompleta" : "abierto",
+        blockersJson: JSON.stringify([...bloqueosPersistidos, ...bloqueosBusqueda]),
+        searchStateJson: JSON.stringify({ search: busqueda, comparison: comparacion }),
+        presentedOptionIdsJson: JSON.stringify(idsPresentadas),
+      });
+
+      const optionMoves = busqueda.options.find((option) => option.optionId === opcion.optionId)?.moves ?? [];
+      const moveTemplate = optionMoves[0];
+      const alternativesByKey = new Map<string, AlternativeCandidate>();
+      for (const move of optionMoves) {
+        const activity = obra.candidateActivities.find((item) => item.workId === obra.workId && item.workItemId === workItemId &&
+          item.assignmentId !== undefined && item.frontId === move.frontId && item.crewId === move.crewId &&
+          item.activityId === move.activityId && item.requirementId === move.requirementId && item.plannedQuantity === move.plannedQuantity);
+        const front = obra.fronts.find((item) => item.workId === obra.workId && item.frontId === move.frontId);
+        const requirement = obra.requirements.find((item) => item.workId === obra.workId && item.workItemId === workItemId && item.requirementId === move.requirementId);
+        if (!activity || !front || !requirement) continue;
+        const key = `${move.frontId}:${move.activityId}:${move.requirementId}:${move.materialId}`;
+        alternativesByKey.set(key, {
+          frontId: move.frontId,
+          frontName: front.name,
+          activityId: move.activityId,
+          requirementId: move.requirementId,
+          materialId: move.materialId,
+          specialty: activity.specialty,
+          plannedQuantityPerBlock: move.plannedQuantity,
+          requiredMaterialTotal: move.plannedQuantity * requirement.consumptionPerUnit,
+          availableStock: obra.inventory.find((item) => item.workId === obra.workId && item.materialId === move.materialId && item.unit === move.unit)?.onHand ?? null,
+          eligible: true,
+          checks: {
+            sameSpecialty: obra.crews.find((crew) => crew.crewId === move.crewId)?.specialties.includes(activity.specialty) ?? false,
+            freeMaterial: true,
+            predecessorsReady: activity.predecessors.length === 0,
+            frontReleased: front.released,
+            crewAvailable: activity.available && activity.skilled,
+          },
+          reasons: ["Combinación validada por la búsqueda determinista vigente."],
+        });
+      }
+      const alternatives = [...alternativesByKey.values()];
+      if (!moveTemplate || alternatives.length === 0 || optionMoves.some((move) =>
+        !alternatives.some((item) => item.frontId === move.frontId && item.activityId === move.activityId &&
+          item.requirementId === move.requirementId && item.materialId === move.materialId)
+      )) {
         await registrarTrazaTool(ctx, {
           obra,
           tool: "redistribuir_carga",
           category: "propuesta",
           workItemId,
           outcome: "sin_alternativa",
-          summary: "No hay otro trabajo posible para la cuadrilla.",
+          summary: "La opción encontrada no tiene aún una forma de aprobación compatible con el flujo vigente.",
           occurredAt: evaluacion.evaluatedAt,
         });
         return {
           status: "sin_alternativa" as const,
           workItemId,
-          reasons: ["Ningún frente cumple especialidad, liberación, predecesoras y stock libre."],
+          reasons: ["La combinación no se puede convertir en una propuesta versionada compatible con la compuerta de aprobación vigente."],
           planVersion: obra.planVersion,
         };
       }
 
-      const creada = await crearSiNoExiste(() =>
-        ctx.db.alternativeProposalRecord.create({
+      const id = `PROP-${evaluacion.workItemId}-R${evaluacion.revision}-${createHash("sha256").update(opcion.optionId).digest("hex").slice(0, 12)}`;
+      const propuesta: AlternativeProposal = {
+        contractVersion: obra.contractVersion,
+        proposalId: id,
+        workId: obra.workId,
+        revision: evaluacion.revision,
+        workItemId,
+        optionId: opcion.optionId,
+        moves: optionMoves,
+        status: "propuesta",
+        evidence: evaluacion.evidence,
+        reasons: [],
+        affectedAssignments: optionMoves.map((move) => move.assignmentId),
+        recommendedFrontId: new Set(optionMoves.map((move) => move.frontId)).size === 1 ? moveTemplate.frontId : null,
+        alternatives,
+      };
+
+      let creada: boolean;
+      try {
+        creada = await crearSiNoExiste(() => ctx.db.$transaction(async (tx) => {
+          const vigente = await tx.work.findFirst({ where: {
+            workId: obra.workId, revision: obra.revision, planVersion: obra.planVersion, agentPaused: false,
+          }, select: { workId: true } });
+          if (!vigente) throw new ConflictoTransaccion();
+          return tx.alternativeProposalRecord.create({
           data: {
             proposalId: id,
             workId: propuesta.workId,
             revision: propuesta.revision,
             workItemId: propuesta.workItemId,
+            optionId: propuesta.optionId,
+            movesJson: JSON.stringify(propuesta.moves),
             affectedAssignmentsJson: JSON.stringify(propuesta.affectedAssignments),
             recommendedFrontId: propuesta.recommendedFrontId,
             alternativesJson: JSON.stringify(propuesta.alternatives),
@@ -642,8 +1006,12 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
             reasonsJson: JSON.stringify(propuesta.reasons),
             evidenceJson: JSON.stringify(propuesta.evidence),
           },
-        }),
-      );
+          });
+        }));
+      } catch (error) {
+        if (!(error instanceof ConflictoTransaccion)) throw error;
+        return { status: "sincronizacion_pendiente" as const, workItemId, reason: "La obra cambió antes de guardar la propuesta. Vuelve a intentar la búsqueda." };
+      }
       if (creada) {
         ctx.estadisticas.propuestas += 1;
         await crearSiNoExiste(() =>
@@ -687,6 +1055,13 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
         proposalId: id,
         recommendedFrontId: propuesta.recommendedFrontId,
         alternatives: propuesta.alternatives,
+        caseOption: {
+          optionId: opcion.optionId,
+          moves: busqueda.options.find((option) => option.optionId === opcion.optionId)?.moves ?? [],
+          metrics: opcion.metrics,
+        },
+        comparison: comparacion,
+        followUpQuestion: "¿Qué le parece esta alternativa? Puede pedir otra, agregar un antecedente o suspender propuestas para este caso.",
         planVersion: obra.planVersion,
       };
     },
@@ -839,6 +1214,21 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
             proposalStatus: propuesta.status,
             reason: "La propuesta cambió antes de guardar.",
           };
+        }
+
+        if (action === "rechazar_terreno") {
+          const currentCase = await ctx.db.alternativeCaseRecord.findUnique({ where: { caseId: `CASO-${obra.workId}-${workItemId}` } });
+          const blockers = currentCase?.blockersJson ? JSON.parse(currentCase.blockersJson) as unknown[] : [];
+          await guardarEstadoCaso(ctx, reviewed.snapshot, workItemId, {
+            status: "abierto",
+            blockersJson: JSON.stringify([...blockers, { kind: "opcion_rechazada", proposalId, reason, sourceActorId: ctx.actor.actorId, revision: reviewed.snapshot.revision }]),
+            presentedOptionIdsJson: JSON.stringify([
+              ...new Set([
+                ...(currentCase?.presentedOptionIdsJson ? JSON.parse(currentCase.presentedOptionIdsJson) as string[] : []),
+                proposalId,
+              ]),
+            ]),
+          });
         }
 
         await registrarTrazaTool(ctx, {
@@ -1097,11 +1487,13 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           workItemId: fila.workItemId,
           affectedAssignments: JSON.parse(fila.affectedAssignmentsJson) as string[],
           recommendedFrontId: fila.recommendedFrontId,
+          optionId: fila.optionId,
+          moves: fila.movesJson ? JSON.parse(fila.movesJson) : undefined,
         });
         if (!solicitud.ok) return { status: "bloqueada_requisito" as const, kind, reason: solicitud.reason };
-        const { creada, noticeId } = solicitud;
+        const { creada, noticeId, recipients } = solicitud;
         const sub = { role: solicitud.recipientRole };
-        if (creada) ctx.estadisticas.notificaciones += 1;
+        ctx.estadisticas.notificaciones += recipients.filter((recipient) => recipient.created).length;
         await registrarTrazaTool(ctx, {
           obra,
           tool: "notificar_usuarios",
@@ -1109,13 +1501,14 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
           workItemId,
           proposalId: fila.proposalId,
           outcome: creada ? "enviada" : "duplicada",
-          summary: "Se pidió la conformidad al subcontratista.",
+          summary: `Se pidió conformidad a ${recipients.length} empresa(s) de cuadrillas afectadas.`,
         });
         return {
           status: (creada ? "enviada" : "duplicada") as "enviada" | "duplicada",
           kind,
           noticeId,
           recipientRole: sub.role,
+          recipients,
         };
       }
 
@@ -1181,6 +1574,8 @@ export function crearHerramientasAgente(ctx: ContextoEjecucionAgente) {
       redistribuir_carga,
       confirmar_propuesta,
       notificar_usuarios,
+      listar_ordenes_compra,
+      revisar_partidas,
     },
   };
 }

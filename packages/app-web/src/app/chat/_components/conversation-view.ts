@@ -63,6 +63,7 @@ export type ProposalView = {
   date: string;
   crewName: string;
   ownerName: string;
+  moves: Array<{ assignment: string; frontName: string; crewName: string }>;
   checks: ControlItem[];
   options: ProposalOption[];
   statusReason?: string;
@@ -74,6 +75,11 @@ export function proposalView(conversation: Conversation, proposal: AlternativePr
   const aliases = joinWithAnd(proposal.affectedAssignments.map((id, index) => affected[index]?.aliasId ?? id));
   const date = affected[0]?.date ? longDay(affected[0].date) : "";
   const { crewName, ownerName } = crewOwnerName(conversation, affected[0]?.crewId);
+  const moves = (proposal.moves ?? []).map((move) => ({
+    assignment: shortages.find((item) => item.assignmentId === move.assignmentId)?.aliasId ?? move.assignmentId,
+    frontName: frontName(conversation, move.frontId).toLowerCase(),
+    crewName: crewOwnerName(conversation, move.crewId).crewName,
+  }));
   const recommended = proposal.alternatives.find((item) => item.frontId === proposal.recommendedFrontId);
   const front = frontName(conversation, proposal.recommendedFrontId).toLowerCase();
 
@@ -114,6 +120,7 @@ export function proposalView(conversation: Conversation, proposal: AlternativePr
     date,
     crewName,
     ownerName,
+    moves,
     checks,
     options,
     statusReason: closed ? proposal.reasons.at(-1) : undefined,

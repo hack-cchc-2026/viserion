@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@reagenda/db";
 import type { AlternativeProposal, CanonicalRole, DecisionRecord } from "@reagenda/db/contracts";
 import { getCurrentWorksite } from "@reagenda/db/s0";
-import { persistConfirmedConformity, persistDeclinedConformity, persistProposalReview } from "@reagenda/db/s4";
+import { persistConfirmedConformity, persistDeclinedConformity, persistConformityProgress, persistProposalReview } from "@reagenda/db/s4";
 import { respondToConformity } from "@reagenda/engine/conformity";
 import { reviewProposal } from "@reagenda/engine/proposal-review";
 import { solicitarConformidad } from "./conformidad.ts";
@@ -112,6 +112,10 @@ async function decideConformity({
     where: { workId, proposalId, revision: proposal.revision, role: "site_manager", action: "aprobar" },
     orderBy: { createdAt: "desc" },
   });
+  const priorConformities = (await db.decisionEventRecord.findMany({
+    where: { workId, proposalId, revision: proposal.revision, role: "subcontractor", action: "confirmar_cuadrilla" },
+    orderBy: { createdAt: "asc" },
+  })).map(toDecision);
   const occurredAt = (await nextSimulatedInstant(db, workId)) ?? snapshot.simulatedNow;
   const evaluation = await evaluateProposalBlocks(db, snapshot, proposal);
   // Sin evaluación (propuesta aplicada o vencida) el motor igual decide permiso, pausa y repetición.
@@ -127,10 +131,18 @@ async function decideConformity({
       occurredAt,
       reason: input.reason?.trim() || (input.action === "confirmar_cuadrilla" ? CONFIRMACION_POR_DEFECTO : ""),
     },
+    priorConformities,
   );
   if (!response.ok) return { ok: false, status: response.status, error: response.reason };
   if (response.outcome === "ya_aplicada") {
     return { ok: false, status: 409, error: "Ya confirmaste esta cuadrilla. El plan no cambia otra vez." };
+  }
+
+  if (response.outcome === "confirmada_parcial") {
+    const saved = await persistConformityProgress(db, response);
+    if (saved === "conflicto") return { ok: false, status: 409, error: STALE_PROPOSAL };
+    const decided = await db.alternativeProposalRecord.findUniqueOrThrow({ where: { proposalId } });
+    return { ok: true, proposal: toProposal(decided, [response.decision]), replacement: null, decision: response.decision };
   }
 
   const saved =

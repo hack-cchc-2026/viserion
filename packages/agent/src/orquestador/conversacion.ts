@@ -150,10 +150,33 @@ export async function construirConversacion({
     orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
   });
   const destinatario = new Map<string, string>();
+  const recepcionesAsignadas = await db.providerMessageRecord.findMany({
+    where: { workId, contactEventId: { not: null } },
+    select: { messageId: true, contactEventId: true },
+  });
+  const solicitudesContacto = await db.auditEventRecord.findMany({
+    where: { eventId: { in: recepcionesAsignadas.flatMap((recepcion) => recepcion.contactEventId ? [recepcion.contactEventId] : []) }, workId },
+    select: { eventId: true, evidenceJson: true },
+  });
+  const solicitantePorConsulta = new Map<string, string>();
+  for (const solicitud of solicitudesContacto) {
+    const requesterActorId = leerEvidencia(solicitud.evidenceJson).contactDetail &&
+      (leerEvidencia(solicitud.evidenceJson).contactDetail as { requesterActorId?: unknown }).requesterActorId;
+    if (typeof requesterActorId === "string") solicitantePorConsulta.set(solicitud.eventId, requesterActorId);
+  }
+  const destinatarioPorMensajeProveedor = new Map<string, string>();
+  for (const recepcion of recepcionesAsignadas) {
+    const requesterActorId = recepcion.contactEventId ? solicitantePorConsulta.get(recepcion.contactEventId) : undefined;
+    if (requesterActorId) destinatarioPorMensajeProveedor.set(recepcion.messageId, requesterActorId);
+  }
   let ultimoInterno: string | undefined;
   for (const e of eventos) {
     const evidencia = leerEvidencia(e.evidenceJson);
-    if (e.action === "mensaje_usuario" && e.role !== "supplier") {
+    if (e.action === "mensaje_usuario" && e.role === "supplier") {
+      const messageId = e.eventId.startsWith("EVT-WA-IN-") ? e.eventId.slice("EVT-WA-IN-".length) : "";
+      const requesterActorId = destinatarioPorMensajeProveedor.get(messageId);
+      if (requesterActorId) destinatario.set(e.eventId, requesterActorId);
+    } else if (e.action === "mensaje_usuario" && e.role !== "supplier") {
       ultimoInterno = e.actorId;
       destinatario.set(e.eventId, e.actorId);
     } else if (e.category === "chat" || (e.category === "control" && (e.action === "mensaje_chat" || e.action === "solicitar_aclaracion_interna"))) {
@@ -164,7 +187,11 @@ export async function construirConversacion({
       if (pregunta) destinatario.set(e.eventId, pregunta);
     }
   }
-  const visible = (eventId: string) => (destinatario.get(eventId) ?? viewerActorId) === viewerActorId;
+  const visible = (eventId: string) => {
+    const fila = eventos.find((evento) => evento.eventId === eventId);
+    if (fila?.role === "supplier" && fila.action === "mensaje_usuario") return destinatario.get(eventId) === viewerActorId;
+    return (destinatario.get(eventId) ?? viewerActorId) === viewerActorId;
+  };
   const decisionesPropias = new Set(
     (await db.decisionEventRecord.findMany({ where: { workId, actorId: viewerActorId }, select: { eventId: true } })).map((d) => d.eventId),
   );
@@ -288,12 +315,13 @@ export async function construirConversacion({
         text: `Listo. Le pedí conformidad a ${sub}, subcontratista de la cuadrilla. El plan no cambia hasta que confirme.`,
       });
     } else if (d.action === "rechazar") {
+      const persona = obra.actors.find((a) => a.actorId === d.actorId)?.personaName ?? "Terreno";
       entradas.push({
         entryId: `ENT-${d.eventId}-AGENTE`,
         kind: "message",
         occurredAt: d.occurredAt,
         authorId: AUTOR_AGENTE,
-        text: "Rechazada. Quedó registrado con tu motivo y el plan no cambia.",
+        text: `${persona} rechazó la propuesta. Quedó registrado con su motivo y el plan no cambia.`,
       });
     } else if (d.action === "declinar_cuadrilla") {
       const sub = obra.actors.find((a) => a.actorId === d.actorId)?.personaName ?? "El subcontratista";
@@ -323,6 +351,8 @@ export async function construirConversacion({
       workId: p.workId,
       revision: p.revision,
       workItemId: p.workItemId,
+      optionId: p.optionId,
+      moves: p.movesJson ? JSON.parse(p.movesJson) : undefined,
       affectedAssignments: JSON.parse(p.affectedAssignmentsJson),
       recommendedFrontId: p.recommendedFrontId,
       alternatives: JSON.parse(p.alternativesJson),
@@ -343,19 +373,22 @@ export async function construirConversacion({
   // para todo el chat interno; solo el dueño de la cuadrilla puede actuar mientras esté pendiente.
   const solicitudes = await db.internalNotice.findMany({ where: { workId, kind: "solicitud_conformidad" }, orderBy: { createdAt: "asc" } });
   for (const s of solicitudes) {
-    const proposalId = s.noticeId.slice(`AV-CONF-${workId}-`.length);
+    const proposalId = [...porId.keys()].find((id) =>
+      s.noticeId === `AV-CONF-${workId}-${id}` || s.noticeId === `AV-CONF-${workId}-${id}-${s.recipientId}`
+    );
+    if (!proposalId) continue;
     const fila = porId.get(proposalId);
     if (!fila) continue;
     const aprobacion = decisiones.find((d) => d.action === "aprobar" && d.proposalId === proposalId);
-    const respuesta = decisiones.find((d) => (d.action === "confirmar_cuadrilla" || d.action === "declinar_cuadrilla") && d.proposalId === proposalId);
+    const respuesta = decisiones.find((d) => (d.action === "confirmar_cuadrilla" || d.action === "declinar_cuadrilla") && d.proposalId === proposalId && d.actorId === s.recipientId);
     const status =
-      fila.status === "espera_conformidad"
-        ? ("pendiente" as const)
-        : respuesta?.action === "confirmar_cuadrilla"
+      respuesta?.action === "confirmar_cuadrilla"
           ? ("confirmada" as const)
           : respuesta?.action === "declinar_cuadrilla"
             ? ("declinada" as const)
-            : ("vencida" as const);
+            : fila.status === "espera_conformidad"
+              ? ("pendiente" as const)
+              : ("vencida" as const);
     const afectados = JSON.parse(fila.affectedAssignmentsJson) as string[];
     const blocks = afectados
       .map((id) => base.plan.find((b) => b.assignmentId === id))

@@ -4,6 +4,7 @@ import type { PrismaClient } from "@reagenda/db";
 import type { CanonicalRole, WorksiteSnapshot } from "@reagenda/db/contracts";
 import type { ModeloLenguaje } from "../extraer.ts";
 import type { CanalProveedor } from "../canales/proveedor.ts";
+import type { ReviewState } from "../orquestador/sincronizar.ts";
 
 export const NOMBRES_HERRAMIENTAS = [
   "contactar_proveedores",
@@ -12,6 +13,8 @@ export const NOMBRES_HERRAMIENTAS = [
   "redistribuir_carga",
   "confirmar_propuesta",
   "notificar_usuarios",
+  "listar_ordenes_compra",
+  "revisar_partidas",
 ] as const;
 
 export type NombreHerramienta = (typeof NOMBRES_HERRAMIENTAS)[number];
@@ -23,6 +26,8 @@ export const ETIQUETAS_HERRAMIENTAS: Record<NombreHerramienta, string> = {
   redistribuir_carga: "Redistribuir carga",
   confirmar_propuesta: "Confirmar propuesta",
   notificar_usuarios: "Notificar usuarios",
+  listar_ordenes_compra: "Listar órdenes de compra",
+  revisar_partidas: "Sincronizar estado de partidas",
 };
 
 /** Categorías admitidas por `auditLogResponseSchema` en `v1.1.schemas.ts`. */
@@ -99,6 +104,7 @@ export type ContextoEjecucionAgente = {
   traza: RegistroInvocacionTool[];
   estadisticas: EstadisticasEjecucionAgente;
   secuencia: number;
+  revisionApi?: ReviewState;
 };
 
 export function crearContextoAgente(

@@ -19,6 +19,7 @@ import { canalProveedorDesdeEntorno, entregarConsulta, type CanalProveedor } fro
 import { sumarMinutos } from "./reloj.ts";
 import { ejecutarAgenteConHerramientas, type CorredorHerramientas } from "../tools/ejecutor.ts";
 import { esPrincipalAnalisisDiario, type ActorEjecucionAgente, type RegistroInvocacionTool } from "../tools/contexto.ts";
+import type { ReviewState } from "./sincronizar.ts";
 
 export type ActorRevision = ActorEjecucionAgente & { workId: string };
 
@@ -230,6 +231,7 @@ export async function revisarObra({
   actor,
   usarHerramientas = false,
   runner,
+  revisionApi,
   respuestasGuionadas = false,
   enviar = canalProveedorDesdeEntorno().enviar,
 }: {
@@ -238,6 +240,7 @@ export async function revisarObra({
   actor: ActorRevision;
   usarHerramientas?: boolean;
   runner?: CorredorHerramientas;
+  revisionApi?: ReviewState;
   /** add-live-multiuser-chat 4b: el guion de Rosa solo se usa si se pide explícitamente. */
   respuestasGuionadas?: boolean;
   enviar?: CanalProveedor["enviar"];
@@ -311,13 +314,14 @@ export async function revisarObra({
       promptUsuario: construirPromptRevision(inicial, pendientes),
       runner,
       canal,
+      revisionApi,
       // Sin respuesta que leer, el agente solo avisa y consulta: no evalúa ni propone (spec supplier-messaging, «Sin guion»).
       herramientasPermitidas: pendientes.some((p) => p.guion) ? undefined : ["notificar_usuarios", "contactar_proveedores"],
     });
     if (!res.ok) return { ok: false, status: res.status, error: res.error };
 
     let propuestasExtra = 0;
-    for (const p of pendientes) {
+    for (const p of revisionApi ? [] : pendientes) {
       propuestasExtra += await evaluarYProponer(db, inicial.workId, p.lineId);
     }
 
@@ -399,7 +403,10 @@ export async function revisarObra({
         await registrarDecision(db, decision);
         return { ok: false, status: 409, error: "El agente está en pausa. No se envió nada y quedó registrado." };
       }
-      if (decision.accion !== "omitir" && (await registrarDecision(db, decision)) === "registrada") {
+      if (decision.accion !== "omitir" && (await registrarDecision(db, decision, {
+        actorId: "role" in actor ? actor.actorId : null,
+        source: esPrincipalAnalisisDiario(actor) ? "analisis_diario" : "revision_manual",
+      })) === "registrada") {
         consultas++;
         if (decision.accion === "enviar" && !respuestasGuionadas) {
           await entregarConsulta(db, {

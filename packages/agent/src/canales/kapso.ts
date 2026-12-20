@@ -14,7 +14,7 @@ export type ResultadoEnvio =
   | { ok: true; messageId: string | null }
   | { ok: false; motivo: "canal_no_configurado" | "destino_invalido" | "rechazado" | "red"; detalle?: string };
 
-export type MensajeEntrante = { messageId: string; from: string; texto: string; timestamp: string | null };
+export type MensajeEntrante = { messageId: string; from: string; texto: string; timestamp: string | null; replyToMessageId: string | null };
 
 /** Configuración de envío desde el entorno, o null si falta algo. */
 export function configuracionKapso(env: Entorno = process.env): ConfiguracionKapso | null {
@@ -87,7 +87,7 @@ export function verificarFirmaKapso(cuerpoCrudo: string, firma: string | null | 
 /** Extrae un mensaje de texto de un evento `whatsapp.message.received` individual; otros tipos o datos incompletos devuelven null. */
 export function leerMensajeEntrante(payload: unknown): MensajeEntrante | null {
   const datos = payload as {
-    message?: { id?: unknown; from?: unknown; type?: unknown; timestamp?: unknown; text?: { body?: unknown } };
+    message?: { id?: unknown; from?: unknown; type?: unknown; timestamp?: unknown; text?: { body?: unknown }; context?: { id?: unknown } };
     conversation?: { phone_number?: unknown };
   } | null;
   return mensajeDeTexto(datos?.message, datos?.conversation?.phone_number);
@@ -130,19 +130,20 @@ export function eventoDeEntrega(cabecera: string | null, payload: unknown): stri
 }
 
 function mensajeDeTexto(
-  mensaje: { id?: unknown; from?: unknown; type?: unknown; timestamp?: unknown; text?: { body?: unknown } } | undefined,
+  mensaje: { id?: unknown; from?: unknown; type?: unknown; timestamp?: unknown; text?: { body?: unknown }; context?: { id?: unknown } } | undefined,
   numeroConversacion: unknown,
 ): MensajeEntrante | null {
   if (!mensaje || mensaje.type !== "text") return null;
-  const texto = typeof mensaje.text?.body === "string" ? mensaje.text.body.trim() : "";
+  const texto = typeof mensaje.text?.body === "string" ? mensaje.text.body : "";
   const from = normalizarNumero(
     typeof mensaje.from === "string" ? mensaje.from
       : typeof numeroConversacion === "string" ? numeroConversacion
         : "",
   );
-  if (typeof mensaje.id !== "string" || !texto || !from) return null;
+  if (typeof mensaje.id !== "string" || texto.length === 0 || !from) return null;
   const timestamp = typeof mensaje.timestamp === "string" || typeof mensaje.timestamp === "number" ? String(mensaje.timestamp) : null;
-  return { messageId: mensaje.id, from, texto, timestamp };
+  const replyToMessageId = typeof mensaje.context?.id === "string" ? mensaje.context.id : null;
+  return { messageId: mensaje.id, from, texto, timestamp, replyToMessageId };
 }
 
 /** Actor del proveedor según el número de origen. Caso cero: solo Rosa (`ACT-PROV`). */

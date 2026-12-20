@@ -3,6 +3,7 @@ import { reviewPtabDispatch, reviewSupplyRestrictions } from "@reagenda/db/s1";
 import { revisarObra, type ActorRevision, type ResultadoRevision } from "./revisar.ts";
 import type { ModeloLenguaje } from "../extraer.ts";
 import type { CorredorHerramientas } from "../tools/ejecutor.ts";
+import type { ReviewState } from "./sincronizar.ts";
 
 export type ResultadoRevisionPreventiva = {
   ok: true;
@@ -17,6 +18,7 @@ export async function revisarPreventivamente({
   actor,
   modelo,
   runner,
+  revisionApi,
   revisarDespacho = reviewPtabDispatch,
   revisarSuministros = reviewSupplyRestrictions,
 }: {
@@ -24,6 +26,7 @@ export async function revisarPreventivamente({
   actor: ActorRevision;
   modelo: ModeloLenguaje;
   runner?: CorredorHerramientas;
+  revisionApi?: ReviewState;
   revisarDespacho?: typeof reviewPtabDispatch;
   revisarSuministros?: typeof reviewSupplyRestrictions;
 }): Promise<ResultadoRevisionPreventiva> {
@@ -49,7 +52,7 @@ export async function revisarPreventivamente({
     return { ok: false, status: supply.status, error: "No se pudieron revisar las restricciones de compra y recepción.", ptabDispatch: "failed" };
   }
 
-  const revision = await revisarObra({ db, modelo, actor, usarHerramientas: true, runner });
+  const revision = await revisarObra({ db, modelo, actor, usarHerramientas: true, runner, revisionApi });
   if (!revision.ok) {
     return revision.status === 409
       ? { ok: true, status: 200, ptabDispatch: "paused", revision: { ok: true, consultas: 0, compromisos: 0, propuestas: 0 } }

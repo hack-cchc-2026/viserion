@@ -1,4 +1,4 @@
-export { persistConfirmedConformity, persistDeclinedConformity } from "./persist-conformity";
+export { persistConfirmedConformity, persistDeclinedConformity, persistConformityProgress } from "./persist-conformity";
 export {
   persistProposalReview,
   type PersistReviewInput,

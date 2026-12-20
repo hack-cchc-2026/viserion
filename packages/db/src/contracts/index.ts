@@ -14,7 +14,7 @@ import type {
   WorksiteSnapshot,
 } from "./v1.1";
 
-export * from "./v1.1";
+export * from "./v1.1.ts";
 
 export interface DecisionSequence {
   contractVersion: typeof CONTRACT_VERSION;

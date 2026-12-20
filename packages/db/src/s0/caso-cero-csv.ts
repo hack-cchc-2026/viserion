@@ -174,6 +174,7 @@ export function loadCasoCeroFromCsvDir(
   ).map((row) => ({
     workId: row.workId,
     orderId: row.orderId || null,
+    issuedAt: row.issuedAt || null,
     orderStatus: row.orderStatus as OrderStatus,
     lineId: row.lineId || null,
     materialId: row.materialId,

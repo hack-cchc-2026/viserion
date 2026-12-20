@@ -4,7 +4,7 @@ import type {
   ReadinessEvaluation,
   WorksiteSnapshot,
 } from "@reagenda/db/contracts";
-import { findAffectedCrew, revalidateProposedFront } from "./alternatives.ts";
+import { findAffectedCrew, findAffectedCrews, findCurrentAlternativeOption, revalidateProposedFront } from "./alternatives.ts";
 
 type ConformityCommand = {
   action: "confirmar_cuadrilla" | "declinar_cuadrilla";
@@ -18,7 +18,7 @@ type ConformityResult =
   | { ok: true; outcome: "ya_aplicada" }
   | {
       ok: true;
-      outcome: "aplicada" | "declinada";
+      outcome: "aplicada" | "declinada" | "confirmada_parcial";
       snapshot: WorksiteSnapshot;
       proposal: AlternativeProposal;
       decision: DecisionRecord;
@@ -33,12 +33,14 @@ export function respondToConformity(
   approval: DecisionRecord | null,
   actor: { actorId: string; workId: string },
   command: ConformityCommand,
+  priorConformities: DecisionRecord[] = [],
 ): ConformityResult {
-  const crew = findAffectedCrew(snapshot, proposal);
+  const crews = findAffectedCrews(snapshot, proposal);
+  const crew = crews.find((item) => item.ownerActorId === actor.actorId);
   const subcontractor = snapshot.actors.find((entry) =>
     entry.actorId === actor.actorId && entry.role === "subcontractor"
   );
-  if (!subcontractor || !crew || crew.ownerActorId !== actor.actorId ||
+  if (!subcontractor || !crew ||
       actor.workId !== snapshot.workId || proposal.workId !== snapshot.workId) {
     return { ok: false, status: 403, reason: "Solo el subcontratista de esta cuadrilla puede responder." };
   }
@@ -67,6 +69,9 @@ export function respondToConformity(
       proposal.revision !== snapshot.revision ||
       (proposal.evidence.validUntil && !(Date.parse(proposal.evidence.validUntil) > timestamp))) {
     return { ok: false, status: 409, reason: "Se requiere una aprobación vigente de terreno para esta propuesta." };
+  }
+  if (proposal.optionId && !findCurrentAlternativeOption(snapshot, evaluation, proposal)) {
+    return { ok: false, status: 409, reason: "La combinación aprobada cambió o dejó de ser factible. Se requiere una nueva opción." };
   }
 
   const decision: DecisionRecord = {
@@ -100,12 +105,60 @@ export function respondToConformity(
     };
   }
 
+  const confirmados = new Set([
+    ...priorConformities.filter((decision) => decision.proposalId === proposal.proposalId && decision.action === "confirmar_cuadrilla").map((decision) => decision.actorId),
+    actor.actorId,
+  ]);
+  const requiredOwners = [...new Set(crews.map((item) => item.ownerActorId).filter((owner): owner is string => Boolean(owner)))];
+  if (requiredOwners.length === 0 || requiredOwners.some((owner) => !confirmados.has(owner))) {
+    return { ok: true, outcome: "confirmada_parcial", snapshot, proposal, decision };
+  }
+
+  if (proposal.optionId && proposal.moves?.length) {
+    const affected = new Set(proposal.affectedAssignments);
+    const moves = new Map(proposal.moves.map((move) => [move.assignmentId, move]));
+    const plan = snapshot.plan.map((block) => {
+      const move = moves.get(block.assignmentId);
+      if (!move || !affected.has(block.assignmentId)) return block;
+      const candidate = snapshot.candidateActivities.find((item) => item.workId === snapshot.workId &&
+        item.workItemId === proposal.workItemId && item.activityId === move.activityId && item.frontId === move.frontId &&
+        item.crewId === move.crewId && item.requirementId === move.requirementId && item.plannedQuantity === move.plannedQuantity &&
+        item.available && item.released && item.skilled && item.predecessors.length === 0 && item.restrictions.length === 0);
+      if (!candidate) return block;
+      return { ...candidate, assignmentId: block.assignmentId, aliasId: block.aliasId, date: block.date, startTime: block.startTime, endTime: block.endTime };
+    });
+    if (proposal.affectedAssignments.some((id) => !moves.has(id) || !plan.some((block) => block.assignmentId === id && block.workItemId === proposal.workItemId && block.crewId === moves.get(id)?.crewId))) {
+      return { ok: false, status: 409, reason: "Una asignación de la opción ya no se puede aplicar. Vuelve a buscar." };
+    }
+    const inventory = snapshot.inventory.map((stock) => {
+      if (stock.workId !== snapshot.workId) return stock;
+      const reserved = stock.reserved.filter((item) => !affected.has(item.assignmentId));
+      for (const move of proposal.moves ?? []) {
+        const requirement = snapshot.requirements.find((item) => item.workId === snapshot.workId && item.requirementId === move.requirementId && item.workItemId === proposal.workItemId);
+        if (requirement?.materialId === stock.materialId && requirement.unit === stock.unit) {
+          reserved.push({ assignmentId: move.assignmentId, quantity: move.plannedQuantity * requirement.consumptionPerUnit });
+        }
+      }
+      return { ...stock, reserved };
+    });
+    const revision = snapshot.revision + 1;
+    const planVersion = snapshot.planVersion + 1;
+    return {
+      ok: true,
+      outcome: "aplicada",
+      proposal: { ...proposal, status: "aplicada" },
+      decision: { ...decision, resultingPlanVersion: planVersion },
+      snapshot: { ...snapshot, plan, inventory, revision, planVersion, evidence: { ...decision.evidence, revision } },
+    };
+  }
+
+  const legacyCrew = findAffectedCrew(snapshot, proposal);
   const target = evaluation.workItemId === proposal.workItemId &&
     revalidateProposedFront(snapshot, evaluation, proposal);
   const activity = target && snapshot.candidateActivities.find((item) =>
     item.workId === snapshot.workId && item.workItemId === proposal.workItemId &&
     item.activityId === target.activityId && item.frontId === target.frontId &&
-    item.requirementId === target.requirementId && item.crewId === crew.crewId
+    item.requirementId === target.requirementId && item.crewId === legacyCrew?.crewId
   );
   const requirement = target && snapshot.requirements.find((item) =>
     item.workId === snapshot.workId && item.workItemId === proposal.workItemId &&

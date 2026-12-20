@@ -36,7 +36,7 @@ function tramo(quantity: number | null, date: string | null, time: string | null
 }
 
 function modelo(tramos: T[], instruccionesAjenas: string[] = []): ExtraccionModelo {
-  return { tramos, instruccionesAjenas };
+  return { category: "entrega", references: { orderId: null, lineId: null, materialId: null }, fragments: [], tramos, instruccionesAjenas };
 }
 
 function codigos(r: ResultadoInterpretacion): string[] {
@@ -55,7 +55,7 @@ function porAclarar(r: ResultadoInterpretacion, codigo: string): void {
 test("respuesta parcial: dos tramos fechados con el texto original", () => {
   const original = "Le entrego 70 el 23 y 50 el 29";
   const r = validarCompromiso(mensaje(original), contexto, modelo([tramo(70, "2026-12-23"), tramo(50, "2026-12-29")]));
-  assert.equal(r.compromiso.status, "confirmado");
+  assert.equal(r.compromiso.status, "confirmado", codigos(r).join(", "));
   assert.equal(r.compromiso.original, original);
   assert.equal(r.compromiso.lineId, "OC-1043-L1");
   assert.deepEqual(r.compromiso.tranches, [
@@ -239,4 +239,69 @@ test("con el mensaje del mock 03 de S0, el compromiso coincide con el contrato v
     modelo([tramo(70, "2026-12-23"), tramo(50, "2026-12-29")]),
   );
   assert.deepEqual(r.compromiso, esperado);
+});
+
+test("clasifica una negativa de despacho sin convertirla en compromiso", () => {
+  const texto = "No alcanzo a despachar las planchas esta semana.";
+  const r = validarCompromiso(mensaje(texto), contexto, {
+    ...modelo([]), category: "negativa", fragments: ["No alcanzo a despachar"],
+  });
+  assert.equal(r.category, "negativa");
+  assert.equal(r.compromiso.status, "por_aclarar");
+  assert.deepEqual(r.compromiso.tranches, []);
+});
+
+test("un saludo queda informativo y no crea tramos ni pide una fecha", () => {
+  const r = validarCompromiso(mensaje("Hola, gracias por preguntar."), contexto, { ...modelo([]), category: "informativo" });
+  assert.equal(r.category, "informativo");
+  assert.deepEqual(r.compromiso.tranches, []);
+  assert.deepEqual(r.motivos, []);
+});
+
+test("rechaza fragmentos inventados y referencias incompatibles con la línea", () => {
+  const r = validarCompromiso(mensaje("OC-1043-L1: 70 planchas el 23"), { ...contexto, orderId: "OC-1043" }, {
+    ...modelo([tramo(70, "2026-12-23")]),
+    references: { orderId: "OC-1043", lineId: "OC-9999-L1", materialId: "MAT-PLANCHA-YC" },
+    fragments: ["70 planchas el 23", "llegan 50 el viernes"],
+  });
+  assert.equal(r.compromiso.status, "por_aclarar");
+  assert.ok(codigos(r).includes("fragmento_no_en_mensaje"));
+  assert.ok(codigos(r).includes("referencia_incompatible"));
+  assert.deepEqual(r.compromiso.tranches, []);
+});
+
+test("interpreta el resto solo contra el saldo abierto vigente y acepta fechas relativas respaldadas", () => {
+  const original = "El resto llega mañana";
+  const salida = { ...modelo([tramo(120, "2026-12-21")]), fragments: ["El resto llega mañana"] };
+  const estable = validarCompromiso(mensaje(original), contexto, salida);
+  assert.equal(estable.compromiso.status, "confirmado");
+  assert.equal(estable.compromiso.tranches[0]?.quantity, 120);
+  assert.equal(estable.compromiso.tranches[0]?.date, "2026-12-21");
+
+  const cambiado = validarCompromiso(mensaje(original), { ...contexto, openBalance: 80 }, {
+    ...salida,
+    tramos: [tramo(120, "2026-12-21")],
+  });
+  assert.equal(cambiado.compromiso.status, "por_aclarar");
+  assert.ok(codigos(cambiado).includes("cantidad_no_en_mensaje"));
+  assert.deepEqual(cambiado.compromiso.tranches, []);
+});
+
+test("resuelve el error de escritura «rsto» solo con el saldo completo aún vigente", () => {
+  const r = validarCompromiso(mensaje("70 el 23 y el rsto el 29"), contexto, {
+    ...modelo([tramo(70, "2026-12-23"), tramo(50, "2026-12-29")]),
+    fragments: ["70 el 23", "el rsto el 29"],
+  });
+  assert.equal(r.compromiso.status, "confirmado", codigos(r).join(", "));
+  assert.deepEqual(r.compromiso.tranches.map((item) => item.quantity), [70, 50]);
+});
+
+test("una negativa con referencias inventadas o incompatibles queda en aclaración y no se categoriza para aviso", () => {
+  const r = validarCompromiso(mensaje("No alcanzo a despachar esta semana."), contexto, {
+    ...modelo([]),
+    category: "negativa",
+    references: { orderId: "OC-9999", lineId: null, materialId: null },
+  });
+  assert.equal(r.category, "aclaracion");
+  assert.ok(codigos(r).includes("referencia_no_en_mensaje"));
 });

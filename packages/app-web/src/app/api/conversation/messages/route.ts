@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
     modelo: turno.modelo,
     actor: { actorId, role, workId },
     mode: role === "site_manager" ? "terrain_correction" : "review",
+    turnoChat: true,
     promptUsuario: turno.promptUsuario,
     modelId: modeloConfigurado(),
     // add-live-multiuser-chat 1.2: si el agente consulta al proveedor desde el chat, la consulta sale por WhatsApp.

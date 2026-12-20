@@ -1,5 +1,5 @@
-import { CONTRACT_VERSION, type ReadinessEvaluation, type WorkItemRestriction } from "../../db/src/contracts/v1.1";
-import { calcularCobertura } from "./cobertura";
+import { CONTRACT_VERSION, type ReadinessEvaluation, type WorkItemRestriction } from "@reagenda/db/contracts";
+import { calcularCobertura } from "./cobertura.ts";
 import type { EntradaEvaluacionObra } from "./entrada-evaluacion-obra";
 
 const fechaMasDias = (fecha: string, dias: number): string => {
@@ -13,31 +13,48 @@ export const evaluarObra = ({ obra, entregasPorRequerimiento, avisosRecepcionCon
   const hoy = obra.simulatedNow.slice(0, 10);
   const hasta = fechaMasDias(hoy, obra.control.anticipationDays);
   const plan = obra.plan.filter((asignacion) => asignacion.date >= hoy && asignacion.date <= hasta);
+  const stockCompartido = new Map<string, number | null>();
+  const claveStock = (materialId: string, unit: string) => `${materialId}\u0000${unit}`;
+  const inicioPartida = (workItemId: string) => plan
+    .filter((asignacion) => asignacion.workItemId === workItemId)
+    .map((asignacion) => `${asignacion.date}T${asignacion.startTime}`)
+    .sort()[0] ?? "9999-12-31T23:59";
+  const partidas = [...obra.workItems].sort((a, b) => inicioPartida(a.workItemId).localeCompare(inicioPartida(b.workItemId)) || a.workItemId.localeCompare(b.workItemId));
 
-  return obra.workItems.flatMap((partida): ReadinessEvaluation[] => {
+  const resultados = partidas.flatMap((partida): ReadinessEvaluation[] => {
     const asignaciones = plan.filter((asignacion) => asignacion.workItemId === partida.workItemId);
     if (!asignaciones.length) return [];
     const requerimientos = obra.requirements.filter((requerimiento) =>
       requerimiento.workItemId === partida.workItemId &&
       asignaciones.some((asignacion) => asignacion.requirementId === requerimiento.requirementId),
     );
-    const saldos = requerimientos.map((requerimiento) => {
+    const saldos: Array<{ requerimiento: (typeof requerimientos)[number]; inventario: (typeof obra.inventory)[number] | undefined; libre: number | null }> = [];
+    const coberturas = requerimientos
+      .map((requerimiento) => {
       const inventario = obra.inventory.find((item) =>
         item.workId === obra.workId && item.materialId === requerimiento.materialId && item.unit === requerimiento.unit);
-      const libre = inventario?.onHand == null ? null :
-        inventario.onHand - inventario.reserved.reduce((total, reserva) => total + reserva.quantity, 0);
-      return { requerimiento, inventario, libre };
-    });
-    const evidenciaIncierta = obra.evidence.verificationStatus !== "verificado" ||
-      saldos.some((saldo) => saldo.libre === null || saldo.libre < 0 ||
-        !Number.isFinite(saldo.libre));
-    const evaluaciones = evidenciaIncierta ? [] : saldos.flatMap(({ requerimiento, libre }) =>
-      libre === null ? [] : [calcularCobertura({
+      const key = claveStock(requerimiento.materialId, requerimiento.unit);
+      if (!stockCompartido.has(key)) {
+        stockCompartido.set(key, inventario?.onHand == null ? null :
+          inventario.onHand - inventario.reserved.reduce((total, reserva) => total + reserva.quantity, 0));
+      }
+      const libre = stockCompartido.get(key) ?? null;
+      saldos.push({ requerimiento, inventario, libre });
+      if (libre === null || libre < 0 || !Number.isFinite(libre)) return null;
+      const cobertura = calcularCobertura({
         requerimiento,
         asignaciones: asignaciones.filter((asignacion) => asignacion.requirementId === requerimiento.requirementId),
         stockLibre: libre,
         entregas: entregasPorRequerimiento[requerimiento.requirementId] ?? [],
-      })]);
+      });
+      const comprometido = cobertura.bloques.reduce((total, bloque) => total + bloque.coveredByStock, 0);
+      const pendienteReservado = cobertura.demandasSimultaneas.reduce((total, demanda) => total + Math.min(libre, demanda.availableQuantity), 0);
+      stockCompartido.set(key, Math.max(0, libre - Math.max(comprometido, pendienteReservado)));
+      return cobertura;
+    }).filter((cobertura): cobertura is NonNullable<typeof cobertura> => cobertura !== null);
+    const evidenciaIncierta = obra.evidence.verificationStatus !== "verificado" ||
+      saldos.some((saldo) => saldo.libre === null || saldo.libre < 0 || !Number.isFinite(saldo.libre));
+    const evaluaciones = evidenciaIncierta ? [] : coberturas;
     const bloques = evaluaciones.flatMap((evaluacion) => evaluacion.bloques);
     const concurrentDemands = evaluaciones.flatMap((evaluacion) => evaluacion.demandasSimultaneas);
     const faltante = evaluaciones.reduce((total, evaluacion) => total + evaluacion.faltanteTotal, 0);
@@ -116,4 +133,6 @@ export const evaluarObra = ({ obra, entregasPorRequerimiento, avisosRecepcionCon
       evidence: { ...obra.evidence, source: "motor_reglas_s1", sourceRecordId: `EVAL-${partida.workItemId}-R${obra.revision}` },
     }];
   });
+  const ordenOriginal = new Map(obra.workItems.map((partida, index) => [partida.workItemId, index]));
+  return resultados.sort((a, b) => (ordenOriginal.get(a.workItemId) ?? 0) - (ordenOriginal.get(b.workItemId) ?? 0));
 };

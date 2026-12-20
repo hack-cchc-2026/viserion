@@ -158,6 +158,7 @@ export interface OrderAllocation {
 export interface PurchaseOrderLine {
   workId: string;
   orderId: string | null;
+  issuedAt: string | null;
   orderStatus: OrderStatus;
   lineId: string | null;
   materialId: string;
@@ -351,12 +352,26 @@ export interface AlternativeProposal {
   workId: string;
   revision: number;
   workItemId: string;
+  /** Identidad de la combinación concreta evaluada; null en propuestas históricas de frente único. */
+  optionId?: string | null;
+  moves?: AlternativeProposalMove[];
   affectedAssignments: string[];
   recommendedFrontId: string | null;
   alternatives: AlternativeCandidate[];
   status: ProposalStatus;
   reasons: string[];
   evidence: Evidence;
+}
+
+export interface AlternativeProposalMove {
+  assignmentId: string;
+  frontId: string;
+  crewId: string;
+  activityId: string;
+  requirementId: string;
+  materialId: string;
+  unit: string;
+  plannedQuantity: number;
 }
 
 export interface DecisionRecord {

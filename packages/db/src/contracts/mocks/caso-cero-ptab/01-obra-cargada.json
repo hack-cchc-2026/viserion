@@ -297,6 +297,7 @@
     {
       "workId": "OBRA-CASO-CERO",
       "orderId": "OC-1043",
+      "issuedAt": "2026-12-17",
       "orderStatus": "aprobada",
       "lineId": "OC-1043-L1",
       "materialId": "MAT-PLANCHA-YC",
@@ -313,6 +314,7 @@
     {
       "workId": "OBRA-CASO-CERO",
       "orderId": "OC-1038",
+      "issuedAt": "2026-12-15",
       "orderStatus": "aprobada",
       "lineId": "OC-1038-L1",
       "materialId": "MAT-PERFIL-MET",
