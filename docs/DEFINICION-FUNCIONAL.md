@@ -243,7 +243,7 @@ flowchart TD
 | **Objetivo** | Saber, por cada partida próxima, si cada asignación tendrá material al empezar su bloque. |
 | **Actor principal** | Agente |
 | **Actores secundarios** | Administrador y jefe de terreno (leen el tablero) |
-| **Evento que lo activa** | Revisión diaria, botón «revisar ahora», o cualquier dato nuevo (respuesta, aviso, recepción, parte diario, corrección) |
+| **Evento que lo activa** | La revisión manual «Revisar ahora» y los datos nuevos del flujo. La corrida global diaria a las 07:00 `America/Santiago`, activada por un `POST` autenticado por lote, se rige por [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md). |
 | **Información requerida** | Versión de obra vigente de F1 y avance de F5 |
 | **Acciones autónomas** | Calcular cobertura por bloque, clasificar la partida, abrir una restricción con su tipo |
 | **Decisión humana** | Ninguna. Solo lectura |
@@ -261,7 +261,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  A["Revisión diaria o dato nuevo"] --> B["Asignaciones dentro de la ventana"]
+  A["Revisar ahora o dato nuevo; tick diario propuesto"] --> B["Asignaciones dentro de la ventana"]
   B --> C{"¿Quién suministra?"}
   C -->|"subcontratista"| D{"¿Aviso de recepción a bodega a tiempo?"}
   D -->|"no"| R3["Restricción: sin aviso de recepción"]
@@ -460,6 +460,8 @@ Guía para arquitectura y desarrollo: cada acción cae en una sola columna.
 
 **Qué hace la IA, qué hacen sus herramientas y qué hace el código.** El modelo de lenguaje redacta mensajes, interpreta texto libre y, en la propuesta del caso cero [R] ([`coordinate-material-shortage`](../openspec/changes/coordinate-material-shortage/design.md)), opera mediante un bucle acotado (`maxSteps`) sobre un catálogo cerrado de seis herramientas explícitas que envuelven las funciones deterministas del sistema. Las cuentas, las validaciones, los permisos de servidor y la pausa siguen ejecutándose en código con pruebas, de modo que un error o una inyección al modelo nunca puede alterar el stock ni mover el plan.
 
+El disparador de [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) usa una credencial de servicio que autoriza únicamente la revisión. El agente mantiene la pausa y las compuertas; solo las aprobaciones y conformidades humanas requeridas pueden habilitar un cambio de plan.
+
 | Herramienta del agente [R] | Qué ejecuta en código | Autonomía y compuerta |
 |---|---|---|
 | `contactar_proveedores` | Consulta deduplicada al proveedor por línea y revisión (S3) | Autónoma (`RN9`, `RN11`, `RN18`) |
@@ -579,7 +581,7 @@ Guía para arquitectura y desarrollo: cada acción cae en una sola columna.
 | Paso | Qué se muestra | Qué evidencia | ¿Real o simulado? |
 |---|---|---|---|
 | 1 | Ana carga la obra. El agente valida y guarda la versión 1. | Entrada de información | **Real:** validación y guardado. Simulado: el ERP es un CSV con su formato |
-| 2 | «Revisar ahora». El tablero muestra cada partida con su avance y su estado. | Procesamiento y detección preventiva | **Real:** cálculo. Simulado: el reloj diario es un botón |
+| 2 | «Revisar ahora». El tablero muestra cada partida con su avance y su estado. | Procesamiento y detección preventiva | **Real:** cálculo y revisión manual. **Ensayo local:** el scheduler de `schedule-daily-preventive-analysis` activa la revisión por lote. El ensayo completo con las dos decisiones humanas sigue pendiente |
 | 3 | En el chat de Paula: «P-CER empieza el día X y no tiene OC por N». | Acción autónoma | **Real:** regla y redacción. Simulado: Paula |
 | 4 | En el chat de Diego: «¿Cuándo llega la pintura de P-PIN? Bodega necesita saberlo». Diego responde con sus palabras. El agente lo interpreta y avisa a Marta: qué llega, cuánto, qué día y a qué hora. | Restricción seguida hasta cerrarla | **Real:** interpretación y aviso |
 | 5 | El agente pregunta a Rosa por las 120 planchas de P-TAB. | Acción autónoma | **Real** |
@@ -610,7 +612,7 @@ Guía para arquitectura y desarrollo: cada acción cae en una sola columna.
 | Bloques de cuadrilla con actividad alternativa acordada | 2 |
 | Partidas con avance al día | Las que tienen parte diario cargado |
 
-**Qué decir sobre las simulaciones.** Las personas, el reloj y el ERP están simulados. El chat es propio y no envía mensajes fuera de la aplicación. La interpretación, el cálculo, los permisos, el avance y el registro funcionan. La demostración es en vivo y en producción, sin video de respaldo (dato entregado por Mike el 19 de diciembre de 2026). Qué se hace si el modelo de lenguaje falla en vivo está por definir.
+**Qué decir sobre las simulaciones.** Las personas y el ERP están simulados. «Revisar ahora» inicia la revisión manual; el tick diario global de `schedule-daily-preventive-analysis` se implementó y se ensayó en Compose con modelo simulado. El chat es propio y no envía mensajes fuera de la aplicación. La interpretación, el cálculo, los permisos, el avance y el registro funcionan. La demostración es en vivo y en producción, sin video de respaldo (dato entregado por Mike el 19 de diciembre de 2026). Qué se hace si el modelo de lenguaje falla en vivo está por definir.
 
 **Reparto en la presentación:** Vichi presenta, Mike opera, Nico controla el tiempo y reinicia los datos. La presentación dura 5 minutos, sin contar las preguntas del jurado (dato oficial registrado el 19 de diciembre de 2026; las bases v4 no lo fijan, ver la [ficha de bases](investigacion/01-bases-y-estrategia.md)).
 
@@ -700,7 +702,7 @@ El material de los eléctricos y de terminaciones no forma parte del caso cero.
 
 | Paso | Qué se muestra | Tipo de documento | Qué evidencia | ¿Real o simulado? |
 |---|---|---|---|---|
-| 1 | Lunes 8:00. El agente revisa la semana y avisa al jefe de terreno: las 120 planchas del jueves y el viernes no tienen despacho confirmado. | EETT, cubicación, programa semanal, OC y guía de despacho | Detección preventiva | **Real:** cálculo. Simulado: el reloj diario es un botón |
+| 1 | La corrida global diaria a las 07:00 (`America/Santiago`) inicia el análisis preventivo; en el caso cero se observa el aviso al jefe de terreno sobre las 120 planchas del jueves y el viernes sin despacho confirmado. | EETT, cubicación, programa semanal, OC y guía de despacho | Detección preventiva | **Verificado en local:** BullMQ envía un `POST` autenticado por lote. La API enumera todos los `Work` y devuelve un resultado por obra. «Revisar ahora» sigue siendo manual e independiente |
 | 2 | El agente pregunta al proveedor por las 120 planchas, con el número de la OC. | OC | Acción autónoma | **Real** |
 | 3 | Un integrante del equipo responde como proveedor, escribiendo en vivo: 70 el miércoles 16 y 50 el lunes 21. El jefe de bodega recibe un aviso: el despacho viene incompleto. | Mensaje del proveedor | Entrada no precargada | **Real:** texto escrito en vivo, no guardado en la aplicación. Simulado: el proveedor |
 | 4 | El agente muestra los dos tramos y el texto original. El motor recalcula: TB1 y TB2 cubiertas; TB3 tiene 5 de 30; TB4 tiene 0 de 25. Faltan 50. Propone al jefe de terreno que el viernes la cuadrilla de tabiques arme la estructura metálica de los tabiques del piso 4: no usa planchas y los perfiles están en bodega. | Cubicación, programa semanal, guía de despacho y nómina de cuadrillas | Razonamiento y propuesta | **Real:** modelo de lenguaje y motor |
@@ -712,7 +714,7 @@ El material de los eléctricos y de terminaciones no forma parte del caso cero.
 
 En la demo, las EETT, la cubicación, el programa semanal, las OC, las guías de despacho y la nómina de cuadrillas son archivos CSV con datos inventados. Los mensajes del chat se escriben en vivo dentro de la aplicación.
 
-**Primera entrega de cuatro horas [R].** [Coordinación](../openspec/changes/coordinate-material-shortage/design.md) carga y valida los datos sintéticos estructurados de P-TAB en S0. [Vigilancia](../openspec/changes/archive/2026-12-20-monitor-partida-readiness/design.md) consume esa revisión con el contrato v1.1 y prueba por API el cálculo y el aviso a terreno por OC-1043 al pulsar «Revisar ahora». El aviso se deduplica por revisión y respeta la pausa. Para demostrar el patrón agéntico en el caso cero, [coordinación](../openspec/changes/coordinate-material-shortage/design.md) propone además envolver S3, S1, S4 y los avisos en seis herramientas explícitas (`contactar_proveedores`, `interpretar_respuesta_proveedor`, `evaluar_cuadrillas`, `redistribuir_carga` incluida la corrección del paso 5, `confirmar_propuesta` con compuerta humana de servidor y `notificar_usuarios`) dentro de un bucle acotado con traza auditable en S5 (`AuditEventRecord`), pendiente de implementación (plan `2.6`). El tablero queda para después de H4 y el análisis de adjuntos se propone para S10.
+**Primera entrega de cuatro horas [R].** [Coordinación](../openspec/changes/coordinate-material-shortage/design.md) carga y valida los datos sintéticos estructurados de P-TAB en S0. [Vigilancia](../openspec/changes/archive/2026-12-20-monitor-partida-readiness/design.md) consume esa revisión con el contrato v1.1 y prueba por API el cálculo y el aviso a terreno por OC-1043 al pulsar «Revisar ahora». El aviso se deduplica por revisión y respeta la pausa. El tick diario global, el POST por lote y los resultados por obra se verificaron en Compose con datos sintéticos y modelo simulado y se registran en [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md). Para demostrar el patrón agéntico en el caso cero, [coordinación](../openspec/changes/coordinate-material-shortage/design.md) propone además envolver S3, S1, S4 y los avisos en seis herramientas explícitas (`contactar_proveedores`, `interpretar_respuesta_proveedor`, `evaluar_cuadrillas`, `redistribuir_carga` incluida la corrección del paso 5, `confirmar_propuesta` con compuerta humana de servidor y `notificar_usuarios`) dentro de un bucle acotado con traza auditable en S5 (`AuditEventRecord`), pendiente de implementación (plan `2.6`). El tablero queda para después de H4 y el análisis de adjuntos se propone para S10.
 
 **Búsqueda de frente en el motor (plan 3.1).** Con la evaluación de ejemplo de TB3 y TB4, el motor recomienda el piso 4 porque sus dos bloques requieren 180 perfiles frente a 200 del piso 6. Si el piso 4 figura bloqueado en los datos de entrada, recomienda el piso 6 si cumple las condiciones. Ante empate, requerimientos distintos o falta de un frente viable, entrega los motivos a terreno. La búsqueda conserva el plan y el stock. La [prueba de integración local](../packages/db/src/s4/persist-conformity.test.mjs) carga P-TAB en SQLite, pasa los compromisos sintéticos por el adaptador de S3 y alimenta S4 con la salida real de cobertura de S1. Con el segundo tramo sin hora, afecta TB3 y TB4 (50 planchas faltantes). Con entrega a las 13:00 del viernes, afecta solo TB3 (25 faltantes). Ambas propuestas conservan el plan v1. Quedan pendientes la conexión a la aplicación, la prueba por API y la aceptación de Seba.
 
@@ -802,7 +804,7 @@ Ningún flujo original se elimina. Once quedan dentro de cinco flujos base y uno
 
 ## 14. Propuesta de capacidades y cambios para OpenSpec
 
-**No se escribió nada en `openspec/specs/`.** Las reglas del repositorio reservan esa carpeta para comportamiento ya verificado. Los tres cambios P0 están propuestos en [OpenSpec](../openspec/changes/). Las tareas siguen pendientes de implementación y prueba.
+Las [especificaciones vigentes](../openspec/specs/) registran el comportamiento verificado. El cambio `schedule-daily-preventive-analysis` se archivó con la evidencia local tras sincronizar [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md).
 
 **Capacidades**
 
@@ -810,6 +812,7 @@ Ningún flujo original se elimina. Once quedan dentro de cinco flujos base y uno
 |---|---|---|---|
 | `worksite-inputs` | Existe en el cambio vigente | Etapa y partida; asignaciones de trabajo por bloque; requerimiento con consumo y quién suministra; estado de la OC; reinicio controlado de la obra sintética a versión 1 (`coordinate-material-shortage`) | F1 |
 | `work-readiness` | Existe | Cobertura por bloque; estado por partida; regla de OC faltante; regla de aviso de recepción | F2, F4 |
+| [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) | Vigente [V] | Tick global diario a las 07:00 `America/Santiago`; activación autenticada por un `POST` de lote y resultado por cada `Work` | F2, T1 |
 | `supply-confirmation` | Existe | Enrutamiento por tipo de restricción; aviso a abastecimiento; aviso de recepción del subcontratista y comunicación a bodega; hora en los tramos | F3 |
 | `decision-center` | Existe | Pausa del agente; registro agrupado por partida; dueño según D1 | F4, T1 |
 | `progress-tracking` | Nueva, P0 | Parte diario, avance físico, desviación y recordatorio | F5 |
@@ -823,6 +826,7 @@ Ningún flujo original se elimina. Once quedan dentro de cinco flujos base y uno
 |---|---|---|---|
 | `coordinate-material-shortage` | P0 · existe | S0, S3, S4, S5 | Ajustar: partida y asignaciones por bloque en plan, evaluación y registro; dueño según D1; responsables por slice según D4; chat propio y SQLite según D5 y D6 |
 | [`monitor-partida-readiness`](../openspec/changes/archive/2026-12-20-monitor-partida-readiness/proposal.md) | P0 · archivado; vigente en `work-readiness`, `supply-confirmation` y `demo-role-access` | S1, S2, S6; consume S7 | Cobertura por bloque, tablero de cuatro partidas, avisos deduplicados por revisión y entrega anunciada. Usa la pausa de S5. El parte productor y sus recordatorios pertenecen a `record-daily-progress`; aquí se implementó la persistencia/API mínima que permite consumir el avance en S1. La revisión visual en navegador y la revisión humana de cierre se omitieron por instrucción del usuario. |
+| [`schedule-daily-preventive-analysis`](../openspec/changes/archive/2026-12-20-schedule-daily-preventive-analysis/proposal.md) | P0 · archivado [V] | S1, S3, S4; integración y operación | BullMQ programa el tick global a las 07:00 `America/Santiago`; un único `POST` autenticado por lote activa el análisis de todos los registros `Work`. La API responde por obra y conserva pausa, deduplicación y compuertas humanas. El ensayo completo de coordinación sigue pendiente. El resumen diario es un dato de intercambio. |
 | `record-daily-progress` | P0 · nuevo | S7 | Parte diario, avance, desviación, recordatorio |
 | [`add-demo-role-login`](../openspec/changes/archive/2026-12-19-add-demo-role-login/proposal.md) | P0 archivado [R] | Acceso transversal | Pantalla de inicio con correo electrónico y contraseña, sesiones y permisos en las API actuales de lectura, carga y reinicio de obra |
 | [`open-single-worksite`](../openspec/changes/open-single-worksite/proposal.md) | P1 · implementado, sin archivar [R] | Interfaz | Entrada directa al panel cuando la sesión tiene una sola obra; selector solo con dos o más |
@@ -849,6 +853,8 @@ La capacidad vigente sincronizada desde `monitor-partida-readiness` usa `Interna
 | Evaluación | `workItemId`, `readiness`, `progress`, `deviation`, `shortages[]` con `assignmentId` y cantidad, `concurrentDemands[]` para déficit conjunto sin reparto, `restrictions[]` con tipo y responsable | Tablero y enrutamiento; S4 espera decisión de terreno ante reparto pendiente |
 | Control | `agentPaused`, `anticipationDays`, `receiptNoticeDays`, `dailyReportDeadline` | RN17, RN18, puntos P3 y P4 |
 
+**Contrato de activación diaria [V].** [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) define una petición estricta sin identidad de actor y una respuesta con estado por `workId`; los tipos compartidos están en [`v1.1.ts`](../packages/db/src/contracts/v1.1.ts) y la validación Zod en [`v1.1.schemas.ts`](../packages/app-web/src/lib/contracts/v1.1.schemas.ts). `Work` de [`schema.prisma`](../packages/db/prisma/schema.prisma) es la fuente para enumerar obras y consultar la pausa; el job y su resumen no tienen modelo persistente nuevo. `InternalNotice` y `AuditEventRecord` conservan los efectos de negocio existentes. El contrato está implementado y se verificó en la ruta interna en Compose.
+
 **Requisitos nuevos** (redacción en formato OpenSpec; sus escenarios son las historias de la sección 15).
 
 | Capacidad | Requisito | Historias |
@@ -865,6 +871,7 @@ La capacidad vigente sincronizada desde `monitor-partida-readiness` usa `Interna
 | `decision-center` | El sistema SHALL permitir al dueño pausar al agente y MUST NOT enviar, proponer ni aplicar acciones mientras dure la pausa. | HU-9 |
 | `decision-center` | El sistema SHALL mostrar el registro agrupado por partida. | HU-10 |
 | `decision-center` | El agente SHALL operar mediante seis herramientas acotadas (`contactar_proveedores`, `interpretar_respuesta_proveedor`, `evaluar_cuadrillas`, `redistribuir_carga`, `confirmar_propuesta` con compuerta humana de servidor y `notificar_usuarios`), con límite de iteraciones, traza auditable y detención segura ante pausa o fallo del modelo. | Plan 2.6 (`coordinate-material-shortage`) |
+| `daily-preventive-analysis` | El sistema SHALL programar una corrida global diaria a las 07:00 `America/Santiago`, activar con un `POST` autenticado el análisis de todos los registros `Work` y devolver un resultado distinguible por obra, sin omitir pausa ni compuertas humanas. | HU-14; [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) |
 
 ## 15. Historias de usuario
 
@@ -935,6 +942,11 @@ Las historias HU-5 a HU-8 ya tienen escenarios en el cambio vigente; aquí van a
 - **Cuando** Carla informa que el piso 4 está bloqueado y luego aprueba el piso 6
 - **Entonces** la primera propuesta se invalida, Luis recibe la solicitud y las asignaciones cambian solo cuando él confirma.
 
+**HU-14 · Iniciar análisis preventivo diario** (F2/T1; propuesta pendiente)
+- **Dado** que llega el tick global de las 07:00 `America/Santiago` y existen registros `Work`
+- **Cuando** el scheduler envía un `POST` autenticado por lote
+- **Entonces** la API procesa cada obra y devuelve un resultado por `workId`; una pausa bloquea acciones y el agente no confirma propuestas ni cambia el plan sin las conformidades humanas requeridas.
+
 ## 16. Slices funcionales del producto
 
 Cada slice es de un solo dueño y cruza datos, reglas, agente y pantalla [D4]. Se da por terminado cuando quien lo recibe lo prueba con el caso común.
@@ -967,12 +979,14 @@ La fuente es [arquitectura/reagenda.json](arquitectura/diagrama/reagenda.json) y
 | El **jefe de terreno** carga el parte diario | D2 |
 | El motor calcula **cobertura por bloque, avance y frentes** | D2 |
 | La bandeja pasa a **tablero de partidas y bandejas por rol** | D2, D5 |
+| El scheduler/worker BullMQ inicia el análisis global diario a las 07:00 `America/Santiago` con un `POST` autenticado por lote; Redis conserva cola y recurrencia, sin tabla de ejecución nueva en Prisma | [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md); manual «Revisar ahora» independiente |
+| La API devuelve resultados por `workId`; el principal técnico no se convierte en cargo humano ni supera las compuertas | [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) |
 
 | `orq` e `interp` evolucionan a un **bucle agéntico acotado con seis herramientas explícitas** (`contactar_proveedores`, `interpretar_respuesta_proveedor`, `evaluar_cuadrillas`, `redistribuir_carga`, `confirmar_propuesta` y `notificar_usuarios`) sobre el AI SDK de Vercel (`ai` + `@ai-sdk/anthropic`) con traza en S5 [R] | Propuesta del caso cero (`coordinate-material-shortage`, plan `2.6`) |
 
 **No cambia:** la separación entre la capa agéntica (razonamiento, texto y selección entre herramientas acotadas) y el motor determinista (cuentas, validaciones y permisos), la compuerta humana obligatoria antes de versionar el plan (`RN13`, `RN14`), ni la pausa (`RN18`).
 
-**Diagrama interactivo.** El de [prototypes](../prototypes/arquitectura.html) está regenerado desde [reagenda.json](arquitectura/diagrama/reagenda.json) y refleja estos cambios. Para comprobarlo: `node docs/arquitectura/sincronizar.mjs --check`.
+**Diagrama.** La fuente es [reagenda.json](arquitectura/diagrama/reagenda.json) y el generador local es [`sincronizar.mjs`](arquitectura/diagrama/sincronizar.mjs). `reagenda.md` se regeneró; `node docs/arquitectura/diagrama/sincronizar.mjs --check` sigue fallando porque el HTML existente conserva el arco antiguo y no contiene los nodos ni flechas nuevos. Archify no está en el repositorio; el HTML queda intacto hasta contar con autorización para ejecutarlo.
 
 ---
 
@@ -1023,7 +1037,7 @@ Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). 
 | Pregunta | Respuesta | Dónde se ve |
 |---|---|---|
 | ¿Quién es responsable del agente? | El administrador de obra. El jefe de terreno decide los cambios de cuadrilla y carga el parte diario. | Pasos 1, 12 y 14 de la demo |
-| ¿Cuándo actúa y con qué información? | Cada mañana y ante cada dato nuevo. Usa plan por bloque, cubicación, OC, recepciones, stock, respuestas y partes diarios. | Pasos 2 y 7 |
+| ¿Cuándo actúa y con qué información? | El tick global diario inicia la revisión a las 07:00 `America/Santiago`. «Revisar ahora» también permite iniciarla manualmente. El análisis usa plan por bloque, cubicación, OC, recepciones, stock, respuestas y partes diarios. | Pasos 2 y 7; [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) |
 | ¿Qué ejecuta solo? | Valida, calcula, avisa, pregunta, interpreta, recuerda y propone. Ver sección 7. | Pasos 3 a 7 |
 | ¿Cómo se corrige o detiene? | Corrección que invalida la propuesta, rechazo, declinación del subcontratista y pausa. | Pasos 9, 10 y 14 |
 | ¿Qué necesita en una empresa real? | Lectura del ERP (OC y recepciones), plan semanal por cuadrilla y bloque, cubicación por partida, parte diario, responsables con contacto y consentimiento, y una obra autorizada para medir. | Pitch |
@@ -1060,6 +1074,10 @@ Fuente: [diagrama de división del trabajo](diagrama-division-trabajo.mermaid). 
 | Fecha | Cambio |
 |---|---|
 | 2026-12-20 | Se archiva `monitor-partida-readiness` con sus tres capacidades ya sincronizadas en `openspec/specs/`. Por instrucción del usuario se omiten la revisión visual en navegador y la revisión humana de cierre. No cambia el comportamiento respecto de la sincronización previa (§14). |
+| 2026-12-20 | Se archiva `schedule-daily-preventive-analysis` con las 16 tareas completas y la especificación vigente sincronizada. El ensayo completo con aprobación de terreno y conformidad del subcontratista sigue pendiente en `coordinate-material-shortage` (§14). |
+| 2026-12-20 | Se sincroniza [`daily-preventive-analysis`](../openspec/specs/daily-preventive-analysis/spec.md) para registrar el tick diario, el POST autenticado, los resultados por obra, la pausa, las compuertas humanas y la deduplicación (§7, §9, §10.1, §14 y §17). El cambio sigue abierto y el ensayo completo de coordinación conserva sus pendientes. |
+| 2026-12-20 | `schedule-daily-preventive-analysis` se implementa y verifica en Compose con cuatro obras, modelo simulado, pausa, falla aislada y repetición sin duplicados. Los planes permanecen en v1. Queda pendiente la revisión humana y el ensayo completo con aprobaciones (§9, §10.1, §14). |
+| 2026-12-20 | Se propone `schedule-daily-preventive-analysis`: tick global BullMQ diario a las 07:00 `America/Santiago`, un `POST` autenticado por lote y resultados por cada `Work` persistido. «Revisar ahora» sigue independiente; pausa, deduplicación y aprobaciones humanas se conservan. El contrato se relacionará con `schema.prisma`, `v1.1.schemas.ts` y `v1.1.ts`, sin modelo nuevo para el job. Es una propuesta pendiente, no comportamiento vigente (§6, §7, §9, §10.1, §14, §17). |
 | 2026-12-20 | Se sincroniza `monitor-partida-readiness` en `work-readiness` y `supply-confirmation`, y se amplía `demo-role-access` conservando sus requisitos anteriores. El cambio sigue abierto. Por instrucción del usuario se omite en esta sincronización la revisión visual en navegador (§14). |
 | 2026-12-20 | `monitor-partida-readiness` propone ampliar `demo-role-access` para que Paula, Marta, Luis y Diego usen el chat; habilita cuentas por actor, incluyendo dos subcontratistas con el mismo rol. Rosa sigue simulada sin sesión (§4 y §14). |
 | 2026-12-19 | Vichi y el equipo confirman para la tarea 1.1 de `monitor-partida-readiness` el escenario de demanda simultánea: 25 m² por cuadrilla, 30 m² disponibles y déficit conjunto de 20 m². S1 muestra ambas demandas y deja el reparto a terreno; S4 espera la decisión (§10.1 y §14). |

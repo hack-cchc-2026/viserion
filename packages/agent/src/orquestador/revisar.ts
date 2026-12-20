@@ -18,9 +18,9 @@ import { respuestaGuionada } from "./guion.ts";
 import { canalProveedorDesdeEntorno, entregarConsulta, type CanalProveedor } from "../canales/proveedor.ts";
 import { sumarMinutos } from "./reloj.ts";
 import { ejecutarAgenteConHerramientas, type CorredorHerramientas } from "../tools/ejecutor.ts";
-import type { RegistroInvocacionTool } from "../tools/contexto.ts";
+import { esPrincipalAnalisisDiario, type ActorEjecucionAgente, type RegistroInvocacionTool } from "../tools/contexto.ts";
 
-export type ActorRevision = { actorId: string; role: CanonicalRole; workId: string };
+export type ActorRevision = ActorEjecucionAgente & { workId: string };
 
 export type ResultadoRevision =
   | {
@@ -34,6 +34,11 @@ export type ResultadoRevision =
   | { ok: false; status: 403 | 404 | 409 | 503; error: string };
 
 const ROLES_QUE_REVISAN: readonly CanonicalRole[] = ["admin", "site_manager"];
+
+const puedeRevisar = (actor: ActorRevision, usarHerramientas: boolean, runner?: CorredorHerramientas) =>
+  esPrincipalAnalisisDiario(actor)
+    ? usarHerramientas || runner !== undefined
+    : ROLES_QUE_REVISAN.includes(actor.role);
 
 class Conflicto extends Error {}
 
@@ -238,7 +243,7 @@ export async function revisarObra({
   enviar?: CanalProveedor["enviar"];
 }): Promise<ResultadoRevision> {
   const canal: CanalProveedor = { respuestasGuionadas, enviar };
-  if (!ROLES_QUE_REVISAN.includes(actor.role)) return { ok: false, status: 403, error: "Tu cargo no puede revisar la obra." };
+  if (!puedeRevisar(actor, usarHerramientas, runner)) return { ok: false, status: 403, error: "Tu cargo no puede revisar la obra." };
   const inicial = await getCurrentWorksite(actor.workId, db);
   if (!inicial) return { ok: false, status: 404, error: `La obra ${actor.workId} aún no ha sido cargada.` };
 

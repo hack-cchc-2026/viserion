@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 // Mantiene sincronizada la arquitectura de Leadway.
-// Fuente única: docs/arquitectura/reagenda.json (formato archify).
-// Genera:   docs/arquitectura/reagenda.md  (Mermaid + tablas, para leer y conversar con la IA)
+// Fuente única: docs/arquitectura/diagrama/reagenda.json (formato archify).
+// Genera:   docs/arquitectura/diagrama/reagenda.md (Mermaid + tablas, para leer y conversar con la IA)
 //           prototypes/arquitecturas/reagenda.html y .svg.js (solo si ARCHIFY apunta al CLI de archify)
-// Uso:      node docs/arquitectura/sincronizar.mjs           regenera
-//           node docs/arquitectura/sincronizar.mjs --check   falla si algo quedó desfasado
+// Uso:      node docs/arquitectura/diagrama/sincronizar.mjs         regenera
+//           node docs/arquitectura/diagrama/sincronizar.mjs --check falla si algo quedó desfasado
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
-const raiz = path.resolve(aqui, '..', '..');
+const raiz = path.resolve(aqui, '..', '..', '..');
 const id = 'reagenda';
 const fuente = path.join(aqui, `${id}.json`);
 const md = path.join(aqui, `${id}.md`);
@@ -58,7 +58,7 @@ function markdown() {
     return `| ${m ? m[1] : '—'} | \`${e.from}\` → \`${e.to}\` | ${celda(m ? m[2] : e.label)} | ${e.variant ?? 'normal'} |`;
   });
   const tarjetas = (j.cards ?? []).map(k => `### ${k.title}\n\n${k.items.map(x => `- ${x}`).join('\n')}`);
-  return `<!-- Generado por docs/arquitectura/sincronizar.mjs desde ${id}.json: no editar a mano. -->
+  return `<!-- Generado por docs/arquitectura/diagrama/sincronizar.mjs desde ${id}.json: no editar a mano. -->
 # ${j.meta.title}
 
 Arquitectura propuesta de Leadway. Fuente: [${id}.json](${id}.json). Vista interactiva: [${rel(html)}](../../${rel(html)}).
@@ -123,7 +123,7 @@ function regenerarHtml(cli) {
 const nuevo = markdown();
 if (check) {
   const errores = desfasesHtml();
-  if (!fs.existsSync(md) || fs.readFileSync(md, 'utf8') !== nuevo) errores.push(`${rel(md)} desfasado: corre node docs/arquitectura/sincronizar.mjs`);
+  if (!fs.existsSync(md) || fs.readFileSync(md, 'utf8') !== nuevo) errores.push(`${rel(md)} desfasado: corre node docs/arquitectura/diagrama/sincronizar.mjs`);
   if (errores.length) { console.error(errores.map(e => `✗ ${e}`).join('\n')); process.exit(1); }
   console.log('✓ JSON, Mermaid y HTML de Leadway están sincronizados');
 } else {

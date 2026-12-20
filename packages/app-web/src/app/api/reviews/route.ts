@@ -1,6 +1,5 @@
-import { canalProveedorDesdeEntorno, construirConversacion, crearModelo, revisarObra } from "@reagenda/agent";
+import { construirConversacion, crearModelo, revisarPreventivamente } from "@reagenda/agent";
 import { prisma } from "@reagenda/db";
-import { reviewPtabDispatch, reviewSupplyRestrictions } from "@reagenda/db/s1";
 import { reviewDailyProgressDeadline } from "@reagenda/db/s7";
 import { connection, type NextRequest } from "next/server";
 import { resolveChatActor } from "@/lib/auth/api-guards";
@@ -30,23 +29,16 @@ export async function POST(request: NextRequest) {
 
   const { actorId, workId, role } = resolved.actor;
   const before = await countEntries(workId, actorId);
-  const dispatchReview = await reviewPtabDispatch(workId);
-  if (!dispatchReview.ok) return Response.json({ ok: false, error: "No se pudo revisar el despacho de P-TAB." }, { status: dispatchReview.status });
-  const supplyReview = await reviewSupplyRestrictions(workId);
-  if (!supplyReview.ok) return Response.json({ ok: false, error: "No se pudieron revisar las restricciones de compra y recepción." }, { status: supplyReview.status });
   const deadlineReview = await reviewDailyProgressDeadline({ workId });
   if (!deadlineReview.ok) return Response.json({ ok: false, error: "No se pudo revisar el cierre del parte diario." }, { status: deadlineReview.status });
   const modelo = crearModelo();
   if (!modelo) {
     return Response.json({ ok: false, error: "El intérprete no está configurado en el servidor." }, { status: 503 });
   }
-  const result = await revisarObra({
+  const result = await revisarPreventivamente({
     db: prisma,
     modelo,
     actor: { actorId, role, workId },
-    usarHerramientas: true,
-    // add-live-multiuser-chat 1.2: sin LEADWAY_RESPUESTAS_GUIONADAS=true se consulta a Rosa por WhatsApp.
-    ...canalProveedorDesdeEntorno(),
   });
   if (!result.ok) return Response.json({ ok: false, error: result.error }, { status: result.status });
 

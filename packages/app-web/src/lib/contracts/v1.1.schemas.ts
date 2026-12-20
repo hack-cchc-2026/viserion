@@ -2,6 +2,9 @@ import { z } from "zod";
 import type {
   AlternativeProposal,
   AuditLogResponse,
+  DailyPreventiveAnalysisRequest,
+  DailyPreventiveAnalysisResponse,
+  DailyPreventiveAnalysisWorkResult,
   DecisionRecord,
   DecisionSequence,
   DeliveryCommitment,
@@ -70,6 +73,18 @@ export const decisionActionSchema = z.enum([
   "reanudar_agente",
   "reiniciar_obra",
 ]);
+
+export const dailyPreventiveAnalysisRequestSchema = z.strictObject({}) satisfies z.ZodType<DailyPreventiveAnalysisRequest>;
+
+export const dailyPreventiveAnalysisWorkResultSchema = z.strictObject({
+  workId: z.string().min(1),
+  status: z.enum(["completed", "paused", "failed"]),
+  ptabDispatch: z.enum(["completed", "not_applicable", "paused", "failed"]),
+}) satisfies z.ZodType<DailyPreventiveAnalysisWorkResult>;
+
+export const dailyPreventiveAnalysisResponseSchema = z.strictObject({
+  results: z.array(dailyPreventiveAnalysisWorkResultSchema),
+}) satisfies z.ZodType<DailyPreventiveAnalysisResponse>;
 
 export const evidenceSchema = z.object({
   workId: z.string().min(1),

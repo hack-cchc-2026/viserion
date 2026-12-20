@@ -11,7 +11,10 @@ import { ErrorModelo, modeloConfigurado, type ModeloLenguaje } from "../extraer.
 import { crearHerramientasAgente } from "./catalogo.ts";
 import {
   crearContextoAgente,
+  esPrincipalAnalisisDiario,
+  puedeActuarComoTerreno,
   registrarTrazaTool,
+  type ActorEjecucionAgente,
   type ConformidadSubcontratistaVerificada,
   type ContextoEjecucionAgente,
   type EstadisticasEjecucionAgente,
@@ -59,7 +62,7 @@ export type CorredorHerramientas = (params: {
 export type OpcionesEjecutorAgente = {
   db: PrismaClient;
   modelo: ModeloLenguaje;
-  actor: { actorId: string; role: CanonicalRole; workId: string };
+  actor: ActorEjecucionAgente & { workId: string };
   mode: ModoEjecucionAgente;
   promptUsuario: string;
   modelId?: string;
@@ -159,7 +162,7 @@ export async function ejecutarAgenteConHerramientas({
   herramientasPermitidas,
 }: OpcionesEjecutorAgente): Promise<ResultadoEjecutorAgente> {
   const modeloActivo = modelId ?? modeloConfigurado();
-  if (!ROLES_AUTORIZADOS.includes(actor.role)) {
+  if (!(esPrincipalAnalisisDiario(actor) ? mode === "review" : ROLES_AUTORIZADOS.includes(actor.role))) {
     return {
       ok: false,
       status: 403,
@@ -168,7 +171,7 @@ export async function ejecutarAgenteConHerramientas({
       model: modeloActivo,
     };
   }
-  if (mode === "terrain_correction" && actor.role !== "site_manager") {
+  if (mode === "terrain_correction" && !puedeActuarComoTerreno(actor)) {
     return {
       ok: false,
       status: 403,
@@ -193,7 +196,9 @@ export async function ejecutarAgenteConHerramientas({
     db,
     modelo,
     workId: actor.workId,
-    actor: { actorId: actor.actorId, role: actor.role },
+    actor: esPrincipalAnalisisDiario(actor)
+      ? { actorId: actor.actorId, principal: actor.principal }
+      : { actorId: actor.actorId, role: actor.role },
     mode,
     modelId: modeloActivo,
     subcontractorConfirmation,

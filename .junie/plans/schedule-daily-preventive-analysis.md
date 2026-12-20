@@ -73,28 +73,28 @@ graph LR
 
 # Delivery Steps
 
-### * Step 1: Actualizar el plan del caso cero y formalizar la propuesta OpenSpec
+### ✓ Step 1: Actualizar el plan del caso cero y formalizar la propuesta OpenSpec
 La documentación distingue el disparador diario real de la revisión manual y el alcance queda especificado como una propuesta OpenSpec revisable.
 - Tras resolver los conflictos actuales y revisar el índice/diff, cambiar la fila 1 de `docs/PLAN-MVP-CASO-CERO.md` para indicar el tick diario a las 07:00 y el POST que inicia el flujo.
 - Crear `openspec/changes/schedule-daily-preventive-analysis/` con propuesta, spec delta, diseño y tareas; definir el POST por lote, todos los registros `Work`, controles de pausa, duplicados, resultados parciales y dependencia de los cambios upstream.
 - Actualizar `docs/DEFINICION-FUNCIONAL.md` y su registro con el nuevo disparador pendiente, y alinear `docs/coding-and-architecture-rules.md` con el reloj BullMQ.
 - Actualizar la fuente `docs/arquitectura/diagrama/reagenda.json` y regenerar la vista Mermaid siguiendo su README; no editar vistas generadas manualmente.
 
-###   Step 2: Añadir el paquete BullMQ y su runtime Redis
+### ✓ Step 2: Añadir el paquete BullMQ y su runtime Redis
 Un proceso scheduler ejecutable publica un lote diario en BullMQ y puede levantarse con el entorno local y de producción.
 - Crear `packages/scheduler` con manifiesto, configuración, registro de recurrencia, worker HTTP y pruebas con tiempo controlado.
 - Agregar BullMQ mediante pnpm y scripts raíz para desarrollo/operación; `pnpm-workspace.yaml` ya descubre `packages/*`, por lo que no requiere una modificación redundante.
 - Actualizar `Dockerfile` para incluir el manifiesto scheduler antes de instalar dependencias; agregar Redis y scheduler a `docker-compose.yml`.
 - Documentar en `infra/coolify/README.md` las variables/secrets y el servicio Redis requerido en producción; no crear credenciales ni desplegar.
 
-###   Step 3: Implementar el endpoint interno por lote y conectar el orquestador
+### ✓ Step 3: Implementar el endpoint interno por lote y conectar el orquestador
 El POST autenticado inicia el análisis preventivo de cada obra sin depender de una sesión humana ni detener todo el lote por una obra individual.
 - Añadir una ruta como `packages/app-web/src/app/api/internal/daily-analysis/route.ts` y una guarda de servicio en `packages/app-web/src/lib/auth`; rechazar credenciales inválidas y no aceptar identidad de actor desde el request.
 - Definir y validar los contratos en `packages/app-web/src/lib/contracts/v1.1.schemas.ts`, relacionados con los tipos de `packages/db/src/contracts/v1.1.ts` y los modelos existentes de `schema.prisma`; declarar explícitamente que no se agrega persistencia para el job.
 - Encapsular la orquestación diaria en `packages/agent` reutilizando el flujo de `revisarObra`, avisos y consultas existentes, procesando `Work` en secuencia con resultados por obra.
 - Tratar `agentPaused`, la no aplicabilidad de `reviewPtabDispatch` fuera de P-TAB y los errores por obra sin saltarse las compuertas humanas ni detener las obras restantes.
 
-###   Step 4: Conectar scheduler y validar reintentos y flujo completo
+### ✓ Step 4: Conectar scheduler y validar reintentos y flujo completo
 Un tick BullMQ de prueba recorre Redis, el POST interno y el flujo de análisis con resultados verificables por obra.
 - Conectar el worker al endpoint mediante configuración de URL/credencial, con timeout y política explícita para errores HTTP recuperables y fallos parciales.
 - Probar un lote con P-TAB, otra obra, una obra pausada y un fallo aislado; comprobar avisos/consultas no duplicados y plan sin cambios autónomos.

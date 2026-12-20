@@ -16,6 +16,7 @@ import { modeloFalso } from "../modelo-falso.ts";
 import { buildAuditLog } from "../orquestador/audit-log.ts";
 import { construirConversacion } from "../orquestador/conversacion.ts";
 import { revisarObra } from "../orquestador/revisar.ts";
+import { actorServicioAnalisisDiario, procesarAnalisisPreventivoDiario, revisarPreventivamente } from "../index.ts";
 import { ejecutarAgenteConHerramientas, type CorredorHerramientas } from "./ejecutor.ts";
 
 const dbDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../db");
@@ -255,6 +256,158 @@ test("3.1: en pausa responde 409 antes de invocar el modelo o herramientas (RN18
   assert.equal(res.ok, false);
   assert.equal(!res.ok && res.status, 409);
   assert.equal(llamado, false);
+});
+
+test("el principal diario solo revisa, bloquea acciones humanas, deduplica y respeta pausa", async (t) => {
+  const db = await obraTemporal(t);
+  const actor = actorServicioAnalisisDiario(carla.workId);
+  let llamadas = 0;
+
+  for (const mode of ["terrain_correction", "confirm"] as const) {
+    let ejecutado = false;
+    const denegado = await ejecutarAgenteConHerramientas({
+      db,
+      modelo: modeloFalso({ salida: salidaRosa }).modelo,
+      actor,
+      mode,
+      promptUsuario: "Intenta una acción humana.",
+      runner: async () => {
+        ejecutado = true;
+        return { textoFinal: "No debería ejecutar", iteraciones: 1 };
+      },
+    });
+    assert.equal(denegado.ok, false);
+    assert.equal(!denegado.ok && denegado.status, 403);
+    assert.equal(ejecutado, false);
+  }
+
+  const runner: CorredorHerramientas = async ({ ctx, herramientas }) => {
+    llamadas += 1;
+    assert.equal("role" in ctx.actor, false, "el principal de servicio no tiene cargo humano");
+    if ("principal" in ctx.actor) assert.equal(ctx.actor.principal, "daily-analysis");
+    else assert.fail("se esperaba el principal técnico diario");
+    const opts = { toolCallId: "t", messages: [] } as never;
+    const correccion = (await herramientas.redistribuir_carga.execute!(
+      { workItemId: "P-TAB", blockedFrontId: "F-P6", correctionReason: "Acción humana simulada" },
+      opts,
+    )) as { status: string };
+    assert.equal(correccion.status, "bloqueada_rol");
+    const confirmacion = (await herramientas.confirmar_propuesta.execute!(
+      { proposalId: "PROP-NO-EXISTE", action: "aprobar_terreno", reason: "Aprobación simulada" },
+      opts,
+    )) as { status: string };
+    assert.equal(confirmacion.status, "bloqueada_autorizacion");
+    await herramientas.notificar_usuarios.execute!({ kind: "despacho_sin_confirmar", workItemId: "P-TAB" }, opts);
+    await herramientas.contactar_proveedores.execute!({ lineId: "OC-1043-L1" }, opts);
+    await herramientas.interpretar_respuesta_proveedor.execute!(
+      {
+        lineId: "OC-1043-L1",
+        rawMessage: "Puedo entregar 70 planchas el miércoles 16 de diciembre y las otras 50 el lunes 21.",
+        messageId: "MSG-DAILY-SERVICE",
+        receivedAt: "2026-12-14T08:15:00-03:00",
+      },
+      opts,
+    );
+    await herramientas.evaluar_cuadrillas.execute!({ lineId: "OC-1043-L1" }, opts);
+    await herramientas.redistribuir_carga.execute!({ workItemId: "P-TAB" }, opts);
+    return { textoFinal: "Revisión diaria completada.", iteraciones: 5 };
+  };
+
+  const primera = await revisarObra({
+    db,
+    modelo: modeloFalso({ salida: salidaRosa }).modelo,
+    actor,
+    usarHerramientas: true,
+    runner,
+  });
+  assert.equal(primera.ok, true);
+  assert.equal((await getCurrentWorksite(carla.workId, db))!.planVersion, 1);
+  assert.equal(await db.decisionEventRecord.count(), 0);
+
+  const repetida = await revisarObra({
+    db,
+    modelo: modeloFalso({ salida: salidaRosa }).modelo,
+    actor,
+    usarHerramientas: true,
+    runner,
+  });
+  assert.equal(repetida.ok, true);
+  if (repetida.ok) assert.deepEqual([repetida.consultas, repetida.compromisos, repetida.propuestas], [0, 0, 0]);
+  assert.equal(llamadas, 1);
+
+  await db.work.update({ where: { workId: carla.workId }, data: { agentPaused: true } });
+  let llamadaEnPausa = false;
+  const pausada = await revisarObra({
+    db,
+    modelo: modeloFalso({ salida: salidaRosa }).modelo,
+    actor,
+    usarHerramientas: true,
+    runner: async () => {
+      llamadaEnPausa = true;
+      return { textoFinal: "No debería ejecutar", iteraciones: 1 };
+    },
+  });
+  assert.equal(pausada.ok, false);
+  assert.equal(!pausada.ok && pausada.status, 409);
+  assert.equal(llamadaEnPausa, false);
+  assert.equal((await getCurrentWorksite(carla.workId, db))!.planVersion, 1);
+});
+
+test("la composición preventiva omite solo P-TAB ausente y conserva la revisión general de suministros", async (t) => {
+  const db = await obraTemporal(t);
+  await db.materialRequirement.delete({
+    where: { workId_requirementId: { workId: carla.workId, requirementId: "REQ-PTAB-PLANCHAS" } },
+  });
+  let revisoSuministros = false;
+  const result = await revisarPreventivamente({
+    db,
+    modelo: modeloFalso({ salida: salidaRosa }).modelo,
+    actor: actorServicioAnalisisDiario(carla.workId),
+    runner: async () => ({ textoFinal: "Revisión general terminada.", iteraciones: 1 }),
+    revisarSuministros: async (workId, client) => {
+      revisoSuministros = true;
+      return { ok: true, status: 200, outcome: "revisado", notices: 0 };
+    },
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.ptabDispatch, "not_applicable");
+  assert.equal(revisoSuministros, true);
+});
+
+test("el lote diario enumera todas las obras en orden, continúa tras fallos y devuelve un resultado por obra", async (t) => {
+  const db = await obraTemporal(t);
+  const base = await db.work.findUniqueOrThrow({ where: { workId: carla.workId } });
+  await db.work.create({ data: { ...base, workId: "OBRA-A" } });
+  await db.work.create({ data: { ...base, workId: "OBRA-B" } });
+  const visited: string[] = [];
+  const result = await procesarAnalisisPreventivoDiario({
+    db,
+    modelo: modeloFalso({ salida: salidaRosa }).modelo,
+    revisar: async (workId) => {
+      visited.push(workId);
+      if (workId === "OBRA-A") throw new Error("fallo aislado");
+      if (workId === "OBRA-B") {
+        return {
+          ok: true,
+          status: 200,
+          ptabDispatch: "paused",
+          revision: { ok: true, consultas: 0, compromisos: 0, propuestas: 0 },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        ptabDispatch: "not_applicable",
+        revision: { ok: true, consultas: 0, compromisos: 0, propuestas: 0 },
+      };
+    },
+  });
+  assert.deepEqual(visited, ["OBRA-A", "OBRA-B", carla.workId]);
+  assert.deepEqual(result.results, [
+    { workId: "OBRA-A", status: "failed", ptabDispatch: "failed" },
+    { workId: "OBRA-B", status: "paused", ptabDispatch: "paused" },
+    { workId: carla.workId, status: "completed", ptabDispatch: "not_applicable" },
+  ]);
 });
 
 test("3.1: fallo del modelo o tope de iteraciones devuelve 503 controlado sin mutar la obra", async (t) => {

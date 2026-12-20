@@ -54,7 +54,9 @@ Workspace de pnpm 12 con Node 24. Sin Turborepo: los paquetes se consumen como c
 
 ### Demo con Docker Compose
 
-Ejecuta `docker compose up --build --wait` y abre [Leadway](http://localhost:4820). Para cambiar el puerto local define `LEADWAY_PORT`. El servicio web aplica el esquema Prisma y carga las cuatro partidas del caso cero y las cuentas por actor antes de iniciar Next. SQLite usa `/data/reagenda.db` en el volumen `leadway-data`. La carga automática se activa con `LEADWAY_SEED_DEMO=1` en Compose.
+Ejecuta `docker compose up --wait` y abre [Leadway](http://localhost:4820). Cada `docker compose up` construye la imagen web con el código actual de `packages/app-web` y reutiliza las capas de Docker que siguen válidas. Para incorporar cambios locales vuelve a ejecutar `up`. `docker compose restart` vuelve a iniciar el contenedor con su imagen actual.
+
+Al arrancar, el contenedor ejecuta `prisma db push` con el esquema actual y, con `LEADWAY_SEED_DEMO=1`, carga las cuatro partidas del caso cero y las cuentas por actor antes de iniciar Next. SQLite usa `/data/reagenda.db` en el volumen `leadway-data`. Para cambiar el puerto local define `LEADWAY_PORT`.
 
 En la portada, elige "Iniciar sesión". Ana, Carla, Paula, Marta, Luis y Diego pueden entrar al chat de su obra; Rosa sigue simulada por el equipo. Las credenciales sintéticas están en [las cuentas de S0](packages/db/src/s0/demo-accounts.ts). Úsalas solo para la demo local. Las contraseñas se almacenan en texto plano.
 

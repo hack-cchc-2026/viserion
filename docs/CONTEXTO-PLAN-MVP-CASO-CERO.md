@@ -25,7 +25,7 @@ Qué verá el público en cada paso del guion y qué queda funcionando al termin
 
 | Paso | Qué se ve | Al terminar H4 | Tareas | Capacidad y cambio |
 |---|---|---|---|---|
-| 1 | Lunes 8:00. El agente avisa al jefe de terreno que las 120 planchas del jueves y el viernes no tienen despacho confirmado. | Funciona. El reloj es un botón. | 1.3, 2.1, 2.2 | `work-readiness` en [monitor-partida-readiness](../openspec/changes/archive/2026-12-20-monitor-partida-readiness/proposal.md) |
+| 1 | La corrida global diaria de las 07:00 (`America/Santiago`) inicia el análisis preventivo; en el caso cero se ve el aviso al jefe de terreno por las 120 planchas sin despacho confirmado para jueves y viernes. | La revisión manual funciona como disparador independiente. El tick BullMQ activa un `POST` autenticado por lote. La API enumera todos los `Work` y devuelve un resultado por obra. El flujo se verificó en Compose con modelo simulado. | 1.3, 2.1, 2.2 | `daily-preventive-analysis` en [schedule-daily-preventive-analysis](../openspec/changes/archive/2026-12-20-schedule-daily-preventive-analysis/proposal.md) y `work-readiness` en [monitor-partida-readiness](../openspec/changes/archive/2026-12-20-monitor-partida-readiness/proposal.md) |
 | 2 | El agente pregunta al proveedor por las 120 planchas, con el número de la OC. | Funciona. | 2.3 | `supply-confirmation` en [coordinate-material-shortage](../openspec/changes/coordinate-material-shortage/proposal.md) |
 | 3 | Alguien del equipo escribe una respuesta inédita de Rosa en el entorno controlado del dominio. El jefe de bodega recibe un aviso de despacho incompleto. | La respuesta en vivo funciona. El aviso a bodega es P1 (brecha B2). | 2.4, 2.5 | `supply-confirmation` en [coordinate-material-shortage](../openspec/changes/coordinate-material-shortage/proposal.md) |
 | 4 | El agente muestra las dos entregas y el texto original. Calcula el faltante por bloque y propone otro trabajo para la cuadrilla. | Funciona. | 2.1, 2.4, 3.1, 3.2 | `work-readiness` en [monitor-partida-readiness](../openspec/changes/archive/2026-12-20-monitor-partida-readiness/proposal.md) y [coordinate-material-shortage](../openspec/changes/coordinate-material-shortage/proposal.md) |
@@ -133,7 +133,7 @@ Quién hace qué durante las 4 horas de desarrollo. Cada persona tiene una sola 
 | EETT, cubicación, programa semanal, OC, guías de despacho y nómina de cuadrillas | Archivos con datos inventados, los de las tablas de [§10.1](DEFINICION-FUNCIONAL.md#101-caso-cero-el-caso-del-pitch). Nico fija los valores |
 | Mensajes del proveedor, del jefe de terreno y del subcontratista | Carla escribe en su sesión. El equipo aporta la respuesta inédita de Rosa y la conformidad de Luis mediante el entorno controlado del dominio |
 | Cargos | El equipo opera las cuentas sintéticas de Ana y Carla. Rosa y Luis intervienen como actores sintéticos del ensayo |
-| Reloj diario | Es el botón «Revisar ahora» |
+| Reloj diario | Propuesta [R]: scheduler BullMQ a las 07:00 `America/Santiago`, con un `POST` autenticado por lote. «Revisar ahora» permanece como disparador manual independiente; el scheduler aún no está implementado. |
 | Chat combinado del paso 8 | Maqueta del prototipo |
 
 ### Risks / Trade-offs

@@ -14,11 +14,13 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "Nuestro código · monorepo Next.js",
+      "label": "Nuestro código · monorepo pnpm",
       "wraps": [
         "bandeja",
         "chat",
         "orq",
+        "api-interna",
+        "reloj",
         "motor",
         "interp",
         "canal",
@@ -43,9 +45,17 @@
       "id": "orq",
       "type": "backend",
       "label": "Orquestador",
-      "sublabel": "Bucle acotado con 6 tools; revisa pausa",
+      "sublabel": "Revisión manual y diaria; pausa y compuertas humanas",
       "icon": "gateway",
-      "detail": "Route handlers de Next.js + bucle agéntico acotado (maxSteps) sobre 6 herramientas (contactar_proveedores, interpretar_respuesta_proveedor, evaluar_cuadrillas, redistribuir_carga, confirmar_propuesta con compuerta humana de servidor y notificar_usuarios). Comprueba pausa, permisos y vigencia antes de actuar y registra cada invocación."
+      "detail": "Route handlers de Next.js delegan en packages/agent: revisión manual con sesión y revisión diaria con principal técnico de alcance limitado, ambas sobre un bucle acotado (maxSteps) de 6 herramientas. Comprueba pausa, permisos y vigencia antes de actuar; confirmar_propuesta mantiene su compuerta humana de servidor."
+    },
+    {
+      "id": "api-interna",
+      "type": "backend",
+      "label": "API interna por lote",
+      "sublabel": "POST autenticado; resultados por obra",
+      "icon": "gateway",
+      "detail": "POST /api/internal/daily-analysis valida credencial de servicio y cuerpo estricto, enumera todos los registros Work y solicita su análisis secuencial. No acepta actorId ni role del request."
     },
     {
       "id": "motor",
@@ -82,9 +92,17 @@
     {
       "id": "reloj",
       "type": "backend",
-      "label": "Reloj diario 7:00",
-      "sublabel": "O botón revisar",
-      "icon": "clock"
+      "label": "Scheduler y worker BullMQ",
+      "sublabel": "Diario · 07:00 America/Santiago",
+      "icon": "clock",
+      "detail": "packages/scheduler registra una recurrencia estable en Redis y procesa un job global con un POST por lote. El botón Revisar ahora permanece como disparador manual independiente."
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis · BullMQ",
+      "sublabel": "Cola y recurrencia, no datos de negocio",
+      "detail": "Estado operacional de la cola y la programación. Los resultados del lote no se persisten aquí como datos de negocio ni en una tabla de ejecuciones diaria."
     },
     {
       "id": "claude",
@@ -153,9 +171,41 @@
   "connections": [
     {
       "from": "reloj",
-      "to": "orq",
-      "label": "1 revisar",
+      "to": "redis",
+      "label": "1 07:00 encola lote",
       "variant": "emphasis"
+    },
+    {
+      "from": "redis",
+      "to": "reloj",
+      "label": "1 BullMQ entrega job"
+    },
+    {
+      "from": "reloj",
+      "to": "api-interna",
+      "label": "1 POST autenticado por lote",
+      "variant": "emphasis"
+    },
+    {
+      "from": "api-interna",
+      "to": "db",
+      "label": "1 enumera Work"
+    },
+    {
+      "from": "api-interna",
+      "to": "orq",
+      "label": "1 analiza cada obra",
+      "variant": "emphasis"
+    },
+    {
+      "from": "api-interna",
+      "to": "reloj",
+      "label": "1 resultados por workId"
+    },
+    {
+      "from": "bandeja",
+      "to": "orq",
+      "label": "1 Revisar ahora (manual)"
     },
     {
       "from": "orq",
