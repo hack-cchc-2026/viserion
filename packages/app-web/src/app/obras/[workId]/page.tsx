@@ -12,6 +12,7 @@ import { SignOutButton } from "@/components/access/SignOutButton";
 import type { CanonicalRole } from "@reagenda/db/contracts";
 import { requireSession } from "@/lib/auth/guards";
 import { homePathFor, WORKSITES_PATH } from "@/lib/auth/paths";
+import { listAuthorizedWorksites } from "@/lib/auth/worksites";
 import { Suspense } from "react";
 
 const ROLE_VIEWS: Partial<Record<CanonicalRole, { label: string; icon: LucideIcon }>> = {
@@ -38,6 +39,7 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
   });
   const snapshot = work ? await getCurrentWorksite(workId) : null;
   if (!work || !snapshot) redirect(WORKSITES_PATH);
+  const hasOtherWorksites = (await listAuthorizedWorksites(account)).length > 1;
 
   const [avisosRecepcionConfirmados, progressSummaries] = await Promise.all([
     prisma.internalNotice.findMany({
@@ -123,12 +125,14 @@ async function WorksitePageContent({ params }: { params: Promise<{ workId: strin
               })}
             </div>
           </section>
-          <Button asChild variant="outline" className="mt-6 h-12">
-            <Link href={WORKSITES_PATH}>
-              <ArrowLeft aria-hidden />
-              Volver a obras
-            </Link>
-          </Button>
+          {hasOtherWorksites && (
+            <Button asChild variant="outline" className="mt-6 h-12">
+              <Link href={WORKSITES_PATH}>
+                <ArrowLeft aria-hidden />
+                Volver a obras
+              </Link>
+            </Button>
+          )}
         </div>
       </main>
     </div>
