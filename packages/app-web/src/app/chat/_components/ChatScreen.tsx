@@ -121,6 +121,7 @@ function ChatLayout({ conversation }: { conversation: Conversation }) {
           }
         />
       </div>
+      <div className="relative flex min-h-0 flex-1 flex-col">
       <ReviewFeedback review={review} />
       <Tabs
         value={activePanel}
@@ -153,6 +154,7 @@ function ChatLayout({ conversation }: { conversation: Conversation }) {
           <ChatPanel conversation={conversation} reviewing={review.isPending} />
         </TabsContent>
       </Tabs>
+      </div>
     </ScreenFrame>
   );
 }
@@ -207,8 +209,8 @@ function ReviewFeedback({ review }: { review: ReviewMutation }) {
   if (status !== "success" && status !== "error") return null;
 
   return (
-    <div className="px-4 pb-3">
-      <div className="mx-auto max-w-3xl">
+    <div className="pointer-events-none absolute inset-x-0 top-16 z-20 px-4 lg:top-3">
+      <div className="pointer-events-auto mx-auto max-w-md rounded-lg bg-fondo shadow-lg">
         {error ? (
           <Notice tone="error">{error.message}</Notice>
         ) : (

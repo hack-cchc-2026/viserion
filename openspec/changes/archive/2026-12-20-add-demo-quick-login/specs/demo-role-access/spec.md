@@ -14,7 +14,7 @@ Con `LEADWAY_DEMO_LOGIN=true`, la pantalla de inicio de sesión SHALL mostrar, d
 #### Scenario: Elegir una persona
 
 - **WHEN** con el acceso rápido encendido, alguien elige la opción de Carla
-- **THEN** obtiene la sesión, actor, rol y obra de la cuenta de Carla, igual que si hubiera escrito sus credenciales, y llega a la selección de obra.
+- **THEN** obtiene la sesión, actor, rol y obra de la cuenta de Carla, igual que si hubiera escrito sus credenciales, y entra a sus obras por el mismo camino del formulario.
 
 #### Scenario: Proveedor fuera del acceso rápido
 
